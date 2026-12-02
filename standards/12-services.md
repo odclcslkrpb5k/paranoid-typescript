@@ -60,9 +60,23 @@ publish, so a new one cannot be missed by the boot check.
 Check for stopping between units, never in the middle of one. The deployment's grace period is
 longer than the longest unit (DE-3).
 
-**Why:** a deploy or reboot should never leave a record half written.
+For an HTTP server the unit is the request. Node's `server.close()` closes only the connections
+idle at that moment; one busy then returns to keep-alive once its answer is sent, and holds the
+close open for the whole `keepAliveTimeout`. So the drain calls `closeIdleConnections()` again on
+a short interval until the close callback fires. The handler is registered with `process.on` and
+ignores a repeat, never with `once`: with no listener left, a second SIGTERM, which a healthcheck
+can send during a drain, takes the default action and ends the drain halfway.
 
-**Enforced by:** Engineer — a test that sends the signal mid-unit.
+**Why:** a deploy or reboot should never leave a record half written. On Node 24.22.0 and 26.13.0,
+`close()` called during a request on a keep-alive connection, with a 20-second `keepAliveTimeout`,
+called back after 21.5 seconds; re-closing idle connections every 200 ms brought it to 0.7. Under
+`once`, a second SIGTERM 0.3 seconds after the first ended a drain of 1.5 seconds at once, with
+exit 143; under `on` with a guard, the drain finished and exited 0.
+
+**Enforced by:** Engineer — a test that sends the signal mid-unit. For an HTTP server, against a
+real one: SIGTERM during a request, then the request completes, a new connection is refused, and
+the process exits only after both; a mutant that exits at once and one with no repeated idle close
+each fail it.
 
 ## Working a queue
 
