@@ -55,10 +55,21 @@ service directory lacks the compose file or a `.env` of mode 600.
   init scripts on a temporary server that listens only on the unix socket, so `pg_isready` without
   `-h` passes during initialisation and a first release's migration races it: use
   `pg_isready -h 127.0.0.1`.
+- A healthcheck that takes a recovery action (DE-16) finishes inside its `timeout`: Docker kills
+  the probe there, and nothing after that point runs. Each run is one short attempt; failures are
+  counted across runs in a file, and the recovery fires after several in a row. It never fires
+  during a drain (SV-4), which writes a marker the probe reads, or before the service has answered
+  once since it started, so a long migration at boot is not mistaken for a hang. The service
+  clears that state when it starts, since the container's files outlive a restart.
 
 **Why:** Docker's default ten-second grace kills work halfway; its default log driver never
 rotates, and a container that runs for months fills the disk. Rotation at 10 MB × 3 kept about a
-day of logs, and the first full day of a shadow comparison was gone before anyone read it.
+day of logs, and the first full day of a shadow comparison was gone before anyone read it. One
+healthcheck ran `curl --retry 5 --max-time 10 ... || <recovery>` under a ten-second `timeout`: for
+a server that accepted connections and never answered, the one case the recovery existed for, the
+probe was killed before reaching it, and only a refused connection ever triggered it. On Docker
+29.8.1 a probe of `sleep 6; touch x` under a two-second timeout never created `x`, and Docker
+recorded "Health check exceeded timeout".
 
 **Enforced by:** Engineer — a contract test over the production compose file (which can see
 `pull_policy` but not a command-line flag); TS-7 for the grace period against the client's retry
