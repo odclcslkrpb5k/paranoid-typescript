@@ -310,6 +310,9 @@ the production stack:
   the machine's load, as a time alone does;
 - the healthcheck's own recovery command raises the container's restart count, and the service
   answers again. The exec's exit status is not the verdict: the container can go down under it.
+  Running the command alone proves the kill, not the probe that must reach it, so the step also
+  freezes the server with `SIGSTOP`, which no handler of its own can answer, shortens the probe's
+  interval, and requires Docker's own probe to restart the container.
 
 With `init: true` removed, each check failed when run alone: the stop gave exit 137 after 10.2 s,
 and the kill restarted nothing.
