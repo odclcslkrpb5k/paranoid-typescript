@@ -81,6 +81,17 @@ it throws, and returns a `Result`.
   library's surface is the hazard, take it away: a service whose requests are each one call can
   have a pool type with no reservations or transactions at all, with a type-level test that
   `reserve` does not exist on it.
+- **A failed statement fails its transaction scope, caught or not.** In postgres.js 4.1.1 the
+  driver records each failed statement against the scope it ran in, and when the scope's callback
+  returns, rejects with the first one, so the scope rolls back. A raw `SAVEPOINT` and `ROLLBACK TO
+  SAVEPOINT` do not change that, though the server accepts them; recover only inside
+  `tx.savepoint(...)`. A failing job run under raw savepoints in the transaction that claims it
+  therefore rolls back the claim and its recorded attempt too, and comes back at once with its
+  attempt count unchanged. When the session itself is lost inside a savepoint (the backend
+  terminated), `sql.begin` rejects with the loss (`57P01`), sometimes before its callback has
+  finished, while `tx.savepoint` often rejects with the work's own error: only `begin`'s rejection
+  tells an outage from the work's failure. A test ends its own session with
+  `pg_terminate_backend(pg_backend_pid())` from a second connection under the same role.
 
 **Why:** libraries throw from wherever they are called, so they are called from one place. That
 place is also the only one that knows the library's error marks, so it is the only place a failure
