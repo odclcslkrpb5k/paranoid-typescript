@@ -28,14 +28,19 @@ that read `.env` files or print secret variables (AG-9).
 
 ### DP-3 (MUST NOT) Put sensitive data in a log line, an error message or an alert.
 Log keys, routes, operation names and codes. An error names the route, not the path; the code, not
-the message; never a response body. A comparison that explains a difference names its kind from a
-closed set (TS-12), which cannot carry a value. A refusal from another system is described by the
-request members it names, never by its messages: validation frameworks' messages quote the value
-sent. A member path names only keys the schema declares: a key of a record or map is the sender's
-data (a username, a token), however much it looks like a member name. A library's throwing
-constructor or validator may quote the value it refuses, even on the program's own data: call its
-non-throwing companion and return the program's own error, which names the kind of value and not
-the value (ER-4), with a test that a refusal's error carries no part of the input.
+the message; never a response body. The route is the pattern the router matched (`/accounts/:id`),
+never the path the client sent, whose parameters are the client's text. In Hono 4.13.23 that is
+`routePath(c)` from `hono/route`, which names whatever was running when the error was thrown: a
+middleware that throws before `next()` gives its own pattern (`/*`), never the value. A test
+requests a throwing route with an email-shaped parameter and asserts no line holds it. A comparison
+that explains a difference names its kind from a closed set (TS-12), which cannot carry a value. A
+refusal from another system is described by the request members it names, never by its messages:
+validation frameworks' messages quote the value sent. A member path names only keys the schema
+declares: a key of a record or map is the sender's data (a username, a token), however much it
+looks like a member name. A library's throwing constructor or validator may quote the value it
+refuses, even on the program's own data: call its non-throwing companion and return the program's
+own error, which names the kind of value and not the value (ER-4), with a test that a refusal's
+error carries no part of the input.
 
 A logger whose field types admit no free text does not keep free text out by its types alone.
 TypeScript checks excess properties only on an object literal (6.0.3 and 7.0.2), so
