@@ -61,7 +61,24 @@ file. Administer for additivity. Missing Engineer control: a check that refuses 
 `drop`, `rename` or a column type change unless its file carries an explicit marker naming the
 backup.
 
-**Prior art:** expand/contract ("parallel change") migrations.
+That check reads the SQL with the database's own parser, never with patterns. For Postgres that is
+libpg-query, with a test that its major version is the server's. A hand-written scanner took six
+rounds of fixes in one project, each found by another way past it: an apostrophe in a comment
+opened a "string" that swallowed a `drop`; block comments nest; a `--` comment also ends at a lone
+`\r`; two literals with a line end between them are one; a dollar tag may hold letters past ASCII.
+The parser has its own edges:
+- a `do` block's or a function's body is a string in the tree, parsed again as plpgsql and then
+  statement by statement (a nested `do` or a `call` comes back as `PLpgSQL_stmt_call`); a statement
+  built at run time and run by `EXECUTE` stays invisible, so the check refuses one or flags it;
+- a scanner token says only that a word is a keyword, even where the statement uses it as a name
+  (`create table rename (drop int)`), so the check walks the tree, not the tokens;
+- locations are UTF-8 byte offsets, so a slice of the JavaScript string misplaces every statement
+  after a letter past ASCII;
+- the backup marker is taken from a comment between statements, never by a pattern over the file:
+  a marker-shaped line inside a dollar-quoted body, a string or a block comment matches one.
+
+**Prior art:** expand/contract ("parallel change") migrations; libpg_query, which builds
+Postgres's own parser as a library.
 
 ### DB-5 (MUST) Migrations are plain SQL files, one per migration, never SQL held in TypeScript.
 `db/migrations/NNN-description.sql`, applied in name order, each in its own transaction with its
