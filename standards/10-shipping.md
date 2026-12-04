@@ -41,13 +41,22 @@ and harvest are recorded for the tree.
 Review has two parts every time: the coercion pass (BD-2), then a review agent given the whole
 diff, the project's agent instructions, README and known hazards, asked for correctness bugs first,
 each with a concrete failure scenario. Every finding is fixed, or disputed in the ship report with
-a reason — never dropped silently. Real but out-of-scope findings go to the notes (RP-3).
+a reason — never dropped silently. Real but out-of-scope findings go to the notes (RP-3). A
+finding that rests on how a dependency behaves (a library, an action, an API's default) is settled
+by reading that dependency's source or schema at the pinned version, in the file that actually
+runs (an action's `action.yml` names it), before anything changes. One qualified "as I recall",
+or with no citation, is read the same way; another reviewer agreeing is not a reading.
 
 **Why:** self-review misses what the author assumed. Nearly every ship's review has found at least
-one real defect.
+one real defect. Review is wrong too, most confidently about code the project does not own. One
+finding said GitHub's GraphQL `rulesets` field leaves out an organization's rulesets by default;
+its schema gives `includeParents` a default of `true`. Another, "as I recall", said an action's
+post step fails the job when revoking its token fails, and asked for revocation to be turned off;
+at the pinned v3.4.0 the revocation sits in a `try` whose `catch` only warns.
 
 **Enforced by:** Administer — the ship skill. Missing Engineer control: the ship tool refuses to
-commit a tree without a review record for its diff that lists each finding as fixed or disputed.
+commit a tree without a review record for its diff that lists each finding as fixed or disputed,
+and ties each finding about a dependency's behaviour to the source path and commit it was read at.
 
 ### SH-4 (SHOULD) Review with several agents, on different models, each with its own brief.
 Three briefs matter: housekeeping (the comment rules, prose, debris); correctness (bugs first, each
