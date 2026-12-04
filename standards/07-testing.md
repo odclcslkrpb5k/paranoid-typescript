@@ -65,11 +65,15 @@ pool that connects lazily starts them in whichever test first uses it: postgres.
 and the check then fails a file that forgets. One first query is not enough: the driver takes an
 idle connection, then one not yet opened, and a busy one only after both, so two queries in flight
 at once open a second connection mid-test. Reserve `max` connections together and release them all.
-A test that reserves connections gets a pool of its own, ended in `finally`. A meta-test that
-starts `node --test` on a fixture removes `NODE_TEST_CONTEXT` from the child's environment:
-inherited, it made the child run nothing and exit 0 with a failing fixture (Node 24.22.0 and
-26.13.0). Remove `FORCE_COLOR` too, which the runner sets under a terminal, and set `NO_COLOR=1`,
-or its escapes break the patterns matched against the output.
+A test that reserves connections gets a pool of its own, ended in `finally`. A pool ended inside a
+test can leave a timer for a turn: postgres.js 4.1.1, ended with `{ timeout: 0 }` while a
+connection was still connecting, left its 30-second connect timer active when `end()` resolved,
+cleared on the next turn (20 of 20 runs), so such a test waits, bounded, for its timers to return
+to the count it started with. A meta-test that starts `node --test` on a fixture removes
+`NODE_TEST_CONTEXT` from the child's environment: inherited, it made the child run nothing and exit
+0 with a failing fixture (Node 24.22.0 and 26.13.0). Remove `FORCE_COLOR` too, which the runner
+sets under a terminal, and set `NO_COLOR=1`, or its escapes break the patterns matched against the
+output.
 
 **Why:** a leaked handle is usually a missing `await` or a missing `finally`, and in production it
 is a slow resource leak or a hang on shutdown. Neither `node:test` nor Vitest fails an individual
