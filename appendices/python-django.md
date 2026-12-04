@@ -233,9 +233,9 @@ def describe(e: LoadError) -> str:
   migration as SQL: review `manage.py sqlmigrate` output with each migration, and run
   `manage.py makemigrations --check --dry-run` in the check command, which fails when models and
   migrations disagree (TS-7).
-- **The advisory lock (DB-4).** `manage.py migrate` takes no lock, so two instances booting at once
-  both migrate. Wrap it in a command that takes a Postgres advisory lock first, or run it as a
-  single release step.
+- **The advisory lock (DB-4).** `manage.py migrate` takes no lock, so two migrate steps run at
+  once both migrate. Wrap it in a command that takes a Postgres advisory lock first, and run it as
+  DB-4's step before the services, the only one whose settings name the owner's role.
 
 ## Services (chapter 12)
 

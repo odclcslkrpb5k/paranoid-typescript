@@ -59,7 +59,7 @@ service directory lacks the compose file or a `.env` of mode 600.
   the probe there, and nothing after that point runs. Each run is one short attempt; failures are
   counted across runs in a file, and the recovery fires after several in a row. It never fires
   during a drain (SV-4), which writes a marker the probe reads, or before the service has answered
-  once since it started, so a long migration at boot is not mistaken for a hang. The service
+  once since it started, so a slow start is not mistaken for a hang. The service
   clears that state when it starts, since the container's files outlive a restart.
 
 **Why:** Docker's default ten-second grace kills work halfway; its default log driver never

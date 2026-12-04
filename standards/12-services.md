@@ -359,9 +359,9 @@ What "deadline" means depends on what the call reaches:
   fires a callback: the statement runs on and can still commit, its connection stays checked out
   so draining the pool waits behind it, and a lock wait can last as long as the server allows
   (MariaDB's `lock_wait_timeout`, for metadata locks, defaults to a year). Keep a client timeout
-  only to notice silence, and destroy the connection when it fires. Migrations taken at boot under
-  an advisory lock (DB-4) wait on purpose, so they have a bound of their own, not the request
-  deadline, or a second instance booting during a long migration fails instead of waiting.
+  only to notice silence, and destroy the connection when it fires. Migrations taken under an
+  advisory lock (DB-4) wait on purpose, so they have a bound of their own, not the request
+  deadline, or a second migrate step started during a long migration fails instead of waiting.
 - **A driver's cancel is foreign code too.** A deadline never ends a sent statement through the
   driver's cancel unless the adapter can check what that cancel did. In postgres.js 3.4.9 a cancel
   opens a socket of its own whose failure is discarded inside the driver and crashes the process;
