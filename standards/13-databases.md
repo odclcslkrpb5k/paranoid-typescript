@@ -57,6 +57,17 @@ it starts, applies nothing, and names them. A number at or below its newest file
 removed migration, and it refuses. A migrator that refuses every row it has no file for makes every
 rollback fail to start, which is the case additivity exists for.
 
+A migration and its ledger row commit together, in one transaction the migrator opens. A file
+that ends or opens a transaction itself (`commit`, `rollback`, `end`, `abort`, `begin`,
+`start transaction`, `savepoint`, outside a function body) is refused before it runs: one that
+commits halfway leaves its first part applied and no ledger row, so every later boot fails on
+"already exists". Before writing the row, the migrator checks its transaction is still open (a
+`SAVEPOINT` fails outside one) and stops if not, rather than catching that and writing the row
+anyway. A test that a failing migration leaves nothing proves little: Postgres runs a
+multi-statement query sent without parameters as one implicit transaction, so it passes with the
+migrator's `BEGIN` removed. The test that does is a migration that installs a trigger refusing its
+own ledger row.
+
 **Why:** an edited migration makes two databases that claim the same version differ; a destructive
 one turns a failed release's rollback into an outage. A changed meaning fails without an error: one
 migration only added columns, but changed what an existing column held, and the previous image
