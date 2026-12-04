@@ -16,6 +16,12 @@
  * is missed; an Immediate scheduled once fires within the allowed turn, so it passes; and counts
  * are per kind, so a resource closing and a new one of the same kind leaking
  * in the same test cancel out. Review covers these.
+ *
+ * A file's own cleanup (closing what its tests opened) is registered in a module imported before
+ * this one. `node:test` runs `afterEach` hooks in the order they were registered and skips the rest
+ * once one fails, so a cleanup registered after this file's never runs when a leak is found, and
+ * the handle it was meant to close keeps the run alive. A test cut off by `--test-timeout` runs no
+ * `finally`, so what it opened is closed by such a hook, not by the test.
  */
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";

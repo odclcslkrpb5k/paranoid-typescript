@@ -75,6 +75,14 @@ to the count it started with. A meta-test that starts `node --test` on a fixture
 sets under a terminal, and set `NO_COLOR=1`, or its escapes break the patterns matched against the
 output.
 
+A test cut off by its timeout runs none of its `finally` blocks, so what it opened is released by
+a hook. That hook is registered before the leak check's: `node:test` runs `afterEach` hooks in
+order and skips the rest once one fails, so a cleanup registered after the check never runs when
+the check finds a leak, and the handle it was to close keeps the run alive. One mutation batch sat
+for four hours that way. On Node 26.13.0, a test file importing the check and then its own cleanup
+hung until stopped, whether its test was cut off by the timeout or simply returned with a server
+open; with the cleanup imported first, it failed in 2 seconds.
+
 **Why:** a leaked handle is usually a missing `await` or a missing `finally`, and in production it
 is a slow resource leak or a hang on shutdown. Neither `node:test` nor Vitest fails an individual
 test for a leaked handle out of the box (check your version: runners add diagnostics over time).
