@@ -68,6 +68,11 @@ multi-statement query sent without parameters as one implicit transaction, so it
 migrator's `BEGIN` removed. The test that does is a migration that installs a trigger refusing its
 own ledger row.
 
+A test database that outlives a run belongs to the newest tree that migrated it. The test harness,
+unlike the production migrator, refuses a database whose ledger holds a migration the tree has no
+file for, since schema tests would then judge another tree's schema; a ship that moves the tree
+back to an older commit, such as an aborted merge, resets the database first.
+
 **Why:** an edited migration makes two databases that claim the same version differ; a destructive
 one turns a failed release's rollback into an outage. A changed meaning fails without an error: one
 migration only added columns, but changed what an existing column held, and the previous image
