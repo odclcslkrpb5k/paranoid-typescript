@@ -45,7 +45,7 @@ happen.
 
 **Enforced by:** Engineer — the catalog test.
 
-### DB-4 (MUST) Migrations are numbered, checksummed and never edited once applied; they run at boot under an advisory lock, and they are additive.
+### DB-4 (MUST) Migrations are numbered, checksummed and never edited once applied; they run under an advisory lock, and they are additive.
 Additive, so the previous image runs against the new schema and a release can roll back (DE-4). One
 that drops or renames says so in its commit, and its release is preceded by a backup. Additive is
 not enough when a release changes what an existing column holds: its commit says what the previous
@@ -68,6 +68,17 @@ multi-statement query sent without parameters as one implicit transaction, so it
 migrator's `BEGIN` removed. The test that does is a migration that installs a trigger refusing its
 own ledger row.
 
+(PROPOSED) A running service never holds the credential of the role that owns its tables.
+Migrations run before the services start, in a step that alone holds it: the services' own image
+run with the migrate command, as a compose service the others wait on with
+`condition: service_completed_successfully`, or a job before each deploy. One image for both means
+the step cannot migrate from another tree than the services run. Each service checks at boot, as
+its own role, that the ledger holds every migration it has a file for with the same checksum, and
+refuses to start on one missing, one changed, or a ledger it cannot read; a newer image's rows
+pass, as they do for the migrator. The check and the migrator share one planning function, so
+the rule for a newer image's rows is written once, and the rollback test runs against both. A
+migration grants the services' role `select` on the ledger and nothing more on it.
+
 A test database that outlives a run belongs to the newest tree that migrated it. The test harness,
 unlike the production migrator, refuses a database whose ledger holds a migration the tree has no
 file for, since schema tests would then judge another tree's schema; a ship that moves the tree
@@ -77,18 +88,26 @@ back to an older commit, such as an aborted merge, resets the database first.
 one turns a failed release's rollback into an outage. A changed meaning fails without an error: one
 migration only added columns, but changed what an existing column held, and the previous image
 would have rendered the new rows wrongly and logged nothing.
+A service that migrated at boot held its tables' owner's credential for its whole life, though it
+used it for seconds; on Postgres 18.6 that owner can lift `force row level security` or disable it,
+disable an audit trigger and grant on the table, where the services' role is refused. Migrating as
+the owner and then switching roles leaves the credential in the process's environment or secret
+file, where a compromise reads it. The gain is only the distance between where the step runs and
+where the services run: a step reading the same environment file as the services gains nothing.
 
 **Enforced by:** Engineer for the checksum and order: the migrator refuses a changed or misplaced
-file. Administer for additivity. Missing Engineer control: a check that refuses a migration holding
-`drop`, `rename` or a column type change unless its file carries an explicit marker naming the
-backup.
+file, and each service's boot check refuses a schema missing one of its migrations. Administer
+for additivity and for the owner's credential. Missing Engineer controls: a check that refuses a
+migration holding `drop`, `rename` or a column type change unless its file carries an explicit
+marker naming the backup; and a contract test that reads every compose file and refuses the
+owner's credential in any service but the migrate step.
 
-That check reads the SQL with the database's own parser, never with patterns. For Postgres that is
-libpg-query, with a test that its major version is the server's. A hand-written scanner took six
-rounds of fixes in one project, each found by another way past it: an apostrophe in a comment
-opened a "string" that swallowed a `drop`; block comments nest; a `--` comment also ends at a lone
-`\r`; two literals with a line end between them are one; a dollar tag may hold letters past ASCII.
-The parser has its own edges:
+The check for destructive migrations reads the SQL with the database's own parser, never with
+patterns. For Postgres that is libpg-query, with a test that its major version is the server's. A
+hand-written scanner took six rounds of fixes in one project, each found by another way past it: an
+apostrophe in a comment opened a "string" that swallowed a `drop`; block comments nest; a `--`
+comment also ends at a lone `\r`; two literals with a line end between them are one; a dollar tag
+may hold letters past ASCII. The parser has its own edges:
 - a `do` block's or a function's body is a string in the tree, parsed again as plpgsql and then
   statement by statement (a nested `do` or a `call` comes back as `PLpgSQL_stmt_call`); a statement
   built at run time and run by `EXECUTE` stays invisible, so the check refuses one or flags it;
@@ -100,7 +119,8 @@ The parser has its own edges:
   a marker-shaped line inside a dollar-quoted body, a string or a block comment matches one.
 
 **Prior art:** expand/contract ("parallel change") migrations; libpg_query, which builds
-Postgres's own parser as a library.
+Postgres's own parser as a library; least privilege (Saltzer and Schroeder, 1975), for the step
+that alone holds the owner's credential.
 
 ### DB-5 (MUST) Migrations are plain SQL files, one per migration, never SQL held in TypeScript.
 `db/migrations/NNN-description.sql`, applied in name order, each in its own transaction with its
