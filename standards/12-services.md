@@ -384,10 +384,14 @@ its outcome unknown. A test names every part of the exit budget and shows that
 
     item deadline + longest in-flight write + marking the item done + exit  ≤  stop grace period
 
-(SV-4, DE-3), and fails on any part with no bound of its own. The exit counts: flushing logs and
-sending to a monitoring service are outbound calls too. The deadline is chosen from the measured
-duration of real items, with room to spare, and an item that passes half of it is logged, so a
-deadline growing too tight shows up before items fail on it.
+(SV-4, DE-3), and fails on any part with no bound of its own. A call through a gate is counted at
+the longest the gate lets it take, not at its deadline: with one more deadline for a busy pool, two
+deadlines and the gate's margin. The adapter exports that bound beside the gate, and the test
+computes from it, so a change to the gate moves the test. The budget covers every gated call the
+stop waits for, not only the unit of work: the requests and health checks a server's drain waits
+for too. The exit counts: flushing logs and sending to a monitoring service are outbound calls too.
+The deadline is chosen from the measured duration of real items, with room to spare, and an item
+that passes half of it is logged, so a deadline growing too tight shows up before items fail on it.
 
 Until that signal exists, the worst case is a sum over the whole path of the unit of work, not over
 one client at a time: for every outbound call, attempts × per-attempt deadline + backoff, counting
