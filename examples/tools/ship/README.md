@@ -73,11 +73,13 @@ written for, with `mutate`, before trusting them.
     tools/ship/mutate <file> <find> <replace> <reason> -- <command...>
 
 puts one mutant in a file, runs the command, and restores the file from its own copy, never from
-git. It refuses a mutant that does not compile, a command that fails without the mutant, a run in
-which no test failed, and a `<reason>` that any failing log would meet; a mutant is killed only
-when a test fails and the failure lines, not the runner's summary, match `<reason>`. Each verdict
-is recorded under `.git/ship-mutants/`, and `tools/ship/mutants` lists what is due: a survivor
-never answered, an equivalence whose files have changed, a survivor whose code has gone.
+git. Bound the command from inside, `-- timeout 300 <command...>`, with a per-test timeout below
+that, so a mutant that makes a test hang is reported as a cancelled test rather than leaving
+`mutate` waiting. It refuses a mutant that does not compile, a command that fails without the
+mutant, a run in which no test failed, and a `<reason>` that any failing log would meet; a mutant
+is killed only when a test fails and the failure lines, not the runner's summary, match `<reason>`.
+Each verdict is recorded under `.git/ship-mutants/`, and `tools/ship/mutants` lists what is due: a
+survivor never answered, an equivalence whose files have changed, a survivor whose code has gone.
 
 ## Known limits
 

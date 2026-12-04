@@ -23,6 +23,13 @@
 # that test fails. Nor is a runner's summary, its counts and headings, nor TAP's `# Subtest:` line,
 # printed before every test. A reason any failing log meets is refused: one a line of one
 # character meets (`.`, `e`, `[^x]`), or what node:test prints for every failure.
+#
+# Bound the command from inside: `mutate ... -- timeout 300 <command...>`. A mutant that makes a
+# test hang otherwise leaves this script waiting, since bash runs its TERM trap only once the
+# running command returns; an outer `timeout` ends it only when its signal reaches the command
+# too, which `timeout --foreground` or a command in a container may not allow. Give the runner a
+# per-test timeout below that bound (`--test-timeout`), so the hang is reported as a cancelled
+# test; the command's exit 124 is not a verdict of its own.
 set -eEuo pipefail
 unset CDPATH
 export LC_ALL=C
