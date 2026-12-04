@@ -138,31 +138,34 @@ Judge a mutant by every test that exercises the guarded code, not only the file 
 mutant behind an earlier guard that already rules its case out is equivalent and survives: record
 it as equivalent, naming the guard, rather than count it caught. An equivalence holds only for the
 code it was judged against: a lock removed as redundant once its mutant survived had to come back
-when a later change added another lock, which made it necessary. An equivalence names the files
-its guard lives in as well as the mutated one, since the guard is usually elsewhere (in the caller,
-or in another function's lock), and a change to any of them runs the mutant again. A guard that
-rests on a dependency's behaviour (a driver that hands work to an idle connection before a busy
-one) names the lockfile or vendored file among them, so an upgrade runs it again. A survivor is
-answered only by a test that kills it or by a record of its equivalence; rewriting or removing the
-code it mutated answers nothing. A tool that can no longer apply a survivor keeps it due until
-someone records what became of that code, and that record lapses at the mutant's next verdict, so
-a survivor that returns and survives again is due again. A verdict holds only where the mutant
-ran: a test copied into another project, or adapted to it, is judged again by planting its source's
+when a later change added another lock, which made it necessary. An equivalence names the files its
+guard lives in as well as the mutated one, since the guard is usually elsewhere (in the caller, or
+in another function's lock), and a change to any of them runs the mutant again. A guard that rests
+on a dependency's behaviour (a driver that hands work to an idle connection before a busy one)
+names the lockfile or vendored file among them, so an upgrade runs it again. A survivor is answered
+only by a test that kills it or by a record of its equivalence; rewriting or removing the code it
+mutated answers nothing. A survivor is either a missing test or code no input reaches, and which
+one is found out before cases are added. A branch no input can reach is deleted, and the record
+says so, unless it is a second guard kept on purpose against a change elsewhere, which is recorded
+as equivalent. A branch that inputs reach only rarely, or only through input that is hard to write,
+is exported and tested directly. A tool that can no longer apply a survivor keeps it due until
+someone records what became of that code, and that record lapses at the mutant's next verdict, so a
+survivor that returns and survives again is due again. A verdict holds only where the mutant ran: a
+test copied into another project, or adapted to it, is judged again by planting its source's
 mutants there. Two copied tests of a ship tool passed in a project whose suite was a path to a
 script, and caught neither defect they were written for. One varied the suite command's words,
 which turned the path into a command that could not run, so the step failed whether or not the
-guard held; the other shadowed the command with a shell function, which cannot shadow a path.
-A mutant must be able to fail the
-test at all: a locale fix tested in a harness that already clears the locale, or a "connection
-refused" path aimed at a port the runtime refuses before connecting, proves nothing; nor does a
-test runner started from inside a test to prove a check fails, if it inherits the parent's
-`NODE_TEST_CONTEXT` and reports upward instead of failing. Nor does a long task planted through
-the browser's debugging protocol: on Chromium 156 (Playwright 1.64.1), a 200 ms busy loop run by
-`page.evaluate` or `addInitScript` produced no `longtask` entry, while the same loop in a page
-script, or on a timer `page.evaluate` scheduled, produced one. Plant it in the page's own code.
-Performance entries are delivered after the frame that caused them, so a gate waits a frame and a
-task (`requestAnimationFrame`, then `setTimeout`) and reads `observer.takeRecords()` before it
-judges.
+guard held; the other shadowed the command with a shell function, which cannot shadow a path. A
+mutant must be able to fail the test at all: a locale fix tested in a harness that already clears
+the locale, or a "connection refused" path aimed at a port the runtime refuses before connecting,
+proves nothing; nor does a test runner started from inside a test to prove a check fails, if it
+inherits the parent's `NODE_TEST_CONTEXT` and reports upward instead of failing. Nor does a long
+task planted through the browser's debugging protocol: on Chromium 156 (Playwright 1.64.1), a 200
+ms busy loop run by `page.evaluate` or `addInitScript` produced no `longtask` entry, while the same
+loop in a page script, or on a timer `page.evaluate` scheduled, produced one. Plant it in the
+page's own code. Performance entries are delivered after the frame that caused them, so a gate
+waits a frame and a task (`requestAnimationFrame`, then `setTimeout`) and reads
+`observer.takeRecords()` before it judges.
 
 A comment that says a line is needed for a behaviour is a claim, and is mutated like a guard:
 remove the line and run the test of that behaviour. A survivor means the line goes, or the comment
