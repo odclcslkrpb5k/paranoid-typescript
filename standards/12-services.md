@@ -58,7 +58,10 @@ publish, so a new one cannot be missed by the boot check.
 
 ### SV-4 (MUST) SIGTERM finishes the unit of work in progress and exits.
 Check for stopping between units, never in the middle of one. The deployment's grace period is
-longer than the longest unit (DE-3).
+longer than the longest unit (DE-3). The stop handler is armed before anything announces that the
+process is ready: a signal sent the moment a ready line is read can arrive before a handler
+registered after it, and then takes the default action. Its test signals in the same turn it reads
+the line, so a reordering fails every run rather than some.
 
 For an HTTP server the unit is the request. Node's `server.close()` closes only the connections
 idle at that moment; one busy then returns to keep-alive once its answer is sent, and holds the
@@ -71,7 +74,10 @@ can send during a drain, takes the default action and ends the drain halfway.
 `close()` called during a request on a keep-alive connection, with a 20-second `keepAliveTimeout`,
 called back after 21.5 seconds; re-closing idle connections every 200 ms brought it to 0.7. Under
 `once`, a second SIGTERM 0.3 seconds after the first ended a drain of 1.5 seconds at once, with
-exit 143; under `on` with a guard, the drain finished and exited 0.
+exit 143; under `on` with a guard, the drain finished and exited 0. A child that wrote its ready
+line and then registered its handler in the same turn, signalled as soon as the line was read, died
+by the default action in 27 of 30 runs on both versions, and 0 of 30 with the handler registered
+first; awaiting a promise before signalling still lost 26 of 30, and only a 5 ms timer hid it.
 
 **Enforced by:** Engineer — a test that sends the signal mid-unit. For an HTTP server, against a
 real one: SIGTERM during a request, then the request completes, a new connection is refused, and
