@@ -136,7 +136,11 @@ tool:
 
 Judge a mutant by every test that exercises the guarded code, not only the file named after it. A
 mutant behind an earlier guard that already rules its case out is equivalent and survives: record
-it as equivalent, naming the guard, rather than count it caught. An equivalence holds only for the
+it as equivalent, naming the guard, rather than count it caught. The guard rules the case out from
+every state the code's inputs can hold, not only from those the code itself produces: rows already
+written past their checks by a restore or a bulk load, or a session running beside it. A case
+planted to kill a mutant is first shown to reach the guard it aims at, past every guard before it;
+and a fix to a check is planted against as hard as the check was. An equivalence holds only for the
 code it was judged against: a lock removed as redundant once its mutant survived had to come back
 when a later change added another lock, which made it necessary. An equivalence names the files its
 guard lives in as well as the mutated one, since the guard is usually elsewhere (in the caller, or
@@ -195,15 +199,18 @@ databases in a shared cluster. Join to `pg_stat_activity` on `pid` and filter on
 
 **Why:** a test written from a report restates the report's happy path. In one ship, three of six
 regression tests passed with their bug reinstated. Restoring from git once discarded eight
-uncommitted fixes; a basename-keyed copy restored one file over another. Two lines in one ship
-were "required" by their comments, a fetch that sent no `Accept` header so the browser would reuse
-a preload, and a dialog closed rather than removed so focus would return; with each removed, the
+uncommitted fixes; a basename-keyed copy restored one file over another. Two lines in one ship were
+"required" by their comments, a fetch that sent no `Accept` header so the browser would reuse a
+preload, and a dialog closed rather than removed so focus would return; with each removed, the
 tests of that behaviour still passed, and both lines went. In one service, three helpers (an exit
 that waits for its output, an authorization check, a settings parser) each killed every mutant of
 their own, and in each a caller turned back to the old call survived the whole suite; only a
 reviewer mutating the caller found it, three times in three modules. An adapter paired a failure
 with another within a 50 ms window; widened to 1.2 seconds, the window survived 55 tests, every one
-of which paired failures in the same instant or had none to pair.
+of which paired failures in the same instant or had none to pair. A data tool's integrity check
+after a bulk delete had two filter mutants recorded as equivalent, since no run of the tool could
+break a key outside the filter; a reviewer killed both with rows a restore had left unchecked, and
+the next two reviews each found a state the fix had not considered.
 
 **Enforced by:** Engineer for the mechanics (the tool); Administer that it is run, in the ship
 cycle. Missing Engineer control: the ship tool refuses to commit a new regression or checker test
