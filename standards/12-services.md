@@ -70,6 +70,16 @@ a short interval until the close callback fires. The handler is registered with 
 ignores a repeat, never with `once`: with no listener left, a second SIGTERM, which a healthcheck
 can send during a drain, takes the default action and ends the drain halfway.
 
+The close callback means no connection is left, not that every request was answered. A client
+that hangs up mid-request closes its socket, and the callback fires while the handler still runs,
+holding a pool the stop closes next. So each handler's promise is held in a set until it settles,
+and the stop waits for the set after the callback, bounded by the grace. Nor does `close()` stop a
+request already on an open connection: one pipelined behind a request in flight still reaches the
+handler. A flag set before `close()` makes any request arriving after it get `503` with
+`Connection: close`, without starting its handler. A replaced `clientError` handler destroys the
+socket once its answer is written, as Node's own does: with `socket.end(answer)` alone, a client
+that never closes its side holds the connection open, and the stop with it.
+
 **Why:** a deploy or reboot should never leave a record half written. On Node 24.22.0 and 26.13.0,
 `close()` called during a request on a keep-alive connection, with a 20-second `keepAliveTimeout`,
 called back after 21.5 seconds; re-closing idle connections every 200 ms brought it to 0.7. Under
@@ -78,11 +88,19 @@ exit 143; under `on` with a guard, the drain finished and exited 0. A child that
 line and then registered its handler in the same turn, signalled as soon as the line was read, died
 by the default action in 27 of 30 runs on both versions, and 0 of 30 with the handler registered
 first; awaiting a promise before signalling still lost 26 of 30, and only a 5 ms timer hid it.
+With a handler detached by `void`, a client that hung up 100 ms in got the close callback at
+156 ms while the handler settled at 656 ms. A request pipelined behind one in flight reached the
+handler after `close()`, and both answers still offered keep-alive. A `clientError` handler that
+only ended the socket, against a client with `allowHalfOpen`, held `close()` for 400 seconds
+before the run was stopped; destroying it, or Node's default, closed in under a millisecond.
 
 **Enforced by:** Engineer — a test that sends the signal mid-unit. For an HTTP server, against a
 real one: SIGTERM during a request, then the request completes, a new connection is refused, and
 the process exits only after both; a mutant that exits at once and one with no repeated idle close
-each fail it.
+each fail it. A raw-socket test writes a held request, begins the stop, writes a second on the same
+socket, and expects `200`, then `503` with `Connection: close`; another destroys the client socket
+mid-request and expects the stop to wait for the handler; a third, from a half-open client, sends a
+request the server cannot parse and expects the stop to finish.
 
 ## Working a queue
 
