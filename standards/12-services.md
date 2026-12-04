@@ -362,6 +362,20 @@ idempotency key, derived from the item and kept by that side for longer than the
 (SV-21), or treats the timeout as unknown and settles it by reading the system of record (SV-14),
 never as a failure to repeat.
 
+A gate that replaces its pool when a call outlasts its deadline tells a dead connection from a busy
+pool. Ending a pool with a timeout kills healthy transactions in flight: on postgres.js 4.1.1,
+`end({ timeout: 0 })` rejected a running transaction with `CONNECTION_CLOSED`, uncommitted, where
+a plain `end()` let it commit. So a pool that answered anything since the call began gives the
+call one more deadline, and a test holds a healthy transaction while a short-deadline call waits.
+The adapter cannot read a hung connection from its transaction callback, which postgres.js runs
+only once the server has answered `BEGIN`; it reads time, since the driver ends a wait to connect
+or for a free connection by its own `connect_timeout` and `queue_timeout`. A call with no time
+left is refused before it begins, never sent with a server timeout of a millisecond: a 1 ms
+`transaction_timeout` let 193 of 200 quick transactions commit and killed the connection in 4.
+Connect failures are counted per attempt, not per call: the driver fails every call waiting on one
+attempt with its `CONNECT_TIMEOUT`, then, while it backs off, fails each new call at once with a
+copy, so a limit counts only a call that waited an attempt out, once per attempt. (PROPOSED)
+
 The unit of work has one deadline of its own: a single abort signal created when the item is taken,
 passed to every outbound call on its path and to every sleep between attempts, so each attempt runs
 under whichever ends first, its own deadline or the item's. Once it passes, no call starts and no
