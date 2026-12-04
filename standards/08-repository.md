@@ -109,6 +109,14 @@ is never drift, and never a pass. A `--write` mode regenerates the file, for the
 records a deliberate edit. A scheduled job runs the check, since a settings change makes no commit
 and triggers nothing; its token can read the administrator-only fields and change nothing.
 
+A token that sees less (a read-only app's, which reads some settings only through another API,
+some lists only as counts, and some not at all) runs a weaker comparison only when a flag asks for
+it, passed by the one job meant to use it, and never because fields are missing: a token whose
+access was cut shows the same signs, and would pass on less. The run names what it did not
+compare. Without the flag, such a caller could not run, and the refusal names the full credential,
+never the flag that would get round it. That the weaker caller sees a list in full is shown
+against a non-empty one: an empty record matches a caller that sees nothing.
+
 Measured on gh 2.46.0:
 - `gh api` prints an HTTP error's JSON body on stdout, so a check that only tests the output reads
   an error as data. Judge the exit status first, then the shape.
@@ -124,7 +132,11 @@ Nobody meant that. The project's decision log, and the agents' shipping instruct
 every session an unresolved thread blocks the merge, still said it held. A review agent found it
 three hours later by reading the ruleset back through the API. The same day, the same reading
 found an automated review on every push that had been in the ruleset all along and was recorded
-nowhere.
+nowhere. Another project's first check, given a read-only app's token for its scheduled job,
+recognized it by what was missing and switched to a weaker comparison on its own, exiting 0. Its
+record's list of direct collaborators was empty, so the app seemed to see that list; asked for a
+non-empty one, it saw 1 entry where an administrator saw 5. Its refusal, once a flag was needed,
+first told the caller to pass the flag.
 
 **Enforced by:** Engineer — the check in a scheduled job, tested against recorded API answers
 through a fake client, so the test never reaches the host. Until the job exists: Administer, with
