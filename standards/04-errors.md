@@ -255,11 +255,30 @@ message) and exit non-zero. They never resume. Both are installed: with only `un
 an EventEmitter's unhandled `'error'` and a throw from a timer reach Node's default printer, which
 writes the message and the stack (Node 24.22.0 and 26.13.0), and a message may quote data (DP-3).
 
-**Why:** a process that carries on after an unknown failure is in an unknown state.
+Every exit the program chooses (settings refused at boot, a failure reaching these handlers, the
+end of a stop under SV-4) goes through one exit point. It waits for standard output to take what
+was written (`process.stdout.write("", callback)`), exits 1 if a short backstop passes first,
+and joins an exit asked for while another waits: the worse code wins, and both lines go out.
+`process.exit` straight after the last log line loses the end of the output, which is the line
+that says why. Two exits that each flush on their own race, and a crash during a clean stop's
+flush exits 0. At boot, `const settings = config.ok ? config.value : await refused(config.error)`,
+with `refused(): Promise<never>`, narrows `config`; an `if` block that calls the exit and awaits
+a promise that never settles does not (TypeScript 6.0.3).
+
+**Why:** a process that carries on after an unknown failure is in an unknown state. A service
+whose alarm matched a log line called `process.exit(1)` straight after it. A child writing 1 MiB
+and a last line to a pipe its parent read 500 ms later delivered 0 bytes over Node's own pipe (a
+socket pair) and 65,536 over a shell pipe; flushed first, all of it (Node 24.22.0 and 26.13.0). The
+first fix flushed each exit on its own: a stop's `leave(0)` with output queued, then a crash's
+`leave(1)` 1 ms later, exited 0 in every run; through one exit point, 1.
 
 **Enforced by:** Engineer — the handlers, installed once at startup, with a test that each fires:
 a rejected promise, an emitter's unhandled `'error'` and a timer's throw, each run in a child
 process whose output is checked for the handler's text and for no part of the error's message.
+For the exit point, a test at each entry point, not only of the helper: a module preloaded with
+`--import` writes about 1 MiB of log lines on a signal, the child's stdout is paused, the stop or
+a crash is triggered, and the exit code and last line are asserted. A 60 KiB fill let a
+regression survive.
 
 ### ER-10 (MUST) Converting to `Result`s audits every abort and every count of failures.
 Where a `throw` used to end a run, a returned failure does not: check every `throwIfAborted`, and
