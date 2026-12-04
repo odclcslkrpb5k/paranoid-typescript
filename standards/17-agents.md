@@ -27,11 +27,24 @@ doing so replaces the check's exit status with the filter's. A wrapper does the 
 in the background is started as the check command alone, so the status reported when it finishes
 is the check's.
 
+A check whose pass is empty output proves nothing until the command is shown to have run. It stops
+on any non-zero exit, and it checks each input before using it (`git rev-parse --verify` on a ref),
+since some failures print nothing and exit 0: with an empty variable for the base, git 2.54.0
+exited 128 on `"$base"`, but `$base...` and `"$base"..HEAD` compared `HEAD` with itself and exited
+0. It pins every option that shapes the output (for `git diff`: `--no-renames`, `--no-relative`, a
+pathspec from the root), and it has a rule for every form of line the command can print, including
+`T` for a file replaced by a symlink. Its test runs it against a failing command and against each
+form, not only against the listing it is meant to catch.
+
 **Why:** `tail` exits zero whatever the check did, and `grep` reports only whether it matched, so a
 failing check read through either can look like a pass. An agent ran `check > log; echo exit $?`
 in the background, read the job's status, which was the `echo`'s and always zero, and pushed a
 change that aborted every failed file operation; the echoed line, unread, said 1. It was the third
-slip of the kind on that project.
+slip of the kind on that project. Another project's pre-flight check, whose pass was an empty
+`git diff --name-status` over a skill's directory, had been read by three reviewers as text;
+run in a fixture, it passed on a base ref lost between two shell calls, stopped on the old path of
+a renamed file, dropped every change outside the current directory under `diff.relative`, and had
+no rule for `T`.
 
 **Enforced by:** Engineer — the gate script judges exit statuses, so the agent never has to; and
 Eliminate for background checks, where nothing stands between the check and its status.
