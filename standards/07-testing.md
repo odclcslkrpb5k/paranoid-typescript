@@ -173,6 +173,10 @@ caller restores the old call, or skips the helper. A helper whose own tests kill
 nothing about whether its callers use it. A caller whose old call no longer compiles in place is
 not thereby tested; write the mutant so that it compiles.
 
+A tolerance (a window, a margin, a slack, an epsilon) is a guard, and its mutant is the tolerance
+widened, not only removed. Cases that all sit well inside it, or need none, kill the removal and
+let a tolerance a hundred times wider survive, so a test keeps a case just outside it.
+
 A concurrency test names why nothing but its guard makes the second session wait, and its mutant is
 the guard removed. Two administrators demoting each other was meant to test a lock on the tenant's
 row; with that lock removed the test still passed, because the audit row's foreign key to the
@@ -194,7 +198,9 @@ a preload, and a dialog closed rather than removed so focus would return; with e
 tests of that behaviour still passed, and both lines went. In one service, three helpers (an exit
 that waits for its output, an authorization check, a settings parser) each killed every mutant of
 their own, and in each a caller turned back to the old call survived the whole suite; only a
-reviewer mutating the caller found it, three times in three modules.
+reviewer mutating the caller found it, three times in three modules. An adapter paired a failure
+with another within a 50 ms window; widened to 1.2 seconds, the window survived 55 tests, every one
+of which paired failures in the same instant or had none to pair.
 
 **Enforced by:** Engineer for the mechanics (the tool); Administer that it is run, in the ship
 cycle. Missing Engineer control: the ship tool refuses to commit a new regression or checker test
@@ -202,7 +208,8 @@ without a mutation record for it; and `mutants` lists each call site of a newly 
 owed until a mutant there is recorded.
 
 **Prior art:** mutation testing (PIT, Stryker), applied selectively, to the tests that matter most,
-rather than across the whole codebase.
+rather than across the whole codebase. Boundary-value analysis, for a case just outside a
+tolerance.
 
 **Example:** [`tools/ship/mutate`](../examples/tools/ship/mutate),
 [`tools/ship/mutants`](../examples/tools/ship/mutants).
