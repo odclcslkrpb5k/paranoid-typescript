@@ -51,6 +51,12 @@ that drops or renames says so in its commit, and its release is preceded by a ba
 not enough when a release changes what an existing column holds: its commit says what the previous
 image would do with the rows the new one wrote.
 
+The previous image's files stop at its own migrations, so the migrator tells a newer image's rows
+from a removed file by number. Ledger rows numbered above its newest file belong to a newer image:
+it starts, applies nothing, and names them. A number at or below its newest file with no file is a
+removed migration, and it refuses. A migrator that refuses every row it has no file for makes every
+rollback fail to start, which is the case additivity exists for.
+
 **Why:** an edited migration makes two databases that claim the same version differ; a destructive
 one turns a failed release's rollback into an outage. A changed meaning fails without an error: one
 migration only added columns, but changed what an existing column held, and the previous image
