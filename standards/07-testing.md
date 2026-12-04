@@ -168,6 +168,11 @@ A comment that says a line is needed for a behaviour is a claim, and is mutated 
 remove the line and run the test of that behaviour. A survivor means the line goes, or the comment
 does, and the test is strengthened if the behaviour is real.
 
+A fix that routes callers through a safe helper is mutated at each call site: one mutant per
+caller restores the old call, or skips the helper. A helper whose own tests kill every mutant says
+nothing about whether its callers use it. A caller whose old call no longer compiles in place is
+not thereby tested; write the mutant so that it compiles.
+
 A concurrency test names why nothing but its guard makes the second session wait, and its mutant is
 the guard removed. Two administrators demoting each other was meant to test a lock on the tenant's
 row; with that lock removed the test still passed, because the audit row's foreign key to the
@@ -186,11 +191,15 @@ regression tests passed with their bug reinstated. Restoring from git once disca
 uncommitted fixes; a basename-keyed copy restored one file over another. Two lines in one ship
 were "required" by their comments, a fetch that sent no `Accept` header so the browser would reuse
 a preload, and a dialog closed rather than removed so focus would return; with each removed, the
-tests of that behaviour still passed, and both lines went.
+tests of that behaviour still passed, and both lines went. In one service, three helpers (an exit
+that waits for its output, an authorization check, a settings parser) each killed every mutant of
+their own, and in each a caller turned back to the old call survived the whole suite; only a
+reviewer mutating the caller found it, three times in three modules.
 
 **Enforced by:** Engineer for the mechanics (the tool); Administer that it is run, in the ship
 cycle. Missing Engineer control: the ship tool refuses to commit a new regression or checker test
-without a mutation record for it.
+without a mutation record for it; and `mutants` lists each call site of a newly exported helper as
+owed until a mutant there is recorded.
 
 **Prior art:** mutation testing (PIT, Stryker), applied selectively, to the tests that matter most,
 rather than across the whole codebase.
