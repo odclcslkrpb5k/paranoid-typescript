@@ -304,3 +304,25 @@ return an error in turn and asserts the run exits non-zero with every item count
 
 **Prior art:** STPA's unsafe control actions (Nancy Leveson): an action stopped too soon, or
 carried on after it should have stopped.
+
+### ER-11 (MUST) A status shown to a person is computed from the state it names, and one that cannot change is not shown. (PROPOSED)
+A badge, a dot or a line that says `Live`, `Synced`, `Connected` or `Verified` reads the state it
+names each time it renders, and has a form for every other value of that state, so a failure shows
+(ER-6). It says so in text, not by colour or motion alone. A status with no other value, such as
+`Active` on a profile only its signed-in owner can see, tells nobody anything: leave it out. Motion
+means work in flight: an animation that says "in progress" is bound to that work and ends when the
+work does, whether it succeeded or failed.
+
+**Why:** agent-written interfaces show status as decoration. One pulsed a green `Active` badge on
+a profile that is active whenever it can be seen; others carried `Live`, `Synced` and `Verified`
+on pages with nothing behind them. A constant status cannot say it has stopped being true, which is
+the moment a person needs it: a `Synced` label that stays when a sync fails turns a failure into
+success on screen.
+
+**Enforced by:** Administer, in review. Missing Engineer controls: a component test per status
+that drives its state through every value and asserts the text follows, so that a status pinned to
+one value fails it (TS-5); and a lint rule that allows a pulsing or spinning animation class only
+inside the one component that takes the state it shows.
+
+**Prior art:** WCAG 2.2 success criterion 1.4.1, Use of Color: information carried by colour is
+also carried another way.
