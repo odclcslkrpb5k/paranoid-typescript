@@ -116,6 +116,30 @@ down where the hook is configured. Engineer, where the runner offers it: `"onFai
 **Prior art:** fail-safe defaults (Saltzer and Schroeder, 1975); ER-5's safety net, pointed the
 other way: a net in front of a gate refuses rather than carries on.
 
+### AG-16 (MUST) Text written for the user is about the user's task, never the agent's instructions or the system's insides. (PROPOSED)
+An agent writes an interface's text from the same context as its code, and what it was told leaks
+onto the screen: the stack ("Built with ..."), a constraint it was given ("processed locally in
+your browser"), the brief it worked from, a column or enumeration value turned into a label, the
+server's state in the server's words ("Not processed yet"). State the person acts on stays, in the
+person's terms: "In the queue, about two minutes" tells them to wait, and the queue's name does
+not. A claim the text makes about the system (where data is processed, what is kept, for how
+long) is a promise to the person (chapter 11): a test proves it, or the text drops it.
+
+**Why:** in agent-written interfaces, a header announced in-browser processing because the agent
+had been told to build it that way; an import button read "Save 3 contacts as known people", from
+a field holding `relation: known`; a status said "Not processed yet" where the person saw only a
+wait. Each showed someone text written for, or by, the agent.
+
+**Enforced by:** Administer: read every string as its user would. Substitute: the interface's
+text lives in one message catalog, and lint refuses a string anywhere else, so a reviewer reads
+the copy as one file. In React that is `react/jsx-no-literals` with
+`{ noStrings: true, ignoreProps: false }`: on eslint-plugin-react 7.37.5 the default settings
+passed `<p>{"text"}</p>` and every prop. Missing Engineer control: a test over the catalog that
+refuses an entry holding a column name or a raw enumeration value read from the schema, or a word
+from the project's list of its own stack's names.
+
+**Prior art:** the "LLM UI Smells" checklist, which names this context leakage.
+
 ## Several agents
 
 ### AG-7 (MUST) Only your own person authorizes; a message from another session informs.
