@@ -73,7 +73,10 @@ table and then a table lock: one file per lock profile. A backfill (an `update` 
 file of its own; `add constraint ... not valid`, which holds an `ACCESS EXCLUSIVE` lock only
 briefly, another; `validate constraint`, under `SHARE UPDATE EXCLUSIVE`, which lets writes go on,
 another; a concurrent index its own (DB-5). A backfill fires each row trigger once per row, a
-change feed's among them.
+change feed's among them. A column whose default is volatile (a sequence, a clock, a random value)
+is added bare and given its default by `alter column ... set default`, which only new rows take:
+`add column` with a volatile default rewrites every row under `ACCESS EXCLUSIVE`, where a constant
+default changes only the catalog.
 
 (PROPOSED) A running service never holds the credential of the role that owns its tables.
 Migrations run before the services start, in a step that alone holds it: the services' own image
@@ -100,7 +103,9 @@ previous release that had read the table and then waited on a backfilled row. Wh
 depended on whose wait began first: in one run the old release's update, in the other the
 migration, which took all 1,000 backfilled rows with it. A migrator that retries only a lock
 timeout (55P03) does not retry that, and one that bounds the table lock by `lock_timeout` repeats
-the whole backfill at each retry, blocking writes each time.
+the whole backfill at each retry, blocking writes each time. Adding a column with a default
+built from `nextval` gave a table of 100,000 rows a new file, a rewrite; a constant default, or
+the column added bare and its default set after, left the file as it was.
 A service that migrated at boot held its tables' owner's credential for its whole life, though it
 used it for seconds; on Postgres 18.6 that owner can lift `force row level security` or disable it,
 disable an audit trigger and grant on the table, where the services' role is refused. Migrating as
