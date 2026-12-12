@@ -193,17 +193,29 @@ reader until it ends. Keep `max_prepared_transactions` at 0, its default, and bo
 length (`idle_in_transaction_session_timeout`). A test that takes a starting cursor first waits
 until its own earlier writes are below the horizon, since other tests' transactions hold it too.
 
+The horizon a cursor is built from is read in the same snapshot as the rows, or before them and
+then used to filter them; never in a later statement. A `volatile` function, Postgres's default,
+takes a new snapshot for each statement under read committed, so a transaction that commits
+between the read of the rows and the read of the horizon is missing from the rows yet already
+below the cursor. A `stable` function's statements share one snapshot, and one that relies on
+this says so where it is declared.
+
 **Why:** the reader cannot tell a missed row from a row that does not exist. On Postgres 18.6, with
 writer A inserting first and committing three seconds after writer B, a read by id showed only B
 while A was open, so a reader resuming after B's id would never see A. The horizon read showed
 nothing until both had ended, then A and B in transaction order. A transaction prepared in another
 database held that read at no rows until it was committed. One project's feed test, which took its
-starting cursor without waiting, failed one run in three.
+starting cursor without waiting, failed one run in three. A writer that committed during a
+volatile function, after it read the rows and before it read the horizon, was not returned and sat
+below the cursor; declared `stable`, or reading the horizon first, the same function kept it.
 
 **Enforced by:** Engineer, for the transaction-order cursor — a test on two connections in which
 the first writer takes its transaction id first and commits last: a reader between the two commits
 sees neither row, and after both sees both, in order. Administer for serialized writers. Missing
-Engineer control for them: the same test.
+Engineer control for them: the same test. Missing Engineer control for the snapshot: a catalog
+test that refuses a `volatile` function whose body reads the horizon, unless it does so in its
+first statement. A test that commits between two statements of one call needs a pause placed
+there, so the catalog test is the practical one.
 
 **Prior art:** Postgres's snapshot information functions (`pg_current_snapshot`,
 `pg_snapshot_xmin`, `pg_current_xact_id`).
