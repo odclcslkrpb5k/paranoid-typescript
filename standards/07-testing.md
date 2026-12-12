@@ -181,7 +181,15 @@ ms busy loop run by `page.evaluate` or `addInitScript` produced no `longtask` en
 loop in a page script, or on a timer `page.evaluate` scheduled, produced one. Plant it in the
 page's own code. Performance entries are delivered after the frame that caused them, so a gate
 waits a frame and a task (`requestAnimationFrame`, then `setTimeout`) and reads
-`observer.takeRecords()` before it judges.
+`observer.takeRecords()` before it judges. Nor does an assertion on what a page draws during a
+native drag, unless the page answers `dragenter` as it answers `dragover`. On Playwright 1.64.1,
+each step of a `mouse.move` that crossed into another element, a child element included, delivered
+`dragenter` alone; `dragover` came only from a later step over the same element, and none came in
+a 1.5 s rest, where a browser repeats it (HTML's drag-and-drop processing model). A page whose
+drop feedback hung on `dragover` showed none after a move ending on a card with children; a bare
+card had hidden that, since every step stayed on one element. The page calls one handler, with
+`preventDefault`, from both events, and the test's last step crosses into the target from just
+outside, so the event that sets the feedback is a `dragenter` by construction.
 
 A comment that says a line is needed for a behaviour is a claim, and is mutated like a guard:
 remove the line and run the test of that behaviour. A survivor means the line goes, or the comment
