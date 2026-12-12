@@ -72,8 +72,8 @@ export const mustUseResult = createRule({
         "is the defect this rule exists to refuse (LN-6).",
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     const services = ESLintUtils.getParserServices(context);
     const checker = services.program.getTypeChecker();
