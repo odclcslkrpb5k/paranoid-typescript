@@ -68,6 +68,13 @@ multi-statement query sent without parameters as one implicit transaction, so it
 migrator's `BEGIN` removed. The test that does is a migration that installs a trigger refusing its
 own ledger row.
 
+A transaction holds every lock it takes until it ends, so one file never takes row locks across a
+table and then a table lock: one file per lock profile. A backfill (an `update` of every row) is a
+file of its own; `add constraint ... not valid`, which holds an `ACCESS EXCLUSIVE` lock only
+briefly, another; `validate constraint`, under `SHARE UPDATE EXCLUSIVE`, which lets writes go on,
+another; a concurrent index its own (DB-5). A backfill fires each row trigger once per row, a
+change feed's among them.
+
 (PROPOSED) A running service never holds the credential of the role that owns its tables.
 Migrations run before the services start, in a step that alone holds it: the services' own image
 run with the migrate command, as a compose service the others wait on with
@@ -87,7 +94,13 @@ back to an older commit, such as an aborted merge, resets the database first.
 **Why:** an edited migration makes two databases that claim the same version differ; a destructive
 one turns a failed release's rollback into an outage. A changed meaning fails without an error: one
 migration only added columns, but changed what an existing column held, and the previous image
-would have rendered the new rows wrongly and logged nothing.
+would have rendered the new rows wrongly and logged nothing. A file that backfilled a column and
+then added `not null ... not valid` deadlocked (40P01) on Postgres 18.6 with a transaction of the
+previous release that had read the table and then waited on a backfilled row. Which side died
+depended on whose wait began first: in one run the old release's update, in the other the
+migration, which took all 1,000 backfilled rows with it. A migrator that retries only a lock
+timeout (55P03) does not retry that, and one that bounds the table lock by `lock_timeout` repeats
+the whole backfill at each retry, blocking writes each time.
 A service that migrated at boot held its tables' owner's credential for its whole life, though it
 used it for seconds; on Postgres 18.6 that owner can lift `force row level security` or disable it,
 disable an audit trigger and grant on the table, where the services' role is refused. Migrating as
