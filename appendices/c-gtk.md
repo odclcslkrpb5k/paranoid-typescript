@@ -47,7 +47,9 @@ order:
   below join it. Two traps: every system header must be included before the pragma (the prelude
   includes them), and a name that is also a macro (`g_error`, `alloca`) must be `#undef`ined first,
   or a use through the macro is never seen. Each ban gets a configure-time probe that must fail to
-  compile (Meson's `cc.compiles`), so a ban that stops biting fails the build (LN-9).
+  compile (Meson's `cc.compiles`), so a ban that stops biting fails the build (LN-9), beside a
+  twin identical but for the banned call that must compile (CP-3): a probe missing an include
+  path fails too, for the wrong reason. The same pair proves each check below.
 - **Engineer: sanitizers.** Tests run under AddressSanitizer, UndefinedBehaviorSanitizer and
   LeakSanitizer (Meson's `-Db_sanitize=address,undefined`), with `_FORTIFY_SOURCE` off in those
   builds. Ubuntu's GCC defines `_FORTIFY_SOURCE=3` by itself whenever it optimises, so a sanitizer
