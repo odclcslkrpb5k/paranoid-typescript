@@ -265,12 +265,26 @@ then fails ten checks, as it should.
   GObject's cast macros (`GTK_LABEL (widget)`) check the type at runtime; the shared header
   `#error`s if `G_DISABLE_CAST_CHECKS` is defined, since it turns them into plain casts. A
   `gpointer user_data` is C's `unknown`: one struct type per callback, cast back in one place.
-- **Null pointers (CP-1's unchecked `null`) (PROPOSED).** Clang's nullability gives C a non-null
-  pointer type: a project header wrapped in `#pragma clang assume_nonnull begin` and `end` makes
-  every pointer in it non-null unless it is marked `_Nullable`. On Clang 21.1,
+- **Null pointers (CP-1's unchecked `null`).** Clang's nullability gives C a non-null pointer
+  type: a project header wrapped in `#pragma clang assume_nonnull begin` and `end` makes every
+  pointer in it non-null unless it is marked `_Nullable`. On Clang 21.1,
   `-Wnullable-to-nonnull-conversion` refused a `_Nullable` result passed straight to a non-null
   parameter, and clang-tidy's `clang-analyzer-nullability.*` found that and a dereference with no
   check. GLib's and GTK's headers carry no such marks, so it covers the project's own interfaces.
+  In a GTK program it found a crash: a damaged cache record made a constructor return null, which
+  went straight into an upload job.
+  - Two flags go with it. `assume_nonnull` covers only single-level pointers, so both levels of
+    every `GError **`, and GLib's `G_DECLARE_*` expansions, read as unmarked: one program's first
+    build had 5,898 `-Wnullability-completeness` warnings beside 106 that named a null crossing
+    into a non-null slot, so that warning is off.
+    `-Wpedantic` calls each `_Nullable` an extension, so `-Wno-nullability-extension` too.
+  - The compiler sees only the expression itself. A local variable launders the mark
+    (`char *p = find (k); use (p);` compiles silently), while a use after `if (p == NULL) return;`
+    is still refused; the analyzer gets both right, so it is the net and the warning is the early
+    signal. A refused use after a test goes through a cast macro used only there, or an accessor
+    that aborts when its invariant breaks.
+  - Each `_Nullable` return marks every caller that passes it on, so the work comes in rounds:
+    106 sites became 603, then 29, 8 and none.
 - **Exhaustive switches (LN-3).** `-Wswitch-enum` warns about an enumeration value a switch does
   not handle even when the switch has a `default`, which is exactly LN-3's "a `default` does not
   count" (`-Wswitch`, in `-Wall`, accepts the `default`). Livable in practice: 28 switches, no
