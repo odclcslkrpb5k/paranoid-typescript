@@ -265,7 +265,11 @@ then fails ten checks, as it should.
 - **Tools that check nothing and pass (TS-6).** `scan-build --status-bugs` exits 0 with `-plist`
   or `-sarif`. cppcheck given a directory as `--project`, or an unknown `--library`, checks nothing
   and exits 0, and it stops reading a file at a macro it does not know, reporting that as one
-  finding among many: give it a `.cfg` that defines `G_GNUC_PRINTF` and the project's no-return
+  finding among many. A macro unknown in a header silences every file that includes it: on
+  cppcheck 2.19 a null dereference in such a file went unreported while the same function in a
+  file without the include was flagged, so adding an attribute macro to a header made old
+  findings read as fixed, and only the baseline's refusal of an unexplained drop noticed. Give it
+  a `.cfg` that defines `G_GNUC_PRINTF`, every attribute macro and the project's no-return
   function, and assert that every entry of `compile_commands.json` appears among the files it says
   it checked.
 - **Escape hatches (LN-2).** A cast is C's `as`: `-Wcast-qual` refuses one that drops `const`.
