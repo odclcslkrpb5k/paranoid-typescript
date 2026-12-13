@@ -154,8 +154,10 @@ the first build stopped on about a thousand errors, and six rounds of marking th
 function converged on 294 definitions and 74 prototypes, with no real defect among them. Let a
 script do the marking, and have it refuse to mark a thread's entry function, so a worker path
 surfaces instead of being marked away. `G_DEFINE_TYPE` with a GTK parent fails the check, since
-the generated `_get_type` calls the parent's; registering a type is thread-safe, so that one line
-sits between `_Pragma` lines that push, ignore `-Wthread-safety-analysis` and pop (LN-8).
+the generated `_get_type` calls the parent's. Registering a type is thread-safe, so the shared
+header defines `UI_DEFINE_FINAL_TYPE (...)` as that macro between `_Pragma`s that push, ignore
+`-Wthread-safety-analysis` and pop: the check still held on the very next line, and the header is
+the suppression script's one listed exception (LN-8).
 Include GTK's headers as system headers (Meson's `include_type: 'system'`), or GTK's own
 inline functions fail the check; GCC refuses the attributes under `-Werror`, hence the guard. Two
 gaps: a `g_autoptr` that frees a GTK object in a worker goes through an inline function in a
