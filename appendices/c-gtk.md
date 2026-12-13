@@ -123,8 +123,32 @@ failure reads "main loop blocked for 301 ms by source on_scanner_wake". Measured
 AddressSanitizer, the worst callback in that project's suite took 85 ms and its tests use 250. The
 watch measures time, so a host busy with other work can make it fail: run the check alone.
 
-Missing Engineer control: a check that a GTK function is never called from a worker thread. Until
-there is one, workers own no GTK objects, by construction.
+**The thread check (Engineer, Clang only) (PROPOSED).** Clang's thread-safety analysis treats the
+UI thread as a role that every GTK call requires. GTK 3 and GDK declare every function through
+`_GDK_EXTERN`, which they define only if it is not defined yet, so a header defines it first:
+
+    #ifdef __clang__
+    struct __attribute__ ((capability ("role"))) ui_role { int unused; };
+    extern struct ui_role ui;
+    #define UI __attribute__ ((requires_capability (ui)))
+    void ui_enter (void) __attribute__ ((assert_capability (ui)));
+    #define _GDK_EXTERN extern __attribute__ ((requires_capability (ui)))
+    #else
+    #define UI
+    #endif
+    #include <gtk/gtk.h>
+
+GLib, GIO, cairo, Pango, GdkPixbuf and ATK are included before it, so workers may still call them.
+`main` calls `ui_enter`; every project function that calls GTK, and every callback the main loop
+runs, is declared `UI`; a worker's function is not, so a GTK call inside it fails the build under
+`-Werror=thread-safety`. With GTK 3.24.52 and Clang 21.1, 4,917 declarations carried the
+requirement, and a GTK call planted in a `GTask` thread function and one in an undeclared helper
+were the only two errors. `#pragma clang attribute` refuses this attribute, so the macro is the
+way in. Include GTK's headers as system headers (Meson's `include_type: 'system'`), or GTK's own
+inline functions fail the check; GCC refuses the attributes under `-Werror`, hence the guard. Two
+gaps: a `g_autoptr` that frees a GTK object in a worker goes through an inline function in a
+system header and is not seen, and a call through a function pointer is not checked, so a `UI`
+function is handed only to the main loop, through the registration module, never to a thread.
 
 ## Toolchain (chapter 01)
 
