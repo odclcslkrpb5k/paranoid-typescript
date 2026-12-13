@@ -55,9 +55,13 @@ order:
 - **Engineer: a trailing array says how long it is (PROPOSED).** A flexible array member declared
   `int a[] __attribute__ ((counted_by (n)))`, with its length in the field `n`, gives the
   sanitizer a bound to check. With `-fsanitize=bounds`, a write to `a[n]` stopped the program in
-  GCC 15.2 and Clang 21.1; without the attribute both let it through. It also gives
-  `_FORTIFY_SOURCE=3` the size: `__builtin_dynamic_object_size` read 16 bytes for four `int`s
-  with it, and "unknown" without.
+  GCC 15.2 and Clang 21.1; without the attribute both let it through, AddressSanitizer too, when
+  the array starts inside the struct's tail padding and the block is `sizeof *e + n` bytes, so
+  the byte past it is still allocated. It also gives `_FORTIFY_SOURCE=3` the size:
+  `__builtin_dynamic_object_size` read 16 bytes for four `int`s with it, and "unknown" without.
+  The count is set right after the allocation, before the first write, since both checks read it
+  and a fresh `malloc` holds garbage there; a macro that wraps the attribute goes in cppcheck's
+  `.cfg` with the others (TS-6, below).
 - **Engineer: teach the analyzer GLib.** GCC's `-fanalyzer` sees only the C library's allocators:
   untaught, it found none of six planted GLib memory bugs. A header included only in the analyzer
   build redeclares GLib's allocators with their deallocators, after which it found all six (double
