@@ -52,6 +52,12 @@ order:
   LeakSanitizer (Meson's `-Db_sanitize=address,undefined`), with `_FORTIFY_SOURCE` off in those
   builds. Ubuntu's GCC defines `_FORTIFY_SOURCE=3` by itself whenever it optimises, so a sanitizer
   build above `-O0` passes `-U_FORTIFY_SOURCE` explicitly.
+- **Engineer: a trailing array says how long it is (PROPOSED).** A flexible array member declared
+  `int a[] __attribute__ ((counted_by (n)))`, with its length in the field `n`, gives the
+  sanitizer a bound to check. With `-fsanitize=bounds`, a write to `a[n]` stopped the program in
+  GCC 15.2 and Clang 21.1; without the attribute both let it through. It also gives
+  `_FORTIFY_SOURCE=3` the size: `__builtin_dynamic_object_size` read 16 bytes for four `int`s
+  with it, and "unknown" without.
 - **Engineer: teach the analyzer GLib.** GCC's `-fanalyzer` sees only the C library's allocators:
   untaught, it found none of six planted GLib memory bugs. A header included only in the analyzer
   build redeclares GLib's allocators with their deallocators, after which it found all six (double
