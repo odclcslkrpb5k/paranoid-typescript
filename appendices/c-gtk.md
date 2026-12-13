@@ -159,7 +159,12 @@ surfaces instead of being marked away. `G_DEFINE_TYPE` with a GTK parent fails t
 the generated `_get_type` calls the parent's. Registering a type is thread-safe, so the shared
 header defines `UI_DEFINE_FINAL_TYPE (...)` as that macro between `_Pragma`s that push, ignore
 `-Wthread-safety-analysis` and pop: the check still held on the very next line, and the header is
-the suppression script's one listed exception (LN-8).
+the suppression script's one listed exception (LN-8). The `_WITH_CODE` form cannot forward its
+arguments: the preprocessor expands `G_IMPLEMENT_INTERFACE (...)` before passing it on, its commas
+are no longer inside parentheses, and Clang reports "too many arguments provided to function-like
+macro invocation". Copy GLib's own definition instead (`gobject/gtype.h` in GLib 2.88), which
+braces the code itself; it uses GLib's internal `_G_DEFINE_TYPE_EXTENDED_BEGIN` and `_END`, so a
+GLib upgrade re-checks it.
 Include GTK's headers as system headers (Meson's `include_type: 'system'`), or GTK's own
 inline functions fail the check; GCC refuses the attributes under `-Werror`, hence the guard. Two
 gaps: a `g_autoptr` that frees a GTK object in a worker goes through an inline function in a
