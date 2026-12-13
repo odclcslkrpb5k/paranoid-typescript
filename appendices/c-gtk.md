@@ -142,17 +142,28 @@ UI thread as a role that every GTK call requires. GTK 3 and GDK declare every fu
     #endif
     #include <gtk/gtk.h>
 
-GLib, GIO, cairo, Pango, GdkPixbuf and ATK are included before it, so workers may still call them.
+Only GDK's own headers expand `_GDK_EXTERN`; GLib, GIO, cairo, Pango, GdkPixbuf and ATK declare
+through their own macros, so workers may still call them whatever the include order.
 `main` calls `ui_enter`; every project function that calls GTK, and every callback the main loop
 runs, is declared `UI`; a worker's function is not, so a GTK call inside it fails the build under
 `-Werror=thread-safety`. With GTK 3.24.52 and Clang 21.1, 4,917 declarations carried the
 requirement, and a GTK call planted in a `GTask` thread function and one in an undeclared helper
 were the only two errors. `#pragma clang attribute` refuses this attribute, so the macro is the
-way in. Include GTK's headers as system headers (Meson's `include_type: 'system'`), or GTK's own
+way in for GTK, and the project's own functions are marked one by one: in a 45,000-line program,
+the first build stopped on about a thousand errors, and six rounds of marking the enclosing
+function converged on 294 definitions and 74 prototypes, with no real defect among them. Let a
+script do the marking, and have it refuse to mark a thread's entry function, so a worker path
+surfaces instead of being marked away. `G_DEFINE_TYPE` with a GTK parent fails the check, since
+the generated `_get_type` calls the parent's; registering a type is thread-safe, so that one line
+sits between `_Pragma` lines that push, ignore `-Wthread-safety-analysis` and pop (LN-8).
+Include GTK's headers as system headers (Meson's `include_type: 'system'`), or GTK's own
 inline functions fail the check; GCC refuses the attributes under `-Werror`, hence the guard. Two
 gaps: a `g_autoptr` that frees a GTK object in a worker goes through an inline function in a
 system header and is not seen, and a call through a function pointer is not checked, so a `UI`
-function is handed only to the main loop, through the registration module, never to a thread.
+function is handed only to the main loop, through the registration module, never to a thread. A
+thread's entry function is itself called through a pointer, so one wrongly marked `UI` compiles
+and passes; a source check refuses the mark on any function passed to `g_thread_new`,
+`g_thread_try_new`, `g_task_run_in_thread` or `pthread_create`.
 
 ## Toolchain (chapter 01)
 
