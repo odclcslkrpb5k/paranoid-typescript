@@ -76,7 +76,8 @@ answer can live beside the value.
 **Enforced by:** Administer, in review: CD-2's listing shows the comments a change adds, not the
 ones it lacks. Missing Engineer control: a check that lists each constant initialised from a
 numeric or string literal, other than a small allowlist, with no comment above it, for the author
-to judge.
+to judge. The length stays a reader's verdict: some origins need the paragraph, and the failure
+this allows, a constant described at more length than it needed, costs little.
 
 **Prior art:** the magic-number guidance in Kernighan and Pike, *The Practice of Programming*
 (1999), section 1.5, which names such values; this rule adds the reason the name cannot carry.
