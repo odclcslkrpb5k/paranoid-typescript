@@ -26,7 +26,8 @@ it: telling a durable trade-off from history needs the comment read against the 
 Would it still be true and useful to someone reading the file in a year, who never saw the diff? If
 it only makes sense beside the diff, it belongs in the commit body. Default to short comments that
 state a non-obvious *why*: an external constraint, a required manual step, an invariant the code
-cannot show. A paragraph belongs in `docs/`. Declarative configuration (compose files, CI YAML) is
+cannot show, a constant's origin (CD-9). A paragraph belongs in `docs/`, except that a
+constant's comment may run to one. Declarative configuration (compose files, CI YAML) is
 self-describing and takes none, unless it has such a constraint.
 
 **Why:** a comment no one needs is still read by everyone, and an agent reads every one as
@@ -49,6 +50,36 @@ practical Engineer control: telling a rewrite that narrates from one that states
 a reader; CD-1's checker catches the plain tells.
 
 ### CD-4 (RETIRED 2026-10-14: folded into CD-2's Enforced by, which it restated.)
+
+### CD-9 (SHOULD) A non-obvious constant carries a comment saying what it is and why it has that value. (PROPOSED)
+A number, string or bit pattern whose value a reader cannot check from the surrounding code gets a
+comment where it is defined: what the value is, and why it is exactly this. One paragraph at most,
+and usually a sentence; CD-1 and CD-2 still apply, so the comment states the value's present
+reason, never how it was found.
+
+```ts
+// FNV-1a's 64-bit offset basis, fixed by the FNV specification as the FNV-0 hash of a set
+// string. Any other start value gives hashes no other FNV-1a implementation reproduces.
+const FNV1A_64_OFFSET_BASIS = 0xcbf2_9ce4_8422_2325n;
+```
+
+A name says what the value is called; the comment says where it comes from and what depends on it.
+A value the code already explains (`0`, `1`, `60 * 60 * 1000` beside a name ending in `Ms`) takes
+none.
+
+**Why:** met on a casual read, `0xcbf2_9ce4_8422_2325` is inscrutable: nothing nearby says what it
+is, whether it is arbitrary, or what breaks if it changes. The reader, human or agent, has to
+leave the file to find out, or trusts it blindly, or "tidies" it, and a hash constant changed by
+one bit still produces plausible hashes that match nothing else. The comment is the one place the
+answer can live beside the value.
+
+**Enforced by:** Administer, in review: CD-2's listing shows the comments a change adds, not the
+ones it lacks. Missing Engineer control: a check that lists each constant initialised from a
+numeric or string literal, other than a small allowlist, with no comment above it, for the author
+to judge.
+
+**Prior art:** the magic-number guidance in Kernighan and Pike, *The Practice of Programming*
+(1999), section 1.5, which names such values; this rule adds the reason the name cannot carry.
 
 ## Side effects
 
