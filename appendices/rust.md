@@ -63,6 +63,19 @@ same decoder in safe Rust panics instead. In ladder order:
   the root manifest's `[profile.release]` the same build panicked with exit 101, inside a
   dependency as well, since a profile reaches every crate in the build. The lints keep a decoder
   from leaning on it; everywhere else it turns a wrong number into a panic that can be contained.
+- **Engineer an inventory of the panics the lints cannot see (AD-2).** The deny block leaves the
+  standard library's own: a bounds check the optimizer kept, a `RefCell` borrowed twice, a capacity
+  overflow, and, with `overflow-checks`, an iterator's counter. In a release build on rustc 1.99.1,
+  `RangeFrom` (`(n..)`) and `enumerate()` over an iterator of unknown length each called
+  `panic_const_add_overflow`, while `enumerate()` over a slice did not, its bound being known; a
+  counter kept by hand with `wrapping_add` removes it. A tool builds each decoder crate to LLVM IR
+  (`cargo rustc --release -- --emit=llvm-ir`), lists every call from the crate's functions to a
+  panic entry point, and compares the list with a committed, reviewed file: a new line fails the
+  gate. Cargo emits nothing for a crate it holds fresh, and `cargo clean -p` without `--release`
+  removed nothing from the release profile, so the tool runs `cargo clean --release -p` first.
+  Symbols are v0-mangled; demangled with `{:#}` (rustc-demangle 0.1.28) they carry no crate hash,
+  which the plain form prints as hex of 1 to 16 digits. One project stripped that hash with a
+  pattern loose enough to eat the slice type `[f64]` too, and a planted bug caught it.
 - **Protect** what the lints miss with `panic = "unwind"`, and decide at each boundary whether a
   panic costs one stranger's work (ER-5) or the process (ER-9). Measured in a release build:
   - A panic on a spawned thread ended only that thread. The process carried on and exited 0, and
