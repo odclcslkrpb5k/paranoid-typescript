@@ -193,6 +193,11 @@ same decoder in safe Rust panics instead. In ladder order:
   of 71 mutants. Property tests that compared whole values never called a getter. Two methods were
   never used and were deleted. Neither size limit was tested at its boundary. `Display` was never
   checked.
+- **Peak memory needs a process per test (TS-6).** `VmHWM` is the whole process's high-water mark,
+  and `cargo test` runs every test of a binary in one process: on cargo 1.99.1 two tests printed
+  the same process id. Read that way, one project measured 22 to 31 bytes per pixel where the truth
+  was 3 to 7. Run such tests one process each (cargo-nextest's model), and refuse them under any
+  other runner.
 - **A copy of the tree builds into its own target directory (TS-8).** Set `CARGO_TARGET_DIR` inside
   the tree from the gate, never in the image: cargo-mutants and a plant runner copy the tree, and a
   shared directory let one copy's test binary run for another.
