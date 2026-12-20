@@ -108,6 +108,14 @@ same decoder in safe Rust panics instead. In ladder order:
 - **Frozen install (TC-3).** Every cargo command in the gate passes `--locked`. A manifest's
   version requirement changed without the lockfile fails the first such command, on cargo 1.99.1
   with "cannot update the lock file ... because --locked was passed to prevent this" (exit 101).
+- **A git dependency is pinned by its full commit (TC-3, TC-11).** Cargo 1.99.1 accepted a
+  seven-character `rev`, and a branch or tag moves, so the gate requires 40 hex digits. Nothing in
+  cargo stops two revs of one crate in one build: two members pinning different revs built with
+  exit 0 and two entries for the crate in `Cargo.lock`, so the gate refuses a second. cargo-deny
+  0.20.2 with `[sources] unknown-git = "deny"` refused the source (`source-not-allowed`, exit 8)
+  until `allow-git` named that one repository. Tools that read a crate's files, the `unsafe` scan
+  and the licence notices among them, find them through `cargo metadata`, never the registry's
+  folder, which holds no git checkout.
 - **cargo-deny does not check what it does not list (TS-6, TC-11).** cargo-deny 0.20.2 leaves out
   every dev-dependency from outside the workspace when it builds its graph, and neither
   `--workspace` nor `[graph] exclude-dev = false` changes that. With
