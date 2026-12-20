@@ -374,6 +374,11 @@ What "deadline" means depends on what the call reaches:
   found another edge of the driver's cancel; the gate closed them all. (PROPOSED)
 - **Subprocesses:** the child is killed when the deadline passes, and the caller checks the abort
   signal rather than the exit status, since an aborted child may report an ordinary exit (ER-10).
+  A child made to die with its parent through Linux's `PR_SET_PDEATHSIG` dies with the thread that
+  forked it, not the process: on kernel 7.0, a child forked from a worker thread got its SIGKILL
+  as soon as that thread returned, while the process lived on. A decode helper spawned that way
+  failed the next request as a crash, so helpers are spawned only from a thread that lives as
+  long as the process.
 - **Clients that take no signal:** the call can only be raced against the deadline and abandoned.
   It keeps running, and a paid API keeps billing it, so such calls are few and named, and the
   process exits explicitly at the end of the drain rather than waiting for them to settle.
