@@ -263,6 +263,31 @@ type marks it as a permission, so lint cannot tell a capability's brand from an 
 **Prior art:** the object-capability model (Mark S. Miller, *Robust Composition*, 2006), where
 authority is an unforgeable reference; ECMAScript's ergonomic brand checks (`#x in obj`, ES2022).
 
+### BD-10 (SHOULD) A parser of untrusted input bounds the work and memory one input can cost, and checks each bound before spending. (PROPOSED)
+Work is counted in units roughly proportional to time and charged before the work it pays for,
+against a hard limit; a parse that fails still reports what it spent, so work done before a late
+refusal is charged. Every size that decides an allocation is checked against a limit first, and
+sized by what the caller asked for (a scaled-down image, a page of rows), not by what the input
+claims. A test feeds each costly class of input and requires their cost per unit to stay within a
+fixed factor of one another (one project uses 16), so the unit keeps meaning time as code changes.
+
+**Why:** code that cannot crash can still be made to work forever. Two reviews of an image
+decoder that was clean under every lint and fuzzer found four ways to spend without limit:
+thousands of tiny progressive scans, each revisiting every block; floods of table segments; a
+decode that failed only after all its work, so the work was never counted; and coefficient memory
+sized by the frame rather than the requested output. A fuzzer looks for crashes, not costs. An
+allocation is no limit either: on Linux, a 4 GB reservation succeeded inside a 1 GB container,
+since memory is committed only when touched, and the kernel ends the process later instead of
+refusing the request.
+
+**Enforced by:** Engineer — the meter, its hard limit, and the test of each class's cost per unit.
+Missing Engineer control: finding the classes. The test holds only the ones someone thought of,
+and review is what found them.
+
+**Prior art:** CWE-400 (uncontrolled resource consumption) and CWE-409 (highly compressed data,
+the "decompression bomb"); gas metering in smart-contract virtual machines charges each operation
+before it runs, the same shape.
+
 ## Open questions
 
 - **Schema library:** zod or valibot (or the owner's generated decoders). Choose on how well the
