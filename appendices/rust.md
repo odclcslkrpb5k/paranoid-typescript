@@ -10,15 +10,16 @@ model ER-1 and ER-2 describe, an exhaustive `match` is LN-3 without a lint, `#[m
 and a newtype is a brand (BD-5). What the language does not settle is what a panic costs. One
 hazard comes first for that reason, judged on the ladder like a rule.
 
-**Status.** Drawn from one project as it adopts the controls: a desktop daemon that parses
-clipboard data from local applications and messages from the network, with a GTK user interface in
-a separate process. It plants a bug against each control and asserts the gate fails at that
-control's step, for the reason the control gives. Each setting below was checked on 2026-10-23
-against rustc 1.99.1, clippy 0.1.99, cargo-deny 0.20.2, cargo-mutants 27.1.0 and cargo-fuzz 0.13.2
-on nightly-2026-10-15; the panic strategy and `overflow-checks` were checked on 2026-11-02 against
-rustc 1.99.1 and tokio 1.54.1. Read every item as (PROPOSED) until that project has run it for a
-while. Tool options change between versions; check
-each against the version you install.
+**Status.** Drawn from the projects adopting the controls: a desktop daemon that parses clipboard
+data from local applications and messages from the network, with a GTK user interface in a separate
+process, and, from 2026-12, two decoders of hostile image bytes and an image viewer. Each plants a
+bug against each control and asserts the gate fails at that control's step, for the reason the
+control gives. Each setting below was checked on 2026-10-23 against rustc 1.99.1, clippy 0.1.99,
+cargo-deny 0.20.2, cargo-mutants 27.1.0 and cargo-fuzz 0.13.2 on nightly-2026-10-15; the panic
+strategy and `overflow-checks` were checked on 2026-11-02 against rustc 1.99.1 and tokio 1.54.1,
+and the items the later projects brought on 2026-12-20 against rustc 1.99.1, clippy 0.1.99 and
+cargo-deny 0.20.2. Read every item as (PROPOSED) until a project has run it for a while. Tool
+options change between versions; check each against the version you install.
 
 ## Panics: a hazard the core never meets
 
