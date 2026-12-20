@@ -57,7 +57,11 @@ same decoder in safe Rust panics instead. In ladder order:
 - **Plant against them with care (TS-5).** `arithmetic_side_effects` knows ranges: on clippy
   0.1.99, `usize::from(n) + 1` with `n: u8` is not flagged, since it cannot overflow, while
   `usize::from(n) + p.len()` is. A plant for it needs two unbounded operands; the first one tried
-  used the bounded form and was caught only by a test, as a logic bug.
+  used the bounded form and was caught only by a test, as a logic bug. The reverse trap is
+  commoner: a plant meant for a test that fails at the lint or format step proves nothing about the
+  test (TS-5). Change a value with arithmetic the lints accept (on clippy 0.1.99,
+  `x.saturating_mul(1 << 20)`, `x >> 20` and `!x` passed where `x * y` was refused), keep every
+  binding used and every line short, and prove a new plant on its own before the full gate.
 - **Engineer** overflow into a panic in the release build too (ER-7). A release build wraps
   integer overflow by default: `200u8 + 100` gave 44 and exit 0. With `overflow-checks = true` in
   the root manifest's `[profile.release]` the same build panicked with exit 101, inside a
