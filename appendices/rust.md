@@ -151,6 +151,19 @@ same decoder in safe Rust panics instead. In ladder order:
   `unused_unsafe` whether or not `forbid` reaches the crate, so it proves nothing. Plant an
   `unsafe` call to an `unsafe fn` instead.
 
+## Code (chapter 06)
+
+- **A decoder reaches nothing outside its bytes (CD-6, SV-1).** With `clippy::disallowed_types` and
+  `clippy::disallowed_methods` denied, `clippy.toml` turns ambient authority into a build error,
+  where a consumer running the decoder under seccomp would meet it at run time. One project's list:
+  `HashMap` and `HashSet` (their `RandomState` reads the system's randomness; `BTreeMap` does not),
+  `Instant`, `SystemTime`, `env::var`, `fs::read`, `File::open`, `stdout`, `stderr`,
+  `process::exit`, `process::abort` and `thread::spawn`. On clippy 0.1.99 each kind was refused at
+  its use, and an exception is scoped the same way: one module started threads through
+  `thread::scope` under `#[expect(clippy::disallowed_methods, reason = "...")]`, while
+  `thread::scope` anywhere else was still refused. `expect`, unlike `allow`, fails the build once
+  nothing needs it.
+
 ## Testing (chapter 07)
 
 - **Fuzz every decoder (TS-16).** Keep the fuzz crate (cargo-fuzz, on a pinned nightly) outside the
