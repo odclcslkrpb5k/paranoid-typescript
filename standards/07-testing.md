@@ -151,9 +151,14 @@ mutant behind an earlier guard that already rules its case out is equivalent and
 it as equivalent, naming the guard, rather than count it caught. The guard rules the case out from
 every state the code's inputs can hold, not only from those the code itself produces: rows already
 written past their checks by a restore or a bulk load, or a session running beside it. A case
-planted to kill a mutant is first shown to reach the guard it aims at, past every guard before it;
-and a fix to a check is planted against as hard as the check was. An equivalence holds only for the
-code it was judged against: a lock removed as redundant once its mutant survived had to come back
+planted to kill a mutant is first shown to reach the guard it aims at, past every guard before it,
+and the test keeps asserting evidence that it did: work spent beyond the earlier stage's cost, a
+counter, an error only that code gives. A test that a decoder stops at its work allowance passed
+with the allowance removed, because reading the hostile file used up the page's budget before the
+decoder ran; raising the budget and requiring the reported work to exceed what reading costs made
+the same plant fail. A fix to a check is planted against as hard as the check was. An equivalence
+holds only for the code it was judged against: a lock removed as redundant once its mutant
+survived had to come back
 when a later change added another lock, which made it necessary. An equivalence names the files its
 guard lives in as well as the mutated one, since the guard is usually elsewhere (in the caller, or
 in another function's lock), and a change to any of them runs the mutant again. A guard that rests
