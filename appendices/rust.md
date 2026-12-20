@@ -137,6 +137,16 @@ same decoder in safe Rust panics instead. In ladder order:
   says `[lints]` with `workspace = true`. On clippy 0.1.99, a member without it compiled an
   `unsafe fn` and an `unsafe` block under `-D warnings` with exit 0; with it, both were refused.
   The gate refuses any member manifest without the opt-in, since nothing in cargo does.
+- **A dependency's lints do not reach the build (ER-3, TC-7).** Cargo caps the lints of every
+  dependency outside the workspace: on cargo 1.99.1 a git dependency carrying both
+  `#![forbid(unsafe_code)]` and `unsafe_code = "forbid"` in its manifest compiled an `unsafe` block
+  that the same crate refused as a path dependency. A crate reviewed as free of `unsafe` is scanned
+  again at every pin change. Its features count as well: jpeg-decoder 0.3.2 with
+  `default-features = false` still compiles its SSSE3 and NEON `unsafe` code, chosen at run time,
+  and its own worker threads; only the non-default `platform_independent` feature forbids `unsafe`.
+  The dependency's justification lists each feature that turns `unsafe` or threads off and whether
+  it is on, and a benchmark against such a crate says which build it ran: against the default
+  build, one safe decoder read as 1.3 times slower, and like for like it was faster.
 - **Plant necessary unsafe (TS-5).** An empty `unsafe {}` fails under `-D warnings` through
   `unused_unsafe` whether or not `forbid` reaches the crate, so it proves nothing. Plant an
   `unsafe` call to an `unsafe fn` instead.
