@@ -101,7 +101,11 @@ A step that judges time (a long-task gate, a deadline, a benchmark) records the 
 its result (the 1-minute load average and the core count). A failure at a load above the core count
 is reported as contention, and the step runs again once the host is quiet; the ship waits for that
 run; a failure on a quiet host is the code's. The gate is not loosened, and its threshold is not
-raised to pass under load.
+raised to pass under load. A benchmark also names what it measured. Instruction counts and wall
+time disagree when one side works on threads: under Callgrind a new image decoder matched the one
+it replaced, while by wall time it was 17 to 28 ms slower, because the old one spread its work over
+threads of its own; pinned to one core (`taskset`), wall time agreed with the counts. A comparison
+reports both, or names the one it gates on and why.
 
 **Why:** of the reporting rules, this is the one that most often separated a real result from a
 plausible one. A browser gate that fails on any task over 50 ms failed three runs on tasks of 52
