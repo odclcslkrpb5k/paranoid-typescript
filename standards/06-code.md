@@ -51,7 +51,7 @@ a reader; CD-1's checker catches the plain tells.
 
 ### CD-4 (RETIRED 2026-10-14: folded into CD-2's Enforced by, which it restated.)
 
-### CD-9 (SHOULD) A non-obvious constant carries a comment saying what it is and why it has that value. (PROPOSED)
+### CD-9 (SHOULD) A non-obvious constant carries a comment saying what it is and why it has that value.
 A number, string or bit pattern whose value a reader cannot check from the surrounding code gets a
 comment where it is defined: what the value is, and why it is exactly this. One paragraph at most,
 and usually a sentence; CD-1 and CD-2 still apply, so the comment states the value's present
@@ -71,7 +71,10 @@ none.
 is, whether it is arbitrary, or what breaks if it changes. The reader, human or agent, has to
 leave the file to find out, or trusts it blindly, or "tidies" it, and a hash constant changed by
 one bit still produces plausible hashes that match nothing else. The comment is the one place the
-answer can live beside the value.
+answer can live beside the value. In one project of image decoders and a viewer, a careful re-read
+found nine such constants with none: format magic numbers, a header length, the numbers of a TIFF
+colour model, and the viewer's clipboard deadlines. The check below then found two the re-read
+had missed, one of them explained only in a doc comment five lines above it.
 
 **Enforced by:** Engineer, where built: a check refuses each constant initialised from a numeric,
 string or byte literal, other than `0`, `1` and the empty string, with no comment above it. A
