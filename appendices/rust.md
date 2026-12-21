@@ -79,7 +79,7 @@ same decoder in safe Rust panics instead. In ladder order:
   removed nothing from the release profile, so the tool runs `cargo clean --release -p` first.
   Symbols are v0-mangled; demangled with `{:#}` (rustc-demangle 0.1.28) they carry no crate hash,
   which the plain form prints as hex of 1 to 16 digits. One project stripped that hash with a
-  pattern loose enough to eat the slice type `[f64]` too, and a planted bug caught it. Two
+  pattern loose enough to eat the slice type `[f64]` too, and a planted bug caught it. These
   details decide what the list holds:
   - The IR also defines the generic code of the standard library and of dependencies, instantiated
     for the crate's types. In one project that was 2,009 of 2,320 lines; kept to functions whose
@@ -90,6 +90,20 @@ same decoder in safe Rust panics instead. In ladder order:
     spawn thread") only through one. That is a panic the lints do not see, and a helper under an
     address-space cap meets it when no thread can be had; `thread::Builder::spawn` returns the
     error instead.
+  - List the allocation-failure entries too, `alloc::raw_vec::handle_error` and
+    `alloc::alloc::handle_alloc_error`. A failed allocation aborts: on rustc 1.99.1
+    `vec![0u8; len]` for 1 GiB under a 256 MiB `ulimit -v` ended the process with exit 134 inside
+    `catch_unwind`. One project had filtered both out as being everywhere, and a 1.8 KB JPEG
+    aborted its capped helper through a `vec!`. Listed, they gave 24 lines across six decoder
+    crates, 10 in the crates' own functions. `try_reserve_exact` followed by `resize`, `extend` or
+    `push` leaves no line in the crate's function, only in std's growth code, which stays listed.
+  - That limits the control: a later `push` without its reservation adds no line once that type's
+    growth code is listed. A test that decodes in a child process under `ulimit -v`, raised in
+    256 KiB steps from too little to enough, and requires success or an out-of-memory error at
+    every step, covers part of it (BD-10).
+  - Build every feature set the crate ships. An inventory built without one project's optional
+    `threads` feature missed `thread::Scope::spawn`, which panics when no thread can be had;
+    `thread::Builder::spawn_scoped` returns the error.
 - **Protect** what the lints miss with `panic = "unwind"`, and decide at each boundary whether a
   panic costs one stranger's work (ER-5) or the process (ER-9). Measured in a release build:
   - A panic on a spawned thread ended only that thread. The process carried on and exited 0, and
