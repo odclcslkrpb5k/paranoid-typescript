@@ -172,7 +172,20 @@ same decoder in safe Rust panics instead. In ladder order:
   its use, and an exception is scoped the same way: one module started threads through
   `thread::scope` under `#[expect(clippy::disallowed_methods, reason = "...")]`, while
   `thread::scope` anywhere else was still refused. `expect`, unlike `allow`, fails the build once
-  nothing needs it.
+  nothing needs it. Further entries:
+  - A dependency's methods are listed by path, and were refused at their use the same way. One
+    project lists `usvg::fontdb::Database::load_system_fonts`, `load_fonts_dir` and
+    `load_font_file`, and `std::thread::available_parallelism`, since a core count is system state
+    too.
+  - The list is per crate, not per module. On clippy 0.1.99 a crate with a `clippy.toml` in its
+    own folder was linted by that file alone: the workspace root's ban on `env::var` did not reach
+    it, since clippy merges no files. So one decoder file, linked into each decoder crate's
+    folder, gives the decoders their list without copies, and repeats every root setting they
+    still need, such as the `allow-*-in-tests` ones. A structure check refuses a decoder crate
+    without the link, since without it the crate is silently linted by the root's list. A copy of
+    the tree keeps links as links: GNU `cp` copied a link named on its command line as a plain
+    file, while `cp -r` kept it. The lint canary that proves `disallowed_types` fires (TS-5) is
+    linted with the decoder file too.
 
 ## Testing (chapter 07)
 
