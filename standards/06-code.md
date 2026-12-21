@@ -73,11 +73,15 @@ leave the file to find out, or trusts it blindly, or "tidies" it, and a hash con
 one bit still produces plausible hashes that match nothing else. The comment is the one place the
 answer can live beside the value.
 
-**Enforced by:** Administer, in review: CD-2's listing shows the comments a change adds, not the
-ones it lacks. Missing Engineer control: a check that lists each constant initialised from a
-numeric or string literal, other than a small allowlist, with no comment above it, for the author
-to judge. The length stays a reader's verdict: some origins need the paragraph, and the failure
-this allows, a constant described at more length than it needed, costs little.
+**Enforced by:** Engineer, where built: a check refuses each constant initialised from a numeric,
+string or byte literal, other than `0`, `1` and the empty string, with no comment above it. A
+comment above a run of consecutive constants covers the run, since one comment often explains a
+table of related values ("tag 262 is the colour model, type 3 is SHORT, value 3 means a palette"),
+and a check that asked for one per constant flagged two of those three. The check skips tests.
+Where no such check is built, Administer, in review: CD-2's listing shows the comments a change
+adds, not the ones it lacks. Missing Engineer control there: that check. Whether the comment
+answers the questions, and its length, stay a reader's verdict: some origins need the paragraph,
+and the failure this allows, a constant described at more length than it needed, costs little.
 
 **Prior art:** the magic-number guidance in Kernighan and Pike, *The Practice of Programming*
 (1999), section 1.5, which names such values; this rule adds the reason the name cannot carry.

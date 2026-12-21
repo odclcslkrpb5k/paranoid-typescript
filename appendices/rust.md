@@ -186,6 +186,11 @@ same decoder in safe Rust panics instead. In ladder order:
     the tree keeps links as links: GNU `cp` copied a link named on its command line as a plain
     file, while `cp -r` kept it. The lint canary that proves `disallowed_types` fires (TS-5) is
     linted with the decoder file too.
+- **A literal constant's comment is checked (CD-9).** One project's structure step flags each
+  `const` or `static` set from a numeric, string or byte literal, other than `0`, `1` and `""`,
+  outside `#[cfg(test)]` modules, with no comment above it; attributes between the comment and the
+  constant are skipped, and a comment above a run of consecutive constants covers the run. Its
+  plant is a `pub const` set to `12_345` with no comment.
 
 ## Testing (chapter 07)
 
