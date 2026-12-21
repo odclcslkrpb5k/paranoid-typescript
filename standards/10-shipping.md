@@ -371,6 +371,15 @@ were each met in a real script.
   so a step that reads stdin cannot swallow the rest of a `while read` loop.
 - A check typed into an agent's interactive shell is not the check a script runs: there `grep` may
   be an alias or function with other defaults (skipping binary files, obeying gitignore).
+- Wrap the whole body in one compound command, `{` on the first line after the shebang and
+  `exit "$status"` then `}` on the last, so bash reads all of it before running any. Bash reads a
+  script as it runs it, so an edit made in place while it runs changes what it runs: on bash
+  5.3.9, a line inserted near the top of a running script was executed, while the wrapped script
+  ran exactly what it had started with and ignored a line appended after its closing brace. A run
+  that plants a bug per control, hours long, died at the 124th of 125 plants with "syntax error
+  near unexpected token" after a plant was added to its file; a shifted read that lands on valid
+  commands runs them silently instead. A `main` function called on the last line, followed by
+  `exit`, does the same. A check refuses a script under `tools/` that does neither.
 
 **Why:** bash's defaults let a failed command pass silently and let the caller's environment change
 what a command means. A ship script run that way can report a check as passed that never ran.
