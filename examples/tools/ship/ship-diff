@@ -3,6 +3,7 @@
 # Prints the diff of exactly what `git add -A` would commit, untracked files included, against
 # HEAD (or, before the first commit, against the empty tree) - what the reviewers and the comment
 # re-read see. A scratch index, so the real one is untouched. Extra arguments go to `git diff`.
+{
 set -eEuo pipefail
 unset CDPATH
 export LC_ALL=C
@@ -24,3 +25,5 @@ else
 fi
 GIT_INDEX_FILE="$scratch" git add -A
 GIT_INDEX_FILE="$scratch" git diff --cached "$base" "$@"
+exit
+}

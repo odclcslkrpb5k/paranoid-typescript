@@ -9,6 +9,7 @@
 # In both, the hash list is CHECK_BASE's (HEAD by default, the empty tree before the first commit)
 # merged with the tree's, and an allow-list entry counts only when CHECK_BASE's list holds it too.
 # Exit: 0 clean, 1 a finding, 2 a usage error, 3 the check itself failed.
+{
 set -eEuo pipefail
 # Byte-wise matching: in a UTF-8 locale "[^…]" skips a byte that is not UTF-8, hiding a value with one.
 export LC_ALL=C
@@ -238,3 +239,4 @@ fi
 
 if [ "$status" -eq 0 ]; then echo "secrets check: clean"; fi
 exit "$status"
+}

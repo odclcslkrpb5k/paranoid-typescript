@@ -12,6 +12,7 @@
 # A zero exit is necessary, not sufficient (SH-11): a step whose output reports a failing test is
 # recorded as failed (exit 1), since a runner can exit 0 having failed one (node:test, when a
 # top-level `after` hook throws under --test-isolation=none).
+{
 set -eEuo pipefail
 # An exported CDPATH makes `cd` print the directory, which would corrupt the recorded command.
 unset CDPATH
@@ -157,3 +158,4 @@ else
   echo "timed: *** STALE: the tree changed while this ran ($before -> $after); it tested neither" >&2
 fi
 exit "$status"
+}

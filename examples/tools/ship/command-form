@@ -7,6 +7,7 @@
 # Printed with no line break after it; a caller keeps the output whole with a sentinel.
 #
 # Usage: command-form <command...>  (exit 2 when the first word's directory cannot be resolved)
+{
 set -eEuo pipefail
 unset CDPATH
 export LC_ALL=C
@@ -30,3 +31,5 @@ if [[ "$1" == */* ]] && [ -e "$1" ]; then
   command="${absolute%$'\n'x}/${1##*/}${rest:+ $rest}"
 fi
 printf '%s' "$command"
+exit
+}

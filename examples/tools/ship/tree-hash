@@ -5,6 +5,7 @@
 #
 # Two runs print the same id only for the same content, so it pins what a test run saw to what a
 # commit holds. Before the first commit (an unborn HEAD) the scratch index starts empty.
+{
 set -eEuo pipefail
 unset CDPATH
 export LC_ALL=C
@@ -30,3 +31,5 @@ else
 fi
 GIT_INDEX_FILE="$scratch" git add -A
 GIT_INDEX_FILE="$scratch" git write-tree
+exit
+}

@@ -5,6 +5,7 @@
 # container cannot judge: the pre-commit hook's checks (secrets and comments) over everything added
 # since refs/remotes/origin/main, and no ignored file where the tests read. Quiet on success; prints
 # what failed and exits non-zero on any failure. Judged by exit status, never by filtered output.
+{
 set -eEuo pipefail
 # An exported CDPATH would send a relative `cd` elsewhere and make it print the directory.
 unset CDPATH
@@ -102,3 +103,4 @@ fi
 
 if [ "$failed" -eq 0 ]; then echo "gate: secrets, comments and ignored files pass"; fi
 exit "$failed"
+}

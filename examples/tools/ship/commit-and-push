@@ -33,6 +33,7 @@
 # --reviewed names the tree the review saw; what changed after it is printed, so the report shows
 # exactly what shipped without being reviewed.
 # Exit: 0 pushed (or nothing to do), 1 refused, 2 a usage error, 3 the script itself failed.
+{
 set -eEuo pipefail
 # An exported CDPATH makes `cd` print the directory, which would corrupt the paths captured below.
 unset CDPATH
@@ -307,3 +308,5 @@ remote_main="$(main_at "$destination")" || die "origin's main cannot be read bac
 [ "$remote_main" = "$sha" ] || die "origin's main is ${remote_main:-absent}, not $sha"
 git update-ref refs/remotes/origin/main "$sha" || die "refs/remotes/origin/main could not be set"
 say "pushed $(git log --oneline -1 "$sha")"
+exit
+}

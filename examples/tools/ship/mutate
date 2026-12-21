@@ -30,6 +30,7 @@
 # too, which `timeout --foreground` or a command in a container may not allow. Give the runner a
 # per-test timeout below that bound (`--test-timeout`), so the hang is reported as a cancelled
 # test; the command's exit 124 is not a verdict of its own.
+{
 set -eEuo pipefail
 unset CDPATH
 export LC_ALL=C
@@ -324,3 +325,4 @@ echo "mutate: $outcome: $file: $summary"
 echo "$recorded"
 if [ "$outcome" = killed ]; then exit 0; fi
 exit 1
+}

@@ -10,6 +10,7 @@
 # Exit: 0 the list was printed (perhaps empty), 1 a rules file is malformed or gone, 2 a usage
 # error, 3 the script itself failed. A rules file that cannot be read refuses rather than requiring
 # nothing.
+{
 set -eEuo pipefail
 unset CDPATH
 export LC_ALL=C GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/no-grafts
@@ -65,3 +66,5 @@ if [ -n "$origin" ] && git cat-file -e "$origin:$rules" 2>/dev/null; then
 fi
 if [ -f "$rules" ]; then read_rules "$rules" <"$rules"; fi
 cat "$scratch/steps"
+exit
+}

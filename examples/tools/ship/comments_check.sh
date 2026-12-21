@@ -6,6 +6,7 @@
 # on this side and hands each file over on stdin as `name NUL diff NUL`; names come NUL-separated
 # from git and each file is diffed alone, as a literal pathspec (SH-12).
 # Exit: 0 clean, 1 a finding, 3 the check itself failed.
+{
 set -eEuo pipefail
 unset CDPATH
 export LC_ALL=C
@@ -39,3 +40,5 @@ case "$judged" in
   3) exit 1 ;;
   *) echo "comments_check.sh: the comment checker could not run (exit $judged)" >&2; exit 3 ;;
 esac
+exit
+}

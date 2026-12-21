@@ -8,6 +8,7 @@
 # Usage: run-node [--deps] <script> [args...]    from the repository's top, which is what it mounts
 #   --deps   the image's node_modules as well, which the mount would hide (the type check needs it)
 # stdin is passed through. The exit status is node's, or docker's when the container cannot start.
+{
 set -eEuo pipefail
 unset CDPATH
 export LC_ALL=C
@@ -30,3 +31,5 @@ if [ -n "${SHIP_NODE:-}" ]; then
 fi
 exec docker run --rm -i --network none -u "$(id -u):$(id -g)" -v "$PWD:/repo:ro" "${deps[@]}" \
   -w /repo app:dev node "$@"
+exit
+}

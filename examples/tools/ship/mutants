@@ -22,6 +22,7 @@
 #
 # A record's `equivalent` file holds the guard on its first line, then a line of a hash, a tab and
 # a path for the mutated file and each guard's file: the equivalence holds while every hash does.
+{
 set -eEuo pipefail
 unset CDPATH
 export LC_ALL=C
@@ -195,3 +196,5 @@ case "${1:-}" in
     ;;
   *) echo "$usage" >&2; exit 2 ;;
 esac
+exit
+}

@@ -5,6 +5,7 @@
 #
 # Usage: close-ship --nothing                 nothing that shipped belongs in the standard
 #        close-ship --sent "<the candidates>"  sent to the standard's maintainers
+{
 set -eEuo pipefail
 unset CDPATH
 export LC_ALL=C
@@ -34,3 +35,5 @@ commit="$(awk -F'\t' '
 [ -n "$commit" ] || { echo "close-ship: nothing has shipped since the last decision" >&2; exit 2; }
 printf '%s\t0\t-\t-\t%s\n' "standard" "$decision ($commit)" >>"$ledger"
 echo "close-ship: SH-9 for $commit: $decision"
+exit
+}

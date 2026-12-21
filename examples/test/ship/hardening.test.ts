@@ -379,7 +379,7 @@ test("paths are judged byte-wise whatever the locale, so a Latin-1 name ships as
   assert.deepEqual(s.log(s.origin), ["Ship it", "list", "first"]);
 });
 
-test("every ship script and hook runs strict, isolated bash (SH-14)", () => {
+test("every ship script and hook runs strict, isolated bash, read whole before it runs (SH-14)", () => {
   const scripts: string[] = [];
   for (const dir of [SCRIPTS, HOOKS]) {
     for (const name of readdirSync(dir)) {
@@ -398,6 +398,12 @@ test("every ship script and hook runs strict, isolated bash (SH-14)", () => {
       lines.some((line) => /^export LC_ALL=C( |$)/.test(line)),
       `${script}: export LC_ALL=C`,
     );
+    // Bash reads a script as it runs it; one compound command is read whole before anything
+    // runs, so an edit made while the script runs cannot change what it runs.
+    const code = lines.filter((line) => line.trim() !== "" && !line.startsWith("#"));
+    assert.equal(code[0], "{", `${script}: the body opens with {`);
+    assert.equal(code.at(-1), "}", `${script}: the body closes with }`);
+    assert.match(code.at(-2) ?? "", /^exit( |$)/, `${script}: exit before the closing }`);
   }
 });
 

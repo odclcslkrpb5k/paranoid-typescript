@@ -9,6 +9,7 @@
 # Usage: steps
 # Exit: the failing step's status, 0 when every step passed, 1 when origin cannot be fetched or the
 # required steps cannot be read, 2 a usage error, 3 when the script itself failed.
+{
 set -eEuo pipefail
 unset CDPATH
 export LC_ALL=C GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/no-grafts
@@ -51,3 +52,5 @@ while IFS=$'\t' read -r label command; do
   step "$label" "${words[@]}"
 done <"$scratch/required"
 echo "steps: every step passed; timed named the tree each ran against above"
+exit
+}
