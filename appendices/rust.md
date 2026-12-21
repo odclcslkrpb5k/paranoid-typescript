@@ -79,7 +79,17 @@ same decoder in safe Rust panics instead. In ladder order:
   removed nothing from the release profile, so the tool runs `cargo clean --release -p` first.
   Symbols are v0-mangled; demangled with `{:#}` (rustc-demangle 0.1.28) they carry no crate hash,
   which the plain form prints as hex of 1 to 16 digits. One project stripped that hash with a
-  pattern loose enough to eat the slice type `[f64]` too, and a planted bug caught it.
+  pattern loose enough to eat the slice type `[f64]` too, and a planted bug caught it. Two
+  details decide what the list holds:
+  - The IR also defines the generic code of the standard library and of dependencies, instantiated
+    for the crate's types. In one project that was 2,009 of 2,320 lines; kept to functions whose
+    demangled path has the crate's name as a segment, in its own path or a type argument, the
+    list was 59. Code inlined into those functions stays, since it really runs there.
+  - Count an `invoke` as well as a `call`: LLVM writes a call that may unwind into a cleanup as an
+    `invoke`. On rustc 1.99.1 `std::thread::spawn`, inlined, reached `unwrap_failed` ("failed to
+    spawn thread") only through one. That is a panic the lints do not see, and a helper under an
+    address-space cap meets it when no thread can be had; `thread::Builder::spawn` returns the
+    error instead.
 - **Protect** what the lints miss with `panic = "unwind"`, and decide at each boundary whether a
   panic costs one stranger's work (ER-5) or the process (ER-9). Measured in a release build:
   - A panic on a spawned thread ended only that thread. The process carried on and exited 0, and
