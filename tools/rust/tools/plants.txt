@@ -1,0 +1,35 @@
+# One planted bug per control: `name|gate step|reason`. prove-checks/README.md says how it is read.
+ceiling-seconds: 300
+
+unquoted_variable|shell scripts|SC2086
+script_not_executable|shell scripts|tools/prove-checks: not committed executable
+unformatted|format|^Diff in .*/src/stop.rs
+unwrap_outside_tests|clippy|used `unwrap\(\)` on
+unsafe_block|clippy|usage of an `unsafe` block
+stale_plant|plants still apply|unformatted +the plant changed nothing
+lockfile_drift|clippy|because --locked was passed
+
+passing_gate_accepted|tests|a_gate_that_passes_the_bug_fails_the_run
+any_step_accepted|tests|the_wrong_step_or_the_wrong_reason_is_not_a_catch
+any_reason_accepted|tests|the_wrong_step_or_the_wrong_reason_is_not_a_catch
+whole_log_searched|tests|a_reason_met_only_by_an_earlier_step
+passing_tests_searched|tests|a_reason_met_only_by_an_earlier_step
+vacuous_reasons_accepted|tests|a_reason_any_failure_meets_is_refused
+printed_reasons_accepted|tests|a_reason_the_passing_gate_prints_is_refused
+red_tree_accepted|tests|a_tree_whose_own_gate_fails_proves_nothing
+unchanged_accepted|tests|a_plant_that_changes_nothing_or_fails_is_reported
+failed_plant_accepted|tests|a_plant_that_changes_nothing_or_fails_is_reported
+unpaired_accepted|tests|plants_and_functions_must_pair_up
+no_ceiling|tests|a_gate_that_hangs_is_ended_with_everything_it_started
+children_survive|tests|a_gate_that_hangs_is_ended_with_everything_it_started
+killed_gate_judged|tests|a_killed_gate_is_inconclusive
+shard_skips_one|tests|shards_cover_every_plant_once
+old_log_kept|tests|a_run_that_cannot_finish_leaves_no_old_log
+copy_not_restored|tests|modes_links_edits_and_deletions
+build_cache_cleaned|tests|an_unchanged_file_keeps_its_time
+target_dir_inherited|tests|an_unchanged_file_keeps_its_time
+strand_ignored|tests|the_gates_own_step_passes_over
+hook_variables_kept|tests|a_git_location_inherited_from_a_hook
+lock_ignored|tests|two_runs_do_not_share_a_copy
+submodule_accepted|tests|a_submodule_is_refused
+findings_exit_as_crash|tests|the_wrong_step_or_the_wrong_reason_is_not_a_catch

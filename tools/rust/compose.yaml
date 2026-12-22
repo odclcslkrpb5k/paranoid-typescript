@@ -1,0 +1,27 @@
+# Everything the tools need, as services: only Docker is required on the workstation (TC-9).
+#
+#   docker compose run --build --rm check          every check, on the tree as it is now
+#   docker compose run --build --rm prove-checks   every planted bug, against those checks (TS-5)
+#
+# Both write only under .cache, as the workstation's user. Where that user is not 1000:
+#   HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose run --build --rm check
+name: paranoid-typescript-rust-tools
+
+x-image: &image
+  build: .
+  # A name of its own, never an upstream tag (DB-2).
+  image: paranoid-typescript-rust-tools:dev
+  init: true
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  # Nothing here has a dependency to fetch, and no test may reach a live system (TS-1).
+  network_mode: none
+  volumes:
+    - ../..:/repo
+
+services:
+  check:
+    <<: *image
+
+  prove-checks:
+    <<: *image
+    command: ["./tools/prove-checks"]

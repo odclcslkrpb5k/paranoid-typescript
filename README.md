@@ -85,7 +85,8 @@ not the only way, and a project that deploys differently takes its principles, n
 
 [`examples/`](examples/) holds reference implementations of many rules, held to the standard
 themselves, with tests; a rule that has one links to it in an `Example:` line. They show one way to
-meet a rule, not the only one.
+meet a rule, not the only one. [`tools/rust/`](tools/rust/) holds programs a Rust project installs
+and runs in its own gate.
 
 ## Appendices
 
@@ -231,5 +232,6 @@ find holes, edge cases and rules that were wrong. Git history is its changelog.
 The standard's text is licensed under [Creative Commons Attribution 4.0
 International](LICENSE) (CC BY 4.0): share and adapt it, with attribution. The code in
 [`examples/`](examples/) is licensed under the [MIT License](examples/LICENSE), so it can be copied
-into a project without the attribution requirements of the prose license. Code snippets within the
-standard's text are available under the MIT License as well.
+into a project without the attribution requirements of the prose license. The tools in
+[`tools/rust/`](tools/rust/) are under the [MIT License](tools/rust/LICENSE) too, and code snippets
+within the standard's text are available under it as well.

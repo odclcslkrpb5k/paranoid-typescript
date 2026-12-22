@@ -1,0 +1,12 @@
+[package]
+name = "prove-checks"
+version = "0.1.0"
+description = "Plants one bug per gate control in a copy of the tree and requires the gate to catch it"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

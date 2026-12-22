@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# The one gate (TC-5): every check, each judged by its own exit status, stopping at the first that
+# fails. Runs in the container: docker compose run --build --rm check
+{
+set -euo pipefail
+IFS=$'\n\t'
+
+cd "$(dirname "$0")"
+export CARGO_TARGET_DIR="$PWD/.cache/target"
+
+step() {
+  printf '\n== %s\n' "$1"
+  shift
+  "$@"
+}
+
+step "shell scripts" tools/shell-scripts
+step "format" cargo fmt --all --check
+step "clippy" cargo clippy --workspace --all-targets --locked --quiet -- -D warnings
+step "plants still apply" tools/prove-checks --applies-only
+step "tests" cargo test --workspace --locked --no-fail-fast
+printf '\n== all checks passed\n'
+exit
+}

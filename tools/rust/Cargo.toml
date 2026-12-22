@@ -1,0 +1,46 @@
+[workspace]
+resolver = "3"
+members = ["prove-checks"]
+
+[workspace.package]
+edition = "2024"
+# The oldest toolchain in use among the projects that install these tools.
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/odclcslkrpb5k/paranoid-typescript"
+publish = false
+
+[workspace.lints.rust]
+# First, so that a misspelled or renamed lint fails the build instead of warning.
+unknown_lints = { level = "deny", priority = -100 }
+rust_2018_idioms = { level = "deny", priority = -1 }
+unsafe_code = "forbid"
+unused_must_use = "deny"
+missing_debug_implementations = "deny"
+unreachable_pub = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+panic_in_result_fn = "deny"
+unwrap_in_result = "deny"
+indexing_slicing = "deny"
+string_slice = "deny"
+arithmetic_side_effects = "deny"
+as_conversions = "deny"
+wildcard_enum_match_arm = "deny"
+let_underscore_must_use = "deny"
+map_err_ignore = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+
+[profile.release]
+overflow-checks = true

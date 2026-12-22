@@ -1,0 +1,30 @@
+# Tools for Rust projects
+
+Programs that enforce rules of this standard in a Rust project, for the project's own gate to run.
+MIT licensed (`LICENSE`), no dependencies, built and tested on Rust 1.99.1.
+
+| Tool | What it enforces |
+| --- | --- |
+| [`prove-checks`](prove-checks/README.md) | TS-5, CP-3: every check in the gate still catches the bug it is there for |
+
+## Installing one
+
+In the project's image build, at a full commit hash (TC-3), so that the gate needs no network and
+the tool stays out of the project's own manifest and lockfile:
+
+```dockerfile
+RUN cargo install --locked --root /usr/local \
+      --git https://github.com/odclcslkrpb5k/paranoid-typescript --rev <40 hex digits> prove-checks
+```
+
+Review the tool before adopting it, and each change before moving the hash (AD-7). A flaw found is
+corrected here first. A commit that can newly fail a project's gate says so in its message.
+
+What stays in the project: its gate script, its order of steps, its planted bugs and its settings.
+
+## Working on them
+
+```sh
+docker compose run --build --rm check          # format, clippy, tests, scripts
+docker compose run --build --rm prove-checks   # every planted bug, about five minutes
+```

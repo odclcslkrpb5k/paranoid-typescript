@@ -61,5 +61,5 @@ read as a proposal and its change is made again rather than merged.
 ## License
 
 By contributing, you agree that your contribution is licensed as the repository is: the standard's
-text under [CC BY 4.0](LICENSE), the code in [`examples/`](examples/) under the
-[MIT License](examples/LICENSE).
+text under [CC BY 4.0](LICENSE), the code in [`examples/`](examples/) and
+[`tools/rust/`](tools/rust/) under the [MIT License](examples/LICENSE).

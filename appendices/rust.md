@@ -227,6 +227,11 @@ same decoder in safe Rust panics instead. In ladder order:
   corpus in each of three runs, and while the saved corpus loaded. Replay the corpus as an ordinary
   test on the stable toolchain, and assert how many inputs it decoded, not how many files it read
   (TS-6): in that project only 3 of 42 decoded to a message.
+- **Plant the bugs with a shared runner (TS-5, CP-3).**
+  [`prove-checks`](../tools/rust/prove-checks/README.md) plants one bug per gate step or test in a
+  copy of the tree and requires that step to fail for a named reason. It reads only the failing
+  step's lines, less those of tests that passed: `cargo nextest` prints a `PASS` line for each, so
+  a runner that searched the whole log took a plant as caught whose own test had passed.
 - **cargo-mutants reports a hang as its own outcome, and its exit status hides a miss (TS-5).** A
   mutant that never ends is `TIMEOUT` under `--timeout`, listed in `mutants.out/timeout.txt`, not
   counted as caught. On cargo-mutants 27.1.0 the exit status was 2 with missed mutants only, 3 with

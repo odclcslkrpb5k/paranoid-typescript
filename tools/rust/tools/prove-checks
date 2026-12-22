@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Proves this workspace's own checks, with the runner it holds.
+{
+set -euo pipefail
+IFS=$'\n\t'
+
+cd "$(dirname "$0")/.."
+# Built apart from the gate's artifacts: the binary must stay as it is while a plant is judged.
+cargo build --quiet --release --locked --package prove-checks --target-dir .cache/runner
+exec .cache/runner/release/prove-checks "$@"
+}
