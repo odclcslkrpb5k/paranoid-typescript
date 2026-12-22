@@ -108,10 +108,13 @@ threads of its own; pinned to one core (`taskset`), wall time agreed with the co
 reports both, or names the one it gates on and why.
 
 A step that fails from load again and again can measure the load's effect instead: time a fixed
-piece of work just before and just after each sample, divide the sample by how much slower than its
-reference that work ran, and measure again before believing a failure. The threshold stays as it
-was, and a planted slowdown must still fail with the host loaded (TS-5). The reference time holds
-for one machine, so it is recorded with the machine it was taken on.
+piece of work just before and just after each sample, and divide the sample by how much slower than
+its reference that work ran. Use the faster of the two runs, so that a hiccup in one cannot excuse
+slow code, and never divide by less than 1, so that a machine faster than the reference does not
+make the code look slow. Before believing a failure, sample again, up to a fixed number of times,
+and judge the lowest. The threshold stays as it was, and a planted slowdown must still fail with
+the host loaded (TS-5). The reference time holds for one machine, so it is recorded with the
+machine it was taken on.
 
 **Why:** of the reporting rules, this is the one that most often separated a real result from a
 plausible one. A browser gate that fails on any task over 50 ms failed three runs on tasks of 52 to
