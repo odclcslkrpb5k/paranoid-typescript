@@ -38,7 +38,9 @@ plant_unwrap_in_parser() { sed -i 's/\.ok_or(Error::Short)?/.unwrap()/' src/pars
 plant_length_unchecked() { sed -i 's/if len > rest.len()/if false/' src/parser.rs; }
 ```
 
-**`.cache/` in `.gitignore`.** Everything written goes under `.cache/plants`.
+**`.cache/` in `.gitignore`.** Everything written goes under `.cache/plants`. Between plants the
+copy keeps only its own `.cache`, so a gate that builds anywhere else starts that build afresh each
+time.
 
 **A step in the gate** that runs `prove-checks --applies-only`. It takes seconds, runs no gate, and
 finds the plant whose pattern stopped matching in the change that broke it. The full run belongs in

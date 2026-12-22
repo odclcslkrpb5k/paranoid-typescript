@@ -28,6 +28,10 @@ my-helper bin=my-helper
 each kind of line is acceptable. A new line is a new way to end the program. Remove it, or review
 it and record it.
 
+The list does not know when a crate is missing. Have the gate compare it with the workspace's
+members, as [`starters/rust/tools/structure`](../../../starters/rust/tools/structure) does, or a
+new decoder can be forgotten.
+
 A line `not-listed: <entry point>` in the crate list leaves one entry point out by its exact name.
 Say why above it. Two are worth a thought first:
 

@@ -255,8 +255,10 @@ printf '== all checks passed\n'
     fn modes_links_edits_and_deletions_reach_the_copy_and_return_to_it() {
         let table = "a|first|a is wrong\n";
         let plants = "plant_a() { echo bad > a.txt; rm link; chmod -x run.sh; mkdir -p new/deep; \
-                      echo > new/deep/f; echo > .gitignore; }";
+                      echo > new/deep/f; echo ignored > .gitignore; \
+                      echo > ignored; }";
         let project = Project::new("files", table, plants);
+        project.write(".gitignore", ".cache/\nignored\n");
         project.write("run.sh", "");
         fs::set_permissions(project.0.join("run.sh"), fs::Permissions::from_mode(0o755)).unwrap();
         symlink("a.txt", project.0.join("link")).unwrap();
@@ -270,8 +272,8 @@ printf '== all checks passed\n'
         let mode = fs::metadata(project.copy("run.sh")).unwrap().permissions().mode();
         assert_eq!(mode & 0o111, 0o111);
         assert_eq!(fs::read_to_string(project.copy("b.txt")).unwrap(), "edited\n");
-        assert_eq!(fs::read_to_string(project.copy(".gitignore")).unwrap(), ".cache/\n");
-        for absent in ["gone.txt", "untracked.txt", "new"] {
+        assert_eq!(fs::read_to_string(project.copy(".gitignore")).unwrap(), ".cache/\nignored\n");
+        for absent in ["gone.txt", "untracked.txt", "new", "ignored"] {
             assert!(!project.copy(absent).exists(), "{absent}");
         }
     }

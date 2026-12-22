@@ -68,7 +68,8 @@ plant_findings_exit_as_crash() { sed -i 's/ExitCode::from(1)/ExitCode::from(2)/'
 
 # --- the copy --------------------------------------------------------------------------------
 plant_copy_not_restored() { sed -i 's/"read-tree", "--reset", "-u"/"read-tree", "--reset"/' "$copy"; }
-plant_build_cache_cleaned() { sed -i 's/"-ffdq"/"-ffdqx"/' "$copy"; }
+plant_build_cache_cleaned() { sed -i 's/, "--exclude=.*"\]/]/' "$copy"; }
+plant_ignored_file_kept() { sed -i 's/"-ffdqx"/"-ffdq"/' "$copy"; }
 plant_hook_variables_kept() { sed -i 's/command.env_remove(name);/command.env_remove(name.to_lowercase());/' "$copy"; }
 plant_submodule_accepted() { sed -i 's/b"160000 "/b"160001 "/' "$copy"; }
 

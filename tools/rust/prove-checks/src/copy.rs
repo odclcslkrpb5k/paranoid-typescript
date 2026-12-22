@@ -115,12 +115,11 @@ impl Copy {
         &self.tree
     }
 
-    /// Puts back every file as recorded, all staged. Ignored files stay: they are the build cache.
+    /// Puts back every file as recorded, all staged. Only `.cache`, the build cache, stays: a file
+    /// that a plant made goes even where git ignores it, or the next plant would run with it.
     pub(crate) fn restore(&self) -> Result<(), Stop> {
-        run(command("git", &self.dir).args(["clean", "-ffdq"]))?;
+        run(command("git", &self.dir).args(["clean", "-ffdqx", "--exclude=/.cache/"]))?;
         run(command("git", &self.dir).args(["read-tree", "--reset", "-u", &self.tree]))?;
-        // An ignore rule a plant removed can uncover files the first pass left alone.
-        run(command("git", &self.dir).args(["clean", "-ffdq"]))?;
         Ok(())
     }
 
