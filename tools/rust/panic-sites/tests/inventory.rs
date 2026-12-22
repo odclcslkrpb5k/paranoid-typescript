@@ -144,6 +144,27 @@ pub fn kept() -> fn(&mut VecDeque<u32>, usize, u32) { VecDeque::insert }";
         assert!(text.contains("VecDeque<u32>>::insert -> core::panicking::panic_fmt"), "{text}");
     }
 
+    /// One function for each name in `ALLOCATES_UNSEEN`, and more for the types whose growth std
+    /// holds compiled. After a toolchain bump, one that is missing has been renamed.
+    #[test]
+    fn an_allocation_in_code_std_holds_compiled_is_listed() {
+        let lib = "pub fn bytes(v: &mut Vec<u8>) { v.push(1) }
+pub fn sizes(v: &mut Vec<usize>) { v.push(1) }
+pub fn strings(v: &mut Vec<String>) { v.push(String::new()) }
+pub fn inserted(v: &mut Vec<u8>, i: usize) { v.insert(i, 1) }
+pub fn deque(v: &mut std::collections::VecDeque<u8>) { v.push_back(1) }
+pub fn formatted(a: u32) -> String { format!(\"{a}x\") }
+pub fn cloned(a: &String) -> String { a.clone() }
+pub fn fallible(v: &mut Vec<u8>, n: usize) -> bool { v.try_reserve(n).is_ok() }";
+        let project = Project::new("compiled", "small-crate\n", lib);
+        let text = project.run(&[], 0);
+        for line in lib.lines().filter_map(|line| line.strip_prefix("pub fn ")) {
+            let name = line.split('(').next().unwrap();
+            let site = format!("small_crate::{name} -> alloc::raw_vec::handle_error (through ");
+            assert_eq!(text.contains(&site), name != "fallible", "{name} in:\n{text}");
+        }
+    }
+
     /// A buffer reserved first, and an element pushed, already reach a failed allocation.
     #[test]
     fn a_new_kind_of_allocation_is_a_new_line_beside_a_reviewed_one() {

@@ -4,6 +4,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use rustc_demangle::demangle;
 
+/// Functions std holds compiled, so that no build has their code, and that end the program when
+/// they cannot allocate. `HashMap`'s are not here: `try_reserve` calls the same ones and returns.
+const ALLOCATES_UNSEEN: [&str; 3] = [
+    "<alloc::raw_vec::RawVec>::grow_one",
+    "alloc::fmt::format::format_inner",
+    "<alloc::string::String as core::clone::Clone>::clone",
+];
+
 /// A function, one that never returns, and how the first comes to call the second. All the names are
 /// demangled.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -154,11 +162,17 @@ impl Module<'_> {
         let mut entries = BTreeSet::new();
         let mut reached = BTreeSet::from([from]);
         let mut open = vec![from];
-        while let Some(function) = open.pop().and_then(|symbol| self.functions.get(symbol)) {
+        while let Some(symbol) = open.pop() {
+            let Some(function) = self.functions.get(symbol) else {
+                if ALLOCATES_UNSEEN.contains(&bare(&plain(symbol)).as_str()) {
+                    entries.insert("alloc::raw_vec::handle_error".to_owned());
+                }
+                continue;
+            };
             for call in function.calls.iter().filter(|call| call.from.is_none()) {
                 if call.ends {
                     entries.insert(plain(call.callee));
-                } else if self.functions.contains_key(call.callee) && reached.insert(call.callee) {
+                } else if reached.insert(call.callee) {
                     open.push(call.callee);
                 }
             }

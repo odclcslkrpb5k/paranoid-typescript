@@ -45,6 +45,10 @@ Say why above it. Two are worth a thought first:
 - **Every direct call to a function whose return type is `!`**, which the compiler marks
   `noreturn`. There is no list of names to fall behind the toolchain. `std::process::exit` is
   therefore listed too.
+- **A failed allocation inside three functions std holds compiled**, whose code no build has: the
+  growth of a `Vec` or `VecDeque` of bytes, `usize`, `String` and a few more types, `format!`, and
+  `String::clone`. These are known by name, and a test of each notices a toolchain that renames
+  one.
 - **Under the function whose source makes the call.** `my_decoder::rows ->
   alloc::raw_vec::handle_error (through alloc::vec::from_elem)` says that `rows` calls
   `from_elem`, as `vec![0; n]` does, and that a failed allocation can end the program there.
@@ -63,8 +67,8 @@ Say why above it. Two are worth a thought first:
   uses it, or the binary.
 - A call through a pointer or a trait object.
 - A panic inside precompiled std code, or a dependency's that is neither generic nor `#[inline]`,
-  when the function called itself returns. List the dependency too. In std the ones to know are
-  `Vec<u8>::push`, whose growth std holds compiled for bytes, and `format!`: neither shows its
-  failed allocation. A push to a vector of most other types does.
+  when the function called itself returns. List the dependency too. In std, beyond the three above,
+  the failed allocations of `HashMap::insert`, `str::to_lowercase`, `String::from_utf8_lossy` and
+  `Read::read_to_end` are the ones to know.
 - A second call of the same std function, in a function that has a line for it: it adds no line.
 - Whether a line can be reached. That is the review.
