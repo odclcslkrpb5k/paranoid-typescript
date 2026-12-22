@@ -640,6 +640,33 @@ against a `PlainTime` failed only because their prototypes differ. Comparing Tem
 rule refusing `node:assert`'s deep comparisons in tests outside it (`no-restricted-imports` or
 `no-restricted-properties`).
 
+### TS-24 (SHOULD) A fix for an occasional failure is proved by forcing the failure, not by counting runs. (PROPOSED)
+Find what has to happen for it to fail, and make that happen every time: stop the other process at
+the moment that matters (`SIGSTOP`), hold the lock, delay the reply. Then show the old code
+failing and the new code passing under the same force. Check that the forced failure has the
+symptom that was first reported, at the same place; forcing a theory of the fault proves only that
+the fix answers the theory.
+
+Where it cannot be forced, count, and work out first how many runs would mean something: for a
+failure that comes once in n runs, 3n clean runs in a row still happen 5% of the time with nothing
+fixed. Run
+the old code as many times again beside the new, under the same load, since the rate moves with
+the machine. Say in the report that the fix was counted, not forced.
+
+**Why:** one project counted 2 failures in 60 runs before a fix and 0 in 60 after. At that rate 60
+clean runs come up one time in eight with nothing fixed, and the old code then ran 260 times
+without failing. Stopping the window manager as the program started gave 11 failures in 12 before
+the fix and 0 in 12 after, and had already shown an earlier attempt at the fix to be useless. The
+same project's first fix for another failure passed a forced test and was still wrong, because the
+test forced what its author believed was happening; the next full run failed as before.
+
+**Enforced by:** Administer, in review: the report names the force and gives both results. No
+practical Engineer control for whether the forced failure is the reported one; the forced case
+itself stays in the suite as an Engineer control against its return (TS-4).
+
+**Prior art:** fault injection, and deterministic schedulers for concurrent code (loom for Rust,
+CHESS); the "rule of three" in statistics, for the 3n.
+
 ## Open questions
 
 - **Test runner:** `node:test` or Vitest. Either needs TS-3's leak check added. The examples use
