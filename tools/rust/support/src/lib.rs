@@ -52,7 +52,7 @@ pub fn remove_file(path: &Path) -> Result<(), Stop> {
 
 /// The exit status of a finished tool: 0 for nothing found, 1 for a finding, 2 for a run that
 /// could not judge, whose reason goes to stderr.
-#[must_use]
+#[must_use = "main returns it, or the tool's answer is lost"]
 pub fn exit(tool: &str, outcome: Result<bool, Stop>) -> ExitCode {
     match outcome {
         Ok(true) => ExitCode::SUCCESS,

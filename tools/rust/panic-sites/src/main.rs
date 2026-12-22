@@ -189,7 +189,7 @@ fn run(args: &[String]) -> Result<bool, Stop> {
         let label = entry.label();
         for (ir::Site { function, entry }, holder) in entry.sites(&root, &own)? {
             if !unlisted.contains(entry.as_str()) {
-                let shown = holder.map(|name| format!("  (in {name})")).unwrap_or_default();
+                let shown = holder.map_or_else(String::new, |name| format!("  (in {name})"));
                 found.insert(format!("{label}: {function} -> {entry}"), shown);
             }
         }
