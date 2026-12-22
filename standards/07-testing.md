@@ -200,6 +200,11 @@ A comment that says a line is needed for a behaviour is a claim, and is mutated 
 remove the line and run the test of that behaviour. A survivor means the line goes, or the comment
 does, and the test is strengthened if the behaviour is real.
 
+A condition a script waits on is a check too. Run it once with the thing it waits for absent, and
+see it go on waiting. The probe must also leave the thing as it found it: an X server resets when
+its last client disconnects, and refuses connections meanwhile, so a loop that probes a test
+display with `xdpyinfo` can make the next program fail. Start such a display with `Xvfb -noreset`.
+
 A fix that routes callers through a safe helper is mutated at each call site: one mutant per
 caller restores the old call, or skips the helper. A helper whose own tests kill every mutant says
 nothing about whether its callers use it. A caller whose old call no longer compiles in place is
@@ -244,6 +249,12 @@ the next two reviews each found a state the fix had not considered. Three projec
 sets of planted bugs again under a runner that checks the step: in each, some had come to fail at
 an earlier step than their own, six of 112 in one, and in another nothing had proved the shell
 linter since its scripts were wrapped.
+
+One project's wait for a window manager searched `xprop`'s answer for "window". With none running
+the answer is "no such atom on any window", so the wait could not fail, and it hid that the window
+manager had died at startup: in 6 of 133 starts under load, and in 0 of 404 with `-noreset`. In a
+trial for this rule (Xvfb 21.1.16, 24 busy loops on 12 processors), 23 of 800 connections were
+refused without the flag and 0 of 800 with it.
 
 **Enforced by:** Engineer for the mechanics (the tool); Administer that it is run, in the ship
 cycle. Missing Engineer control: the ship tool refuses to commit a new regression or checker test
