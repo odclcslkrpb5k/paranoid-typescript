@@ -113,6 +113,12 @@ argument. It does not read the clock, randomness, the environment, files, the ho
 locale, or what the host has to offer (its processor count, its fonts). The code around it, which
 owns those, reads them once and passes the values in. CD-6 is the same boundary for writes.
 
+Sometimes the ambient input is the feature: an SVG's text is drawn in the fonts the machine has,
+and so differs between machines. Passing it in is still the strict form. Where a component reads
+it directly, that is one exception at one named place, with its reason and what it makes vary. A
+processor count that sets only how many threads run is a lesser one, and a test shows the answer
+is the same for any count.
+
 **Why:** the same input then gives the same answer on every run and every machine, so a failing
 input a fuzzer or a property test finds (TS-16) fails again when it is replayed, and a test passes
 the time it wants instead of faking a clock. It also lets the component run where such reads are
