@@ -232,6 +232,18 @@ pub fn outer(v: &mut Vec<u16>, w: &[u16]) {{ helper(v, w, v.len()) }}"
     }
 
     #[test]
+    fn an_entry_point_can_be_left_out_of_one_build_alone() {
+        let lib = "pub fn a(v: &[u8], i: usize) -> Vec<u8> { v[i..].to_vec() }";
+        let crates = "small-crate except=alloc::raw_vec::handle_error except=none\n\
+                      small-crate features=more\n";
+        let project = Project::new("except", crates, lib);
+        let text = project.run(&[], 0);
+        assert!(text.contains("small-crate: small_crate::a -> core::slice::"), "{text}");
+        assert!(!text.contains("small-crate: small_crate::a -> alloc::"), "{text}");
+        assert!(text.contains("features=more: small_crate::a -> alloc::raw_vec::"), "{text}");
+    }
+
+    #[test]
     fn features_and_binaries_are_builds_of_their_own() {
         let lib = "#[cfg(feature = \"more\")]\npub fn more(v: &[u8], i: usize) -> u8 { v[i] }
 pub fn less() {}";

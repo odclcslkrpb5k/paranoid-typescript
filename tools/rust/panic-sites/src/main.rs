@@ -42,7 +42,7 @@ fn parse(list: &str) -> Result<(Vec<Entry>, BTreeSet<&str>), Stop> {
     Ok((crates, unlisted))
 }
 
-/// One line of the crate list: `package [bin=name] [features=a,b] [all]`.
+/// One line of the crate list: `package [bin=name] [features=a,b] [all] [except=entry]...`.
 #[derive(Debug, PartialEq, Eq)]
 struct Entry {
     package: String,
@@ -50,6 +50,8 @@ struct Entry {
     features: Option<String>,
     /// Every function the build holds, not only what the listed crates' own functions reach.
     all: bool,
+    /// Entry points left out of this build's list alone.
+    except: BTreeSet<String>,
 }
 
 impl Entry {
@@ -60,12 +62,16 @@ impl Entry {
             bin: None,
             features: None,
             all: false,
+            except: BTreeSet::new(),
         };
         for word in words {
             match word.split_once('=') {
                 Some(("bin", name)) if !name.is_empty() => entry.bin = Some(name.to_owned()),
                 Some(("features", list)) if !list.is_empty() => {
                     entry.features = Some(list.to_owned());
+                }
+                Some(("except", name)) if !name.is_empty() => {
+                    entry.except.insert(name.to_owned());
                 }
                 None if word == "all" => entry.all = true,
                 _ => return Err(Stop::new(format!("{CRATES}: cannot read \"{word}\" in: {line}"))),
@@ -189,10 +195,10 @@ fn run(args: &[String]) -> Result<bool, Stop> {
     fs::create_dir_all(&target).map_err(Stop::io("making", &target))?;
 
     let mut found = BTreeSet::new();
-    for entry in &crates {
-        let label = entry.label();
-        for ir::Site { function, entry, through } in entry.sites(&root, &own)? {
-            if !unlisted.contains(entry.as_str()) {
+    for build in &crates {
+        let label = build.label();
+        for ir::Site { function, entry, through } in build.sites(&root, &own)? {
+            if !unlisted.contains(entry.as_str()) && !build.except.contains(&entry) {
                 let through = through.map_or_else(String::new, |name| format!(" (through {name})"));
                 found.insert(format!("{label}: {function} -> {entry}{through}"));
             }
@@ -248,7 +254,7 @@ mod tests {
         assert_eq!(entry.label(), "a-b features=x,y");
         assert!(entry.all);
         assert_eq!(Entry::parse("c bin=d").unwrap().bin.as_deref(), Some("d"));
-        for line in ["a al", "a bin=", "a feature=x"] {
+        for line in ["a al", "a bin=", "a feature=x", "a except="] {
             assert!(Entry::parse(line).unwrap_err().to_string().contains("cannot read"), "{line}");
         }
     }

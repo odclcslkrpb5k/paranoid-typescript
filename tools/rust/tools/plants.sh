@@ -94,7 +94,8 @@ plant_called_function_unnamed() { sed -i 's/add(entry, Some(through.clone()));/a
 plant_invoke_location_unread() { sed -i 's/frames(second.unwrap_or(line), /frames(second.map_or(line, |_| line), /' "$ir"; }
 plant_generic_arguments_kept() { sed -i 's/^        if depth == 0 {$/        if depth < 99 {/' "$ir"; }
 plant_missing_debug_accepted() { sed -i 's/^    if debug.is_empty() {$/    if debug.contains_key("") {/' "$ir"; }
-plant_unlisted_ignored() { sed -i 's/if !unlisted.contains(entry.as_str()) {/if !unlisted.contains(label.as_str()) {/' "$sites"; }
+plant_except_ignored() { sed -i 's/!build.except.contains(&entry)/!build.except.contains(\&label)/' "$sites"; }
+plant_unlisted_ignored() { sed -i 's/if !unlisted.contains(entry.as_str())/if !unlisted.contains(label.as_str())/' "$sites"; }
 plant_features_dropped() { sed -i 's/build.args(\["--features", features\]);/build.args(["--jobs", features.get(..0).map_or("1", |_| "2")]);/' "$sites"; }
 plant_empty_build_accepted() { sed -i 's/if !module.has(&ident) {/if module.has("a b") {/' "$sites"; }
 plant_failed_build_accepted() { sed -i 's/    if status.success() {/    if status.code().is_some() {/' "$sites"; }

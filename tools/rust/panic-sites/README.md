@@ -15,7 +15,8 @@ ignores in git.
 
 ## What the project supplies
 
-**`tools/panic-crates.txt`**: one build per line, `package [bin=name] [features=a,b] [all]`.
+**`tools/panic-crates.txt`**: one build per line,
+`package [bin=name] [features=a,b] [all] [except=entry]...`.
 
 ```
 # The decoder, as each of its two users builds it.
@@ -33,7 +34,15 @@ members, as [`starters/rust/tools/structure`](../../../starters/rust/tools/struc
 new decoder can be forgotten.
 
 A line `not-listed: <entry point>` in the crate list leaves one entry point out by its exact name.
-Say why above it. Two are worth a thought first:
+Say why above it. `except=<entry point>` on a crate's own line leaves it out of that build alone,
+so that a project can list failed allocations for its decoders and not for its drawing code:
+
+```
+# Draws on the user's own machine, from sizes the window has already bounded.
+my-widgets except=alloc::raw_vec::handle_error
+```
+
+Two are worth a thought first:
 
 - `alloc::raw_vec::handle_error` and `alloc::alloc::handle_alloc_error` are failed allocations.
   They abort, which `catch_unwind` does not stop, so a decoder under a memory cap can meet them.
