@@ -81,4 +81,9 @@ times stay and cargo rebuilds little. Ignored files stay: they are the build cac
 `CARGO_TARGET_DIR` is set to the copy's own `.cache/target` (TS-8). A tree with submodules is
 refused.
 
+The copy's build directory is as large as the project's own: 13 GB in one project of 14 crates.
+
+Outside a container, Ctrl-C ends the runner and not the gate it started, which has a process group
+of its own so that it can be ended whole.
+
 Nothing confines a plant to the copy: it is the project's own code, run as the user.

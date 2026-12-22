@@ -4,7 +4,7 @@
 
 mod ir;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::ffi::OsString;
 use std::fs;
@@ -48,7 +48,7 @@ struct Entry {
     package: String,
     bin: Option<String>,
     features: Option<String>,
-    /// Every function the build holds, not only those whose name has a listed crate in it.
+    /// Every function the build holds, not only what the listed crates' own functions reach.
     all: bool,
 }
 
@@ -91,7 +91,7 @@ impl Entry {
     }
 
     /// Builds the crate and reads its sites; `own` is every listed crate, as symbols spell it.
-    fn sites(&self, root: &Path, own: &[String]) -> Result<ir::Module, Stop> {
+    fn sites(&self, root: &Path, own: &[String]) -> Result<ir::Sites, Stop> {
         let label = self.label();
         let target = root.join(TARGET);
         let ir = target.join("crate.ll");
@@ -118,21 +118,15 @@ impl Entry {
         cargo(root, &target, &mut build)?;
 
         let text = fs::read_to_string(&ir).map_err(Stop::io("reading", &ir))?;
-        let mut module = ir::read(&text);
+        let module = ir::read(&text);
         let ident = self.ident();
         // A crate of generic code alone compiles to nothing until another crate uses it.
-        if !module.functions.iter().any(|name| ir::mentions(name, &ident)) {
+        if !module.has(&ident) {
             return Err(Stop::new(format!(
                 "{label}: its release build has no function of {ident}; list the crate that uses it"
             )));
         }
-        module.sites.retain(|site| {
-            // A `no_mangle` name has no crate in it, and is the crate's own all the same.
-            self.all
-                || !site.function.contains("::")
-                || own.iter().any(|ident| ir::mentions(&site.function, ident))
-        });
-        Ok(module)
+        Ok(module.sites(own, self.all))
     }
 }
 
@@ -188,25 +182,30 @@ fn run(args: &[String]) -> Result<bool, Stop> {
     let target = root.join(TARGET);
     fs::create_dir_all(&target).map_err(Stop::io("making", &target))?;
 
-    let mut found = BTreeSet::new();
+    // What is recorded, and where the call is when other code makes it. The second moves with
+    // inlining, so it is shown and not recorded.
+    let mut found = BTreeMap::new();
     for entry in &crates {
         let label = entry.label();
-        for ir::Site { function, entry } in entry.sites(&root, &own)?.sites {
+        for (ir::Site { function, entry }, holder) in entry.sites(&root, &own)? {
             if !unlisted.contains(entry.as_str()) {
-                found.insert(format!("{label}: {function} -> {entry}"));
+                let shown = holder.map(|name| format!("  (in {name})")).unwrap_or_default();
+                found.insert(format!("{label}: {function} -> {entry}"), shown);
             }
         }
     }
     match mode {
         "--check" => {
             let recorded: BTreeSet<String> = entries(&record).map(str::to_owned).collect();
-            for line in found.difference(&recorded) {
-                say(&format!("new:  {line}"))?;
+            let new: Vec<_> = found.iter().filter(|(line, _)| !recorded.contains(*line)).collect();
+            let gone: Vec<_> = recorded.iter().filter(|line| !found.contains_key(*line)).collect();
+            for (line, holder) in &new {
+                say(&format!("new:  {line}{holder}"))?;
             }
-            for line in recorded.difference(&found) {
+            for line in &gone {
                 say(&format!("gone: {line}"))?;
             }
-            if found != recorded {
+            if !(new.is_empty() && gone.is_empty()) {
                 say(
                     "panic-sites: remove each new panic, or review it and run panic-sites --record",
                 )?;
@@ -216,13 +215,13 @@ fn run(args: &[String]) -> Result<bool, Stop> {
         "--record" => {
             let old = if path.exists() { read(&path)? } else { String::new() };
             let mut lines: Vec<&str> = old.lines().take_while(|l| l.starts_with('#')).collect();
-            lines.extend(found.iter().map(String::as_str));
+            lines.extend(found.keys().map(String::as_str));
             let text = lines.join("\n") + "\n";
             fs::write(&path, text).map_err(Stop::io("writing", &path))?;
         }
         _ => {
-            for line in &found {
-                say(line)?;
+            for (line, holder) in &found {
+                say(&format!("{line}{holder}"))?;
             }
         }
     }

@@ -119,19 +119,33 @@ pub fn none(a: u8) -> u8 { a.wrapping_add(1) }
         let text = project.run(&["--check"], 1);
         assert!(text.contains("new:  small-crate: small_crate::b -> "), "{text}");
         assert!(text.contains("gone: small-crate: small_crate::a -> "), "{text}");
+        project.write("src/lib.rs", "pub fn c() {}");
+        assert!(project.run(&["--check"], 1).contains("gone: small-crate: small_crate::a -> "));
     }
 
     #[test]
-    fn std_code_is_listed_where_it_is_built_for_the_crates_own_types() {
-        let lib = "pub struct Own(pub u64);
+    fn std_code_left_out_of_line_is_listed_under_the_function_that_calls_it() {
+        let lib = "use std::collections::VecDeque;
+pub struct Own(pub u64);
 pub fn own(v: &mut Vec<Own>) { v.push(Own(1)); }
-pub fn plain(v: &mut Vec<(u64, u8)>) { v.push((1, 2)); }";
+pub fn plain(v: &mut Vec<(u64, u8)>) { v.push((1, 2)); }
+pub fn deque(v: &mut VecDeque<u16>, a: usize, b: usize) { v.insert(a, 1); v.insert(b, 1); }
+pub fn kept() -> fn(&mut VecDeque<u32>, usize, u32) { VecDeque::insert }";
         let project = Project::new("generic", "small-crate\n", lib);
         let text = project.run(&[], 0);
-        assert!(text.contains("RawVec<small_crate::Own>>::grow_one -> "), "{text}");
-        assert!(!text.contains("(u64, u8)"), "{text}");
+        for line in ["own -> alloc::", "plain -> alloc::", "deque -> core::panicking::panic_fmt"] {
+            assert!(text.contains(&format!("small-crate: small_crate::{line}")), "{line}: {text}");
+        }
+        let holder = "(in <alloc::collections::vec_deque::VecDeque<u16>>::insert)";
+        assert!(text.contains(holder), "{text}");
+        assert!(!text.contains("<u32>"), "{text}");
+        project.run(&["--record"], 0);
+        let record = fs::read_to_string(project.0.join("docs/panic-sites.txt")).unwrap();
+        assert!(!record.contains("(in "), "{record}");
+        project.run(&["--check"], 0);
         project.write("tools/panic-crates.txt", "small-crate all\n");
-        assert!(project.run(&[], 0).contains("RawVec<(u64, u8)>>::grow_one -> "));
+        let text = project.run(&[], 0);
+        assert!(text.contains("VecDeque<u32>>::insert -> core::panicking::panic_fmt"), "{text}");
     }
 
     #[test]

@@ -41,9 +41,12 @@ Say why above it. Two are worth a thought first:
 - **Every direct call to a function whose return type is `!`**, which the compiler marks
   `noreturn`. There is no list of names to fall behind the toolchain. `std::process::exit` is
   therefore listed too.
-- **In functions whose name mentions a listed crate**: its own, and std or dependency code built
-  for its types. `all` after a package lists the rest of what its build holds, such as
-  `Vec<(u8, u8)>`'s growth.
+- **Under the listed crates' own functions**, whether a function makes the call itself or std or
+  dependency code it calls does. The list so stays the same however much of that code the compiler
+  inlined. Alone and in `--check`'s new lines, the tool ends a line with `(in ...)` when other
+  code makes the call; the record leaves it out, since it moves with inlining. Code built for a
+  listed crate's type that no listed function calls by name, as from a vtable, has a line of its
+  own. `all` after a package adds everything else its build holds.
 - **Small functions as well.** An optimized build leaves these out of their own crate, for callers
   to compile. The tool builds each crate incrementally, which turns that off.
 
@@ -51,7 +54,8 @@ Say why above it. Two are worth a thought first:
 
 - A generic function, or one marked `#[inline]`, that no listed crate calls. List the crate that
   uses it, or the binary.
-- A call through a pointer or a trait object, and a panic inside a precompiled std function that
-  itself returns.
+- A call through a pointer or a trait object.
+- A panic inside precompiled std code, or a dependency's that is neither generic nor `#[inline]`,
+  when the function called itself returns. List the dependency too.
 - A second panic of a kind the same function already has: it adds no line.
 - Whether a line can be reached. That is the review.

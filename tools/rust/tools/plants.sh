@@ -77,14 +77,18 @@ ir=panic-sites/src/ir.rs
 sites=panic-sites/src/main.rs
 plant_declared_never_unseen() { sed -i 's/.any(|word| groups.contains(word))/.all(|word| groups.contains(word))/' "$ir"; }
 plant_small_functions_unseen() { sed -i 's/flag("-Cincremental=", &incremental)/flag("-Cmetadata=", \&incremental)/' "$sites"; }
-plant_unmangled_unseen() { sed -i 's/|| !site.function.contains("::")/|| !site.function.starts_with("")/' "$sites"; }
+plant_unmangled_unseen() { sed -i 's/!name.contains("::") || own/name.contains("no::") || own/' "$ir"; }
 plant_invoke_unseen() { sed -i 's/\["call ", "invoke "\]/["call ", "callbr "]/' "$ir"; }
 plant_pointer_argument_called() { sed -i "s/(!before.contains('%')).then_some(name)/(!before.is_empty()).then_some(name)/" "$ir"; }
 plant_crate_name_prefix_accepted() { sed -i 's/any(|segment| segment == ident)/any(|segment| segment.starts_with(ident))/' "$ir"; }
 plant_fresh_crate_not_rebuilt() { sed -i 's/Command::new("cargo").arg("clean").args(package)/Command::new("cargo").arg("--version")/' "$sites"; }
-plant_gone_site_accepted() { sed -i 's/if found != recorded {/if !found.is_subset(\&recorded) {/; s/for line in recorded.difference(&found) {/for line in recorded.difference(\&recorded) {/' "$sites"; }
-plant_std_code_unlisted() { sed -i 's/ir::mentions(&site.function, ident)/site.function.starts_with(ident.as_str())/' "$sites"; }
+plant_gone_site_accepted() { sed -i 's/if !(new.is_empty() \&\& gone.is_empty()) {/if !(new.is_empty() || gone.is_empty()) {/' "$sites"; }
+plant_std_code_unlisted() { sed -i 's/any(|ident| mentions(&function.name, ident));/any(|ident| home(\&function.name) == ident);/' "$ir"; }
+plant_calls_not_followed() { sed -i 's/&& reached.insert(symbol)$/\&\& reached.insert("")/' "$ir"; }
+plant_own_code_passed_through() { sed -i 's/!is_own(&called.name))/!is_own("not::it"))/' "$ir"; }
+plant_reached_code_listed_twice() { sed -i 's/if listed \&\& !reached.contains(symbol) {/if listed \&\& !reached.contains("a b") {/' "$ir"; }
+plant_holder_recorded() { sed -i 's/insert(format!("{label}: {function} -> {entry}"), shown)/insert(format!("{label}: {function} -> {entry}{shown}"), shown)/' "$sites"; }
 plant_unlisted_ignored() { sed -i 's/if !unlisted.contains(entry.as_str()) {/if !unlisted.contains(label.as_str()) {/' "$sites"; }
 plant_features_dropped() { sed -i 's/build.args(\["--features", features\]);/build.args(["--jobs", features.get(..0).map_or("1", |_| "2")]);/' "$sites"; }
-plant_empty_build_accepted() { sed -i 's/if !module.functions.iter().any(|name| ir::mentions(name, &ident)) {/if module.functions.contains(\&ident) {/' "$sites"; }
+plant_empty_build_accepted() { sed -i 's/if !module.has(&ident) {/if module.has("a b") {/' "$sites"; }
 plant_failed_build_accepted() { sed -i 's/    if status.success() {/    if status.code().is_some() {/' "$sites"; }

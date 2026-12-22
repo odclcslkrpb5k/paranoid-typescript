@@ -90,10 +90,14 @@ same decoder in safe Rust panics instead. In ladder order:
     code for a small public function, leaving it to the callers: on rustc 1.99.1
     `pub fn index(v: &[u8], i: usize) -> u8 { v[i] }` alone gave an IR file with no function in
     it. Incremental builds do not do that. A function marked `#[inline]` is still left out.
-  - The IR also defines the generic code of the standard library and of dependencies, instantiated
-    for the crate's types. In one project that was 2,009 of 2,320 lines; kept to functions whose
-    demangled path has the crate's name as a segment, in its own path or a type argument, the
-    list was 59. Code inlined into those functions stays, since it really runs there.
+  - The IR also defines the generic code of the standard library and of dependencies: 2,009 of
+    2,320 lines in one project. Follow the calls from the crate's own functions through it, and
+    list what is reached under the function of the crate that starts there. Keeping only
+    functions with the crate's name in their path or a type argument hides real panics: on rustc
+    1.99.1 a decoder's `copy_within` on a `[u8]`, and an interpreter's `Vec<f64>::remove`, stayed
+    out of line under names with no crate of the project's in them. Following them gave one
+    project 147 lines instead of 171, each under a name its reviewer knows, and those no longer
+    move with what the compiler inlines.
   - Count an `invoke` as well as a `call`: LLVM writes a call that may unwind into a cleanup as an
     `invoke`. On rustc 1.99.1 `std::thread::spawn`, inlined, reached `unwrap_failed` ("failed to
     spawn thread") only through one. That is a panic the lints do not see, and a helper under an
@@ -103,12 +107,13 @@ same decoder in safe Rust panics instead. In ladder order:
     `alloc::alloc::handle_alloc_error`. A failed allocation aborts: on rustc 1.99.1
     `vec![0u8; len]` for 1 GiB under a 256 MiB `ulimit -v` ended the process with exit 134 inside
     `catch_unwind`. One project had filtered both out as being everywhere, and a 1.8 KB JPEG
-    aborted its capped helper through a `vec!`. Listed, they gave 24 lines across six decoder
-    crates, 10 in the crates' own functions. `try_reserve_exact` followed by `resize`, `extend` or
-    `push` leaves no line in the crate's function, only in std's growth code, which stays listed.
-  - That limits the control: a later `push` without its reservation adds no line once that type's
-    growth code is listed. A test that decodes in a child process under `ulimit -v`, raised in
-    256 KiB steps from too little to enough, and requires success or an out-of-memory error at
+    aborted its capped helper through a `vec!`. `try_reserve_exact` returns the error instead. On
+    rustc 1.99.1 no line was left for a `push`, an `extend_from_slice` or a new vector's `resize`
+    straight after the reservation that covers it; one stayed where the compiler could not see
+    that it does, as for `resize(v.len() + n, 0)`.
+  - That limits the control: a function that already has such a line gets no second one for a
+    `push` with no reservation. A test that decodes in a child process under `ulimit -v`, raised
+    in 256 KiB steps from too little to enough, and requires success or an out-of-memory error at
     every step, covers part of it (BD-10).
   - Build every feature set the crate ships. An inventory built without one project's optional
     `threads` feature missed `thread::Scope::spawn`, which panics when no thread can be had;
