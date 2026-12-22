@@ -270,6 +270,9 @@ refusal is charged. Every size that decides an allocation is checked against a l
 sized by what the caller asked for (a scaled-down image, a page of rows), not by what the input
 claims. A test feeds each costly class of input and requires their cost per unit to stay within a
 fixed factor of one another (one project uses 16), so the unit keeps meaning time as code changes.
+Time it in an optimised build. For each class, remove the charge it is there to hold and see the
+test fail (TS-5): the input can spend its allowance, or its time, on something that comes before
+the code it was written for, and the test then passes without having run that code.
 
 **Why:** code that cannot crash can still be made to work forever. Two reviews of an image
 decoder that was clean under every lint and fuzzer found four ways to spend without limit:
@@ -279,6 +282,14 @@ sized by the frame rather than the requested output. A fuzzer looks for crashes,
 allocation is no limit either: on Linux, a 4 GB reservation succeeded inside a 1 GB container,
 since memory is committed only when touched, and the kernel ends the process later instead of
 refusing the request.
+
+The timing test finds what a count cannot. In one decoder it caught a change that read a run of
+filler bytes again at every restart marker, at 800 times what was charged, before it was
+committed. In another it found that a stream of empty compressed blocks, about 11 bytes each, cost
+some 50 times an ordinary byte, though its cost grew in step with its length. The trap is as real:
+in a project that calls such a decoder, removing the charges showed that two first-draft tests
+could not fail, and a later class of its own spent its time clearing a buffer until the area
+drawn was made small.
 
 **Enforced by:** Engineer — the meter, its hard limit, and the test of each class's cost per unit.
 Missing Engineer control: finding the classes. The test holds only the ones someone thought of,
