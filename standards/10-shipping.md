@@ -116,13 +116,25 @@ and judge the lowest. The threshold stays as it was, and a planted slowdown must
 the host loaded (TS-5). The reference time holds for one machine, so it is recorded with the
 machine it was taken on.
 
+A test that compares two costs on one thread reads the thread's own running time, not the wall
+clock, so time spent waiting for a processor is not counted: `CLOCK_THREAD_CPUTIME_ID`, or where
+that call is out of reach, the first field of Linux's `/proc/thread-self/schedstat`. Yield the
+processor just before each reading of that file, since it is brought up to date only when the
+scheduler runs. Running time leaves out sleep, I/O and other threads' work, so it cannot stand for
+how long a user waits. Nor does it hold still under load, when threads share a core: a fixed limit
+still needs the correction above, and only the ratio of two costs does without it.
+
 **Why:** of the reporting rules, this is the one that most often separated a real result from a
 plausible one. A browser gate that fails on any task over 50 ms failed three runs on tasks of 52 to
 66 ms, in tests the change never touched, while another project's mutation run held the load
 average near 28 on 12 cores. The same tree passed once the host was quiet. Read without the load,
 those failures would have been reported as the code's. Another project's timed test failed twice
 from load alone. Corrected as above, it reads as normal with 16 busy loops on 8 threads, and its
-planted bug still fails by a factor of 17 or more, as that project reports it.
+planted bug still fails by a factor of 17 or more, as that project reports it. A third project's
+test of the ratio between two costs failed three times in two days on a busy machine. By the wall
+clock the ratio had read 22; by running time it read 4.6 beside 24 busy loops and 4.8 alone. In a
+trial for this rule, work of 0.31 ms read as 0.02 ms from `schedstat` without the yield, and as
+0.31 ms with it; beside 24 busy loops on 12 processors the same work's running time doubled.
 
 **Enforced by:** Administer. Missing Engineer control: the ship tool prints the report's list of
 checks from the gate's record (SH-10), so it is not written from memory, and a timed step records
