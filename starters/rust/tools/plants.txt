@@ -6,6 +6,7 @@ unreviewed_tool|tool reviews|docs/tool-reviews.md has no "## 0{40}"
 inexact_pin|structure|not an exact pin: proptest
 uninherited_dependency|structure|not inherited from the workspace: proptest
 short_git_commit|structure|a git dependency with no full commit
+forgotten_crate|structure|panic-crates.txt: list frame, or say why not
 member_without_lints|workspace lints|crates/app/Cargo.toml: has no "\[lints\] workspace = true"
 hidden_character|hidden characters|crates/app/src/main.rs:[0-9]+: a literal U\+202E
 unexplained_constant|constants|MAX_LEN has no comment

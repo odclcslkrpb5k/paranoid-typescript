@@ -9,6 +9,7 @@ plant_unreviewed_tool() { sed -i -E 's/^(ARG PARANOID_TOOLS_REV=).*/\10000000000
 plant_inexact_pin() { sed -i 's/^proptest = { version = "=/proptest = { version = "/' Cargo.toml; }
 plant_uninherited_dependency() { sed -i 's/^proptest.workspace = true/proptest = "=1.12.0"/' crates/frame/Cargo.toml; }
 plant_short_git_commit() { sed -i 's|^proptest = .*|proptest = { git = "https://example.invalid/proptest", rev = "0123456" }|' Cargo.toml; }
+plant_forgotten_crate() { sed -i '/^frame$/d' tools/panic-crates.txt; }
 plant_member_without_lints() { sed -i '/^\[lints\]/,$d' crates/app/Cargo.toml; }
 plant_hidden_character() { printf '// \342\200\256\n' >> "$main"; }
 plant_unexplained_constant() { sed -i '/^\/\/\/ The longest message/,/^\/\/\/ say/d' "$frame"; }

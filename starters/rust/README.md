@@ -40,7 +40,7 @@ Then `git add` it and run the gate again.
 | Step | What it refuses |
 | --- | --- |
 | tool reviews | a pinned tool commit with no review (AD-7) |
-| structure | a version that is not an exact pin, or not inherited from the workspace (TC-3) |
+| structure | a version that is not an exact pin, or not inherited from the workspace (TC-3); a crate missing from the panic list |
 | workspace lints | a crate that never opted in to the workspace's lints (LN-1) |
 | hidden characters | an invisible character in a source file (CD-7) |
 | constants | a constant with no comment saying why it has that value (CD-9) |

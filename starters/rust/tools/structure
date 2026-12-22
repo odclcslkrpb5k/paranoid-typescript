@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # What no tool checks about the manifests: every outside version is an exact pin (TC-3), a git
-# dependency names a full commit, and a member only inherits what the root pins.
+# dependency names a full commit, and a member only inherits what the root pins. And no crate is
+# missing from the panic inventory unnoticed (AD-2).
 {
 set -euo pipefail
 IFS=$'\n\t'
@@ -27,7 +28,14 @@ awk '
     printf "%s:%d: not inherited from the workspace: %s\n", FILENAME, FNR, $0; bad = 1
   }
   END { exit bad }' crates/*/Cargo.toml || bad=1
+for manifest in crates/*/Cargo.toml; do
+  name=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$manifest")
+  if ! grep -qE "^(# not listed: )?$name( |\$)" tools/panic-crates.txt; then
+    printf 'tools/panic-crates.txt: list %s, or say why not: "# not listed: %s ..."\n' "$name" "$name"
+    bad=1
+  fi
+done
 if ((bad)); then exit 1; fi
-printf 'every version is pinned\n'
+printf 'every version is pinned, and every crate accounted for\n'
 exit
 }
