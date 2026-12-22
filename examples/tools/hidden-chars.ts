@@ -21,12 +21,13 @@ import path from "node:path";
 
 /**
  * No-break and zero-width spaces, the soft hyphen, directional marks and embeddings (the "Trojan
- * Source" set, the Arabic letter mark among them), the Mongolian vowel separator, line and
- * paragraph separators, the word joiner, the byte-order mark, and the tag characters, which can
- * carry a whole hidden sentence past a reader to an agent that does read them.
+ * Source" set, the Arabic letter mark among them), line and paragraph separators, the word joiner
+ * and the invisible operators, the Mongolian vowel separator, the byte-order mark, the Hangul
+ * fillers (letters to a compiler, blank to a reader), and the variation selectors and tag
+ * characters, which can carry a whole hidden sentence past a reader to an agent that does read them.
  */
 export const HIDDEN =
-  /[\u00a0\u00ad\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060\u2066-\u2069\ufeff\u{e0000}-\u{e007f}]/gu;
+  /[\u00a0\u00ad\u061c\u115f\u1160\u180b-\u180f\u200b-\u200f\u2028-\u202f\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
 
 export interface Hit {
   readonly line: number;

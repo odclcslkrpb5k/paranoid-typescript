@@ -223,6 +223,19 @@ test("hidden-chars finds each kind of hidden character, and escapes it", () => {
   assert.ok(escaped.includes("\\u00a0") && escaped.includes("\\u{e0041}"));
 });
 
+test("hidden-chars covers each range to both ends, and nothing beside it", () => {
+  const isHidden = (code: string) =>
+    findHidden(String.fromCodePoint(Number.parseInt(code, 16))).length === 1;
+  const ends =
+    "a0 ad 61c 115f 1160 180b 180f 200b 200f 2028 202f 2060 206f 3164 fe00 fe0f feff ffa0 " +
+    "e0000 e007f e0100 e01ef";
+  const beside =
+    "9f a1 ac ae 61b 61d 115e 1161 180a 1810 200a 2010 2027 2030 205f 2070 3163 3165 fdff fe10 " +
+    "fefe ff00 ff9f ffa1 dffff e0080 e00ff e01f0";
+  for (const code of ends.split(" ")) assert.ok(isHidden(code), code);
+  for (const code of beside.split(" ")) assert.ok(!isHidden(code), code);
+});
+
 /** osv-scanner 2.7.0's JSON for a lockfile holding a malicious and a vulnerable version, cut down. */
 const OSV_REPORT = JSON.stringify({
   results: [
