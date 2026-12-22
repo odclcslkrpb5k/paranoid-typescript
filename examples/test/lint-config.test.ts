@@ -102,28 +102,58 @@ test("each exemption reaches exactly the files it names", async () => {
   assert.equal(await isOff(eslint, "tools/coercions.ts", "no-console"), true);
 });
 
+/** The rules a line draws when appended to a real file, linted with its own configuration. */
+async function drawn(eslint: ESLint, file: string, line: string): Promise<readonly string[]> {
+  const filePath = path.join(root, file);
+  const [result] = await eslint.lintText(`${readFileSync(filePath, "utf8")}\n${line}\n`, {
+    filePath,
+  });
+  return must(result, `the lint result for ${file}`).messages.map((m) => m.ruleId ?? "fatal");
+}
+
+test("domain code alone is refused the clock, randomness and the host (CD-10)", async () => {
+  const eslint = new ESLint({ cwd: root });
+  for (const [expression, rule] of [
+    ["Date.now()", "no-restricted-properties"],
+    ["Math.random()", "no-restricted-properties"],
+    ["new Date()", "no-restricted-syntax"],
+    ["Date()", "no-restricted-syntax"],
+    ["performance.now()", "no-restricted-globals"],
+    ["crypto.randomUUID()", "no-restricted-globals"],
+    ["process.platform", "no-restricted-globals"],
+    ["globalThis.name", "no-restricted-globals"],
+  ] as const) {
+    const line = `export const ambient: unknown = ${expression};`;
+    // result.ts has an exemption of its own, which must not lift this.
+    for (const file of ["src/records.ts", "src/result.ts"]) {
+      assert.deepEqual(await drawn(eslint, file, line), [rule], `${file}: ${expression}`);
+    }
+    assert.deepEqual(await drawn(eslint, "src/adapters/http.ts", line), [], expression);
+  }
+  assert.deepEqual(await drawn(eslint, "src/records.ts", "export const d = new Date(0);"), []);
+});
+
 test("domain code and adapters alike are refused the environment; tools are not", async () => {
   const eslint = new ESLint({ cwd: root });
-  /** The rules a line draws when appended to a real file, linted with its own configuration. */
-  async function drawn(file: string, line: string): Promise<readonly string[]> {
-    const filePath = path.join(root, file);
-    const [result] = await eslint.lintText(`${readFileSync(filePath, "utf8")}\n${line}\n`, {
-      filePath,
-    });
-    return must(result, `the lint result for ${file}`).messages.map((m) => m.ruleId ?? "fatal");
+  for (const [file, rules] of [
+    // Domain code may not name `process` at all (CD-10).
+    ["src/records.ts", ["no-restricted-globals", "no-restricted-properties"]],
+    ["src/adapters/http.ts", ["no-restricted-properties"]],
+  ] as const) {
+    for (const line of [
+      'export const a = process.env["HOME"];',
+      "export const { env } = process;",
+    ]) {
+      assert.deepEqual([...(await drawn(eslint, file, line))].sort(), rules, `${file}: ${line}`);
+    }
   }
-  for (const file of ["src/records.ts", "src/adapters/http.ts"]) {
-    assert.deepEqual(await drawn(file, 'export const a = process.env["HOME"];'), [
-      "no-restricted-properties",
-    ]);
-    assert.deepEqual(await drawn(file, "export const { env } = process;"), [
-      "no-restricted-properties",
-    ]);
-  }
-  assert.deepEqual(await drawn("src/adapters/http.ts", 'import { env } from "node:process";'), [
-    "no-restricted-imports",
-    "@typescript-eslint/no-unused-vars",
-  ]);
-  assert.deepEqual(await drawn("src/records.ts", "export const n = 1;"), []);
-  assert.deepEqual(await drawn("tools/coercions.ts", 'export const a = process.env["HOME"];'), []);
+  assert.deepEqual(
+    await drawn(eslint, "src/adapters/http.ts", 'import { env } from "node:process";'),
+    ["no-restricted-imports", "@typescript-eslint/no-unused-vars"],
+  );
+  assert.deepEqual(await drawn(eslint, "src/records.ts", "export const n = 1;"), []);
+  assert.deepEqual(
+    await drawn(eslint, "tools/coercions.ts", 'export const a = process.env["HOME"];'),
+    [],
+  );
 });

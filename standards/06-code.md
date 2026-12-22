@@ -107,6 +107,33 @@ path that bypasses it.
 **Enforced by:** Engineer, with ER-3: only the adapter may import the system's client, and the
 facade is the adapter's only export for writes.
 
+### CD-10 (SHOULD) A component that computes from its inputs reads no ambient state. (PROPOSED)
+A parser, a decoder, a pricing rule or a layout takes everything its answer depends on as an
+argument. It does not read the clock, randomness, the environment, files, the host's time zone or
+locale, or what the host has to offer (its processor count, its fonts). The code around it, which
+owns those, reads them once and passes the values in. CD-6 is the same boundary for writes.
+
+**Why:** the same input then gives the same answer on every run and every machine, so a failing
+input a fuzzer or a property test finds (TS-16) fails again when it is replayed, and a test passes
+the time it wants instead of faking a clock. It also lets the component run where such reads are
+refused: one project runs its renderer under a strict seccomp filter, and a trial before the code
+was written showed that seeding a hash map from the system's randomness, or opening a file, kills
+the process there. Two projects ban these reads as prevention; neither has yet recorded a defect
+that the ban caught, which is what this rule waits on.
+
+**Enforced by:** Engineer, by a list of refused names over the pure layer alone:
+`no-restricted-globals`, `no-restricted-properties` and `no-restricted-syntax` for the clock,
+`Math.random`, `crypto`, `process` and `globalThis`, beside ER-3's refusal of foreign imports.
+Missing Engineer control: one for the host's time zone and locale, which `getHours()`,
+`new Date(2026, 0, 1)` and `toLocaleString()` read without naming them; until then a second test
+run under another `TZ` shows some of it.
+
+**Prior art:** "functional core, imperative shell" (Gary Bernhardt); ambient authority, as the
+object-capability literature names it (Mark Miller).
+
+**Example:** [`eslint.config.js`](../examples/eslint.config.js), and its test in
+[`test/lint-config.test.ts`](../examples/test/lint-config.test.ts).
+
 ## Immutability
 
 ### CD-8 (SHOULD) Values are immutable once built. (PROPOSED)

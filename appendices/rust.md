@@ -177,7 +177,7 @@ same decoder in safe Rust panics instead. In ladder order:
 
 ## Code (chapter 06)
 
-- **A decoder reaches nothing outside its bytes (CD-6, SV-1).** With `clippy::disallowed_types` and
+- **A decoder reaches nothing outside its bytes (CD-10).** With `clippy::disallowed_types` and
   `clippy::disallowed_methods` denied, `clippy.toml` turns ambient authority into a build error,
   where a consumer running the decoder under seccomp would meet it at run time. One project's list:
   `HashMap` and `HashSet` (their `RandomState` reads the system's randomness; `BTreeMap` does not),

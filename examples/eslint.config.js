@@ -123,6 +123,47 @@ const envImports = {
   })),
 };
 
+const restrictedProperties = [
+  {
+    object: "JSON",
+    property: "parse",
+    message: "Use parseJson, which takes a schema (ER-4, BD-1).",
+  },
+  {
+    object: "JSON",
+    property: "stringify",
+    message: "JSON.stringify throws on a bigint or a cycle; serialize in an adapter (ER-4).",
+  },
+  ...abortSignals,
+  processEnv,
+];
+
+/**
+ * Domain code computes from its arguments, so it reads no clock, randomness or host (CD-10). A
+ * value it needs from one of them is a parameter. Its imports are refused already (ER-3).
+ */
+const AMBIENT = "Domain code reads no ambient state (CD-10); take the value as a parameter.";
+const ambient = {
+  // `new Date()` is the time now; `new Date(value)` is a conversion.
+  newDate: { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: AMBIENT },
+  // Called without `new`, Date ignores its arguments and answers the time now.
+  dateCall: { selector: "CallExpression[callee.name='Date']", message: AMBIENT },
+};
+const ambientProperties = [
+  ["Date", "now"],
+  ["Math", "random"],
+  ["Temporal", "Now"],
+].map(([object, property]) => ({ object, property, message: AMBIENT }));
+const ambientGlobals = [
+  "crypto",
+  "globalThis",
+  "localStorage",
+  "navigator",
+  "performance",
+  "process",
+  "sessionStorage",
+].map((name) => ({ name, message: AMBIENT }));
+
 export default tseslint.config(
   // Fixtures that exist to fail a check are left out; the ones that should be clean are linted.
   {
@@ -196,25 +237,19 @@ export default tseslint.config(
         builtins.json,
         parameters.mutableArray,
       ],
-      "no-restricted-properties": [
-        "error",
-        {
-          object: "JSON",
-          property: "parse",
-          message: "Use parseJson, which takes a schema (ER-4, BD-1).",
-        },
-        {
-          object: "JSON",
-          property: "stringify",
-          message: "JSON.stringify throws on a bigint or a cycle; serialize in an adapter (ER-4).",
-        },
-        ...abortSignals,
-        processEnv,
-      ],
+      "no-restricted-properties": ["error", ...restrictedProperties],
       "no-restricted-globals": ["error", ...restrictedGlobals],
       "no-restricted-imports": ["error", domainImports],
       // SV-25: code logs only through the one logger, which these examples do not have.
       "no-console": "error",
+    },
+  },
+  {
+    files: ["src/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", ...without()],
+      "no-restricted-properties": ["error", ...restrictedProperties, ...ambientProperties],
+      "no-restricted-globals": ["error", ...restrictedGlobals, ...ambientGlobals],
     },
   },
   {
@@ -275,9 +310,13 @@ export default tseslint.config(
   },
 );
 
-/** The restricted-syntax entries other than `exempt`, for a file allowed that one construct. */
+/** The domain's restricted-syntax entries, other than `exempt` for a file allowed one construct. */
 function without(exempt) {
-  return Object.values({ ...throwing, ...catching, ...builtins, ...parameters }).filter(
-    (entry) => entry !== exempt,
-  );
+  return Object.values({
+    ...throwing,
+    ...catching,
+    ...builtins,
+    ...parameters,
+    ...ambient,
+  }).filter((entry) => entry !== exempt);
 }
