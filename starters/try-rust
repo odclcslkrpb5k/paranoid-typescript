@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Tries starters/rust as a new project would: copied out, committed to a repository of its own, its
+# gate run, and each of its planted bugs proved (CP-3). Needs Docker, and the network for the image.
+#
+#   starters/try-rust [prove-checks argument...]
+{
+set -euo pipefail
+IFS=$'\n\t'
+
+cd "$(dirname "$0")/rust"
+HOST_UID=$(id -u)
+HOST_GID=$(id -g)
+export HOST_UID HOST_GID
+# A name of its own, so that a project still called "example" keeps its containers.
+export COMPOSE_PROJECT_NAME=try-rust-starter
+project=$(mktemp -d)
+trap 'rm -rf "$project"' EXIT
+git ls-files -z --cached --others --exclude-standard | xargs -0 cp --parents -t "$project"
+cd "$project"
+git init --quiet
+git add .
+
+if docker compose run --build --rm -T check > first.log 2>&1 ||
+    ! grep 'docs/tool-reviews.md has no "## ' first.log; then
+  cat first.log
+  printf 'try-rust: the gate did not ask for a review of the tools\n'
+  exit 1
+fi
+rm first.log
+# What a project writes once it has read the tools.
+rev=$(sed -n 's/^ARG PARANOID_TOOLS_REV=//p' Dockerfile)
+printf '\n## %s\n\nFrom: none\nRan: this trial\nFound: nothing\n' "$rev" >> docs/tool-reviews.md
+git add .
+docker compose run --rm -T check
+[[ -e ".cache/gate/$(git write-tree)" ]] || { printf 'try-rust: the pass was not recorded\n'; exit 1; }
+# The hook lets a commit out only once its tree has passed.
+git init --quiet --bare .cache/remote.git
+commit() { git -c user.name=try -c user.email=try@example.invalid -c commit.gpgsign=false commit --quiet -m "$1"; }
+commit "passed the gate"
+git push --quiet .cache/remote.git HEAD:refs/heads/main
+printf '\n' >> README.md
+git add README.md
+commit "never ran the gate"
+if git push --quiet .cache/remote.git HEAD:refs/heads/main 2> .cache/push.log ||
+    ! grep 'has not passed the gate' .cache/push.log; then
+  cat .cache/push.log
+  printf 'try-rust: the hook let an unchecked commit out\n'
+  exit 1
+fi
+docker compose run --rm -T prove-checks prove-checks "$@"
+docker compose run --rm -T supply-chain
+exit
+}

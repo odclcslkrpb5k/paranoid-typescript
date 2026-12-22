@@ -1,0 +1,12 @@
+# Every way a release build of the crates in tools/panic-crates.txt can end the program, reviewed
+# (AD-2). Why each kind is acceptable:
+#
+# handle_alloc_error, raw_vec::handle_error: memory ran out. The input is limited, to MAX_INPUT and
+#   MAX_LEN, so a stranger's bytes cannot cause it.
+# panic_fmt, slice_index_fail: inside the standard library's reading and writing. The project's own
+#   code indexes nothing and adds nothing unchecked; clippy refuses both.
+app bin=app: app::main -> alloc::alloc::handle_alloc_error
+app bin=app: app::main -> alloc::raw_vec::handle_error
+app bin=app: app::main -> core::panicking::panic_fmt
+app bin=app: app::main -> core::slice::index::slice_index_fail
+frame: frame::encode -> alloc::raw_vec::handle_error

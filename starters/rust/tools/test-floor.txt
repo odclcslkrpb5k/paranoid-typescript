@@ -1,0 +1,4 @@
+# The fewest tests each test binary may have (TS-8). Raise one when tests are added; the commit
+# that lowers one says why.
+app::cli 2
+frame::decode 6

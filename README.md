@@ -86,7 +86,8 @@ not the only way, and a project that deploys differently takes its principles, n
 [`examples/`](examples/) holds reference implementations of many rules, held to the standard
 themselves, with tests; a rule that has one links to it in an `Example:` line. They show one way to
 meet a rule, not the only one. [`tools/rust/`](tools/rust/) holds programs a Rust project installs
-and runs in its own gate.
+and runs in its own gate. [`starters/rust/`](starters/rust/) is a new Rust project with those
+programs and the rest of a gate already set up, to copy and rename.
 
 ## Appendices
 

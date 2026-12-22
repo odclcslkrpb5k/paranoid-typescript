@@ -1,0 +1,28 @@
+# One planted bug per check, and what must catch it: `name|gate step|reason` (TS-5). A new check in
+# the gate gets a line here and a function in tools/plants.sh.
+ceiling-seconds: 600
+
+unreviewed_tool|tool reviews|docs/tool-reviews.md has no "## 0{40}"
+inexact_pin|structure|not an exact pin: proptest
+uninherited_dependency|structure|not inherited from the workspace: proptest
+short_git_commit|structure|a git dependency with no full commit
+member_without_lints|workspace lints|crates/app/Cargo.toml: has no "\[lints\] workspace = true"
+hidden_character|hidden characters|crates/app/src/main.rs:[0-9]+: a literal U\+202E
+unexplained_constant|constants|MAX_LEN has no comment
+secret|secrets|AKIA
+unquoted_variable|shell scripts|SC2086
+script_not_executable|shell scripts|tools/deny: not committed executable
+stale_plant|plants still apply|unformatted +the plant changed nothing
+unformatted|format|^Diff in .*/frame/src/lib.rs
+unwrap|clippy|used `unwrap\(\)` on
+unsafe_block|clippy|usage of an `unsafe` block
+unchecked_sum|clippy|arithmetic operation that can potentially result in unexpected side-effects
+manifest_warning|clippy|unused manifest key: package.planted
+refused_licence|dependencies|license is not explicitly allowed
+dev_dependencies_unseen|dependencies|< proptest@
+debug_only|release build|planted: not in release
+new_panic|panic sites|new: +frame: frame::decode
+limit_off_by_one|tests|the_limit_holds_at_its_boundary
+trailing_bytes_lost|tests|what_decodes_encodes_back_to_the_bytes_it_came_from
+wrong_status|tests|a_bad_message_ends_the_program_with_a_reason
+lost_test|test floor|frame::decode has 5 tests and a floor of 6

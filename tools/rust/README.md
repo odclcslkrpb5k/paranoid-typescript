@@ -12,8 +12,9 @@ MIT licensed (`LICENSE`), one dependency
 
 ## Installing one
 
-In the project's image build, at a full commit hash (TC-3), so that the gate needs no network and
-the tool stays out of the project's own manifest and lockfile:
+A new project starts from [`starters/rust`](../../starters/rust/README.md), which installs all
+three. In an existing one, add this to the image build, at a full commit hash (TC-3), so that the
+gate needs no network and the tool stays out of the project's own manifest and lockfile:
 
 ```dockerfile
 RUN cargo install --locked --root /usr/local \

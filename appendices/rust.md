@@ -21,6 +21,9 @@ and the items the later projects brought on 2026-12-20 against rustc 1.99.1, cli
 cargo-deny 0.20.2. Read every item as (PROPOSED) until a project has run it for a while. Tool
 options change between versions; check each against the version you install.
 
+**Starting a project.** [`starters/rust`](../starters/rust/README.md) is a small workspace to copy,
+with a gate, a planted bug for each of its steps, and the settings below that suit any project.
+
 ## Panics: a hazard the core never meets
 
 Safe Rust turns an out-of-bounds read into a panic. That eliminates corruption and disclosure, but
