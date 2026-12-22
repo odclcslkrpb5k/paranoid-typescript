@@ -198,11 +198,16 @@ It reads failure lines, not counts: under the TAP reporter, Node 26.13.0 reports
 directive follows it; node:test escapes a `#` in a test's name as `\#`, so match the directive
 with `[^\\]# (TODO|SKIP)`.
 
+A tool that leaves its results in a file deletes the last run's before anything that can make it
+exit, its own argument and disk checks included, and ends with a line only a finished run prints.
+Otherwise a run that refused to start leaves the old results to be read as its own.
+
 **Why:** `lint | tail -1` showed "Checked 247 files" with the error above it, twice in one session;
 `gate | tail && git commit` shipped a failing test; a commit joined to a release with `;` was
 refused by its hook while the release ran anyway, restarting a service for nothing; and a ship's
 timed steps, chained by hand with `;`, ran a 22-minute rehearsal after the gate had already
-failed.
+failed. A mutation run stopped at once for lack of disk; its list of missed mutants still held the
+run before's, which was read as the answer, and the `grep` that read it hid the refusal.
 
 **Enforced by:** Engineer — the scripts.
 
