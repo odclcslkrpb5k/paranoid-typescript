@@ -252,7 +252,8 @@ tolerance.
 ### TS-6 (SHOULD) A check that selects its own subject asserts which subject it selected.
 Name the tables, routes or files it found and compare them with the set it claims to cover, in both
 directions. Make an ambiguous match fail (assert exactly one match, never `.find`). A floor on the
-count goes after the assertions it protects. A gate that finds no tests to run fails. A
+count goes after the assertions it protects, and a count above it fails too, until the floor is
+raised. A gate that finds no tests to run fails. A
 third-party checker is such a check: its exit status says nothing about what it read, so the gate
 parses its report and compares the files it says it checked with the build's own list. A check
 whose evidence is an absence ("not found", "no differences") tells absent from refused. It names
@@ -264,7 +265,9 @@ filter, and only as of the source's freshness (a replica lags); a consumer that 
 checks all three.
 
 **Why:** zero findings over zero subjects is the same green as zero findings over all of them. A
-floor passed twice while three of four statements went unchecked. A static analyzer given a
+floor passed twice while three of four statements went unchecked. A floor nobody raises stops
+protecting: one project's test count was held to a floor of 3 with 9 tests present, so six could
+have vanished unseen. A static analyzer given a
 directory where it expected a project file checked nothing and exited 0; another exited 0 with
 findings whenever it was asked for machine-readable output; a template checker given `--strict`
 before its file pattern took the pattern as the flag's value and checked its default directory
@@ -283,9 +286,10 @@ same client, a route's "open" meant one status only, so its empty answer said no
 in the others.
 
 **Enforced by:** Administer, in review; Engineer where the gate compares a tool's report with the
-build's file list. Missing Engineer control: a lint rule refusing `.find(` where a check selects
-its subjects, and a test runner setting that fails a run selecting no tests; whether the claimed
-set is the right one needs review.
+build's file list, or the tests in each binary with a committed count (for Rust, [`rust-checks
+test-floor`](../tools/rust/rust-checks/README.md)). Missing Engineer control: a lint rule refusing
+`.find(` where a check selects its subjects, and a test runner setting that fails a run selecting
+no tests; whether the claimed set is the right one needs review.
 
 ### TS-7 (MUST) Something fails when two files that have to agree stop agreeing.
 Production permissions against the paths the container mounts; the environment variables the code

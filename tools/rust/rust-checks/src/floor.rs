@@ -1,4 +1,4 @@
-//! TS-8: no test binary has fewer tests than its committed floor.
+//! TS-6: every test binary has as many tests as its committed floor says.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -30,7 +30,7 @@ fn entries(text: &str) -> impl Iterator<Item = &str> {
     text.lines().filter(|line| !line.starts_with('#') && !line.trim().is_empty())
 }
 
-/// Where the tests listed fall short of the floors.
+/// Where the tests listed are not as many as the floors say.
 pub(crate) fn problems(listing: &Listing, floor: &str) -> Vec<String> {
     let counts = counts(listing);
     let floors = floors(floor);
@@ -42,10 +42,12 @@ pub(crate) fn problems(listing: &Listing, floor: &str) -> Vec<String> {
         };
         match floor.trim().parse::<usize>() {
             Err(_) => Some(format!("{binary}'s floor is \"{floor}\", not a count")),
-            // It would check nothing. For a binary with no test it is the record that this is known.
-            Ok(0) if count > 0 => Some(format!("{binary} has {count} tests and a floor of 0")),
             Ok(floor) if count < floor => {
                 Some(format!("{binary} has {count} tests and a floor of {floor}"))
+            }
+            // The tests above the floor could be lost again unseen.
+            Ok(floor) if count > floor => {
+                Some(format!("{binary} has {count} tests: raise its floor of {floor}"))
             }
             Ok(_) => None,
         }
@@ -73,14 +75,14 @@ mod tests {
     }
 
     #[test]
-    fn a_binary_below_its_floor_or_without_one_is_a_problem() {
+    fn a_binary_off_its_floor_or_without_one_is_a_problem() {
         let listing = listing();
         assert_eq!(problems(&listing, "# why\na 2\n\na::it 1\na::none 0\n"), [""; 0]);
-        assert_eq!(problems(&listing, "a 1\na::it 1\na::none 0"), [""; 0]);
         for (floor, problem) in [
             ("a 3\na::it 1\na::none 0", "a has 2 tests and a floor of 3"),
             ("a 2\na::none 0", "a::it has 1 tests and no floor"),
-            ("a 2\na::it 0\na::none 0", "a::it has 1 tests and a floor of 0"),
+            ("a 2\na::it 0\na::none 0", "a::it has 1 tests: raise its floor of 0"),
+            ("a 1\na::it 1\na::none 0", "a has 2 tests: raise its floor of 1"),
             ("a 2\na::it 1", "a::none has 0 tests and no floor"),
             ("a 2\na::it 1\na::none 1", "a::none has 0 tests and a floor of 1"),
             ("a 2\na::it\na::none 0", "a::it's floor is \"\", not a count"),

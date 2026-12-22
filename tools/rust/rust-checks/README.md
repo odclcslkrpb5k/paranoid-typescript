@@ -55,21 +55,22 @@ Cargo applies `[workspace.lints]` only to members that ask, and ignores a `[prof
 workspace's root, with at most a warning. Every member must hold `[lints] workspace = true`, and
 none but the root a profile. A crate outside the workspace, such as a fuzz crate, is not looked at.
 
-## `test-floor` (TS-8)
+## `test-floor` (TS-6)
 
-Needs `cargo-nextest`. Each test binary must hold at least as many tests, ignored ones apart, as
-its line in `tools/test-floor.txt`, so that a test that stops being compiled is noticed. A binary
-with no floor and a floor with no binary are findings. A binary with nothing to run, its tests all
-ignored or compiled out, needs a line too: `0`, which is a finding once it has a test.
+Needs `cargo-nextest`. Each test binary must hold as many tests, ignored ones apart, as its line in
+`tools/test-floor.txt`, so that a test that stops being compiled is noticed. More is a finding too:
+the tests above a floor nobody raised could be lost again unseen. A binary with no floor and a
+floor with no binary are findings. A binary with nothing to run, its tests all ignored or compiled
+out, needs a line too: `0`.
 
     my-decoder 18
     my-decoder::conformance 6
     my-tool::bin/my-tool 0
 
 Arguments go to `cargo nextest list`: pass the ones the gate's test step uses, `--workspace` or
-`--features` for instance. `--record` writes the counts as they are and keeps the comment at the
-file's top. Read a `0` it writes before you commit it. Lowering a floor is a decision for the
-commit message.
+`--features` for instance. After adding tests, `--record` writes the counts as they are and keeps
+the comment at the file's top. Read a `0` it writes before you commit it. Lowering a floor is a
+decision for the commit message.
 
 ## `tool-reviews` (AD-7)
 

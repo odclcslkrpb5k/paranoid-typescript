@@ -225,7 +225,7 @@ same decoder in safe Rust panics instead. In ladder order:
   plant is a `pub const` set to `12_345` with no comment. The shared
   [`rust-checks constants`](../tools/rust/rust-checks/README.md) does the same with a lexer of its
   own, and passes over prose strings. The same program checks hidden characters (CD-7), the
-  workspace's lints (LN-1), test floors (TS-8) and the review of a moved tool pin (AD-7).
+  workspace's lints (LN-1), test floors (TS-6) and the review of a moved tool pin (AD-7).
 
 ## Testing (chapter 07)
 

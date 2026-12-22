@@ -113,7 +113,7 @@ plant_nul_makes_binary() { sed -i 's/bytes.contains(&0) && str::from_utf8(bytes)
 plant_empty_binary_accepted() { sed -i 's/filter(|line| !line.is_empty()).map/filter(|line| line.is_empty()).map/' "$checks/floor.rs"; }
 plant_floor_not_enforced() { sed -i 's/Ok(floor) if count < floor =>/Ok(floor) if count == 0 \&\& floor > 0 =>/' "$checks/floor.rs"; }
 plant_unfloored_binary_accepted() { sed -i 's/counts.keys().chain(floors.keys())/floors.keys().chain(floors.keys())/' "$checks/floor.rs"; }
-plant_zero_floor_accepted() { sed -i 's/Ok(0) if count > 0 =>/Ok(0) if count > 9 =>/' "$checks/floor.rs"; }
+plant_stale_floor_accepted() { sed -i 's/Ok(floor) if count > floor =>/Ok(floor) if floor > 9 =>/' "$checks/floor.rs"; }
 plant_empty_test_list_accepted() { sed -i 's/if count == 0 {/if count == usize::MAX {/' "$checks/main.rs"; }
 plant_short_pin_accepted() { sed -i 's/\[40, 64\].contains(&word.len()) \&\& //' "$checks/reviews.rs"; }
 plant_empty_review_accepted() { sed -i 's/is_some_and(|said| !said.is_empty())/is_some_and(|said| said.len() < 99)/' "$checks/reviews.rs"; }

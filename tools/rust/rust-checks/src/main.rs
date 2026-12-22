@@ -28,7 +28,7 @@ usage: rust-checks <check> [argument...], at the root of the project
   workspace-lints
       every member inherits the workspace's lints, and only the root sets a profile (LN-1)
   test-floor [--record] [nextest argument...]
-      no test binary has fewer tests than tools/test-floor.txt says, or none unrecorded (TS-8)
+      every test binary has as many tests as tools/test-floor.txt says (TS-6)
   tool-reviews <file> <text before the commit>
       the commit a tool is pinned at in the file has a review in docs/tool-reviews.md (AD-7)
 A pathspec is git's: ':!crates/generated' leaves a directory out.
