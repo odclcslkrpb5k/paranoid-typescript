@@ -268,11 +268,19 @@ Work is counted in units roughly proportional to time and charged before the wor
 against a hard limit; a parse that fails still reports what it spent, so work done before a late
 refusal is charged. Every size that decides an allocation is checked against a limit first, and
 sized by what the caller asked for (a scaled-down image, a page of rows), not by what the input
-claims. A test feeds each costly class of input and requires their cost per unit to stay within a
-fixed factor of one another (one project uses 16), so the unit keeps meaning time as code changes.
+claims. A test feeds each costly class of input and requires its cost per unit to stay within a
+fixed factor of an ordinary input's (one project uses 16), so the unit keeps meaning time as code
+changes. Compare with an ordinary input, not the cheapest per unit: a class charged more than it
+costs is harmless and would fail the test, while one charged too little is the danger.
 Time it in an optimised build. For each class, remove the charge it is there to hold and see the
 test fail (TS-5): the input can spend its allowance, or its time, on something that comes before
-the code it was written for, and the test then passes without having run that code.
+the code it was written for, and the test then passes without having run that code. The charge
+removed must not move the ordinary input's cost too, or the ratio hides it.
+
+A product of sizes hides a side of 0: a grid 0 wide and four billion high has no cells, passes any
+limit on its area, and is still looped over row by row. Count each side as at least 1, and charge
+a working buffer by its own size, not the output's. What one part of an input leaves in memory for
+later parts is charged too: one function stores it, and counts it before storing.
 
 **Why:** code that cannot crash can still be made to work forever. Two reviews of an image
 decoder that was clean under every lint and fuzzer found four ways to spend without limit:
@@ -290,6 +298,12 @@ some 50 times an ordinary byte, though its cost grew in step with its length. Th
 in a project that calls such a decoder, removing the charges showed that two first-draft tests
 could not fail, and a later class of its own spent its time clearing a buffer until the area
 drawn was made small.
+
+In a third project's decoder, a region 2.4 billion wide and 0 high passed the pixel limit, and the
+decoder then allocated working rows of that width; a fuzzer found it within a minute. Reading
+found the same product charging nothing for a grid of no columns and four billion rows. Fuzzing
+had not found that each 29 bytes of its input could leave 64 KiB in memory, uncounted; reviewing a
+new line in its panic inventory did, by raising the question of what a segment keeps.
 
 **Enforced by:** Engineer — the meter, its hard limit, and the test of each class's cost per unit.
 Missing Engineer control: finding the classes. The test holds only the ones someone thought of,
