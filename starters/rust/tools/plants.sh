@@ -29,6 +29,6 @@ plant_debug_only() { printf '\n#[cfg(not(debug_assertions))]\ncompile_error!("pl
 plant_new_panic() { sed -i 's/^    let (text, rest) = rest.split_at_checked(len).*/    let (text, rest) = rest.split_at(len);/' "$frame"; }
 plant_limit_off_by_one() { sed -i 's/if len > MAX_LEN {/if len >= MAX_LEN {/' "$frame"; }
 plant_trailing_bytes_lost() { sed -i 's/Ok((text, rest))/Ok((text, rest.get(1..).unwrap_or(rest)))/' "$frame"; }
-plant_endless_loop() { sed -i 's/^    let mut bytes = len.to_be_bytes().to_vec();/    while !text.is_empty() {\n        std::hint::spin_loop();\n    }\n&/' "$frame"; }
+plant_endless_loop() { sed -i 's/^    let mut bytes = len.to_be_bytes().to_vec();/    while std::hint::black_box(!text.is_empty()) {\n        std::hint::spin_loop();\n    }\n&/' "$frame"; }
 plant_wrong_status() { sed -i 's/ExitCode::FAILURE/ExitCode::from(3)/' "$main"; }
 plant_lost_test() { sed -i '/^fn text_that_is_not_utf8_is_refused/,/^}/d' crates/frame/tests/decode.rs; sed -i 'N;/^#\[test\]\n$/d;P;D' crates/frame/tests/decode.rs; }
