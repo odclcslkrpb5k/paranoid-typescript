@@ -142,9 +142,10 @@ flaw.
 
 **Why:** each new reader brings a codebase the author never saw, so each adoption is a new chance
 for a bug to surface, and a bug in a shared checker blinds every project that trusts it. The Rust
-appendix's panic inventory came from one project and was checked before it was published. A
-second project's review then found that it missed failed allocations, which abort the process
-where no `catch_unwind` can stop them.
+appendix's panic inventory was checked before it was published, and still missed failed
+allocations, which abort the process where no `catch_unwind` can stop them. The gap surfaced only
+in another project, when a 1.8 KB image aborted a decoder running under a memory limit. That was a
+crash, not a review; this rule asks for the look before the crash.
 
 **Enforced by:** Engineer for the pin: a tool is installed at a full commit and vendored files
 record theirs (TC-3, RP-4), so no change arrives until the project moves the pin. Administer for
