@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use crate::stop::Stop;
+use support::Stop;
 
 fn grep(args: &[&str], file: &Path) -> Result<Option<Vec<u8>>, Stop> {
     let output = Command::new("grep")

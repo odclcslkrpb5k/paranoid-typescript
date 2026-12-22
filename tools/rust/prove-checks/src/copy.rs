@@ -11,7 +11,7 @@ use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use crate::stop::Stop;
+use support::{Stop, remove_file};
 
 /// Variables that point git at another repository. A hook sets some of them, and a runner started
 /// from one would otherwise plant its bugs in the real tree's index.
@@ -156,12 +156,4 @@ fn tracked(root: &Path) -> Result<BTreeSet<Vec<u8>>, Stop> {
 
 fn one_line(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).trim().to_owned()
-}
-
-/// Removes a file that may not be there.
-pub(crate) fn remove_file(path: &Path) -> Result<(), Stop> {
-    match fs::remove_file(path) {
-        Err(error) if error.kind() != ErrorKind::NotFound => Err(Stop::io("removing", path)(error)),
-        Ok(()) | Err(_) => Ok(()),
-    }
 }

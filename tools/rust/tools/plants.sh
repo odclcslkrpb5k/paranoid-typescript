@@ -9,16 +9,16 @@ plant_unquoted_variable() {
   sed -i 's|^exec .*|target=$1; ls $target|' tools/prove-checks
 }
 plant_script_not_executable() { chmod -x tools/prove-checks; }
-plant_unformatted() { sed -i 's/^use std::io;$/use   std::io;/' prove-checks/src/stop.rs; }
+plant_unformatted() { sed -i 's/^use std::fmt;$/use   std::fmt;/' support/src/lib.rs; }
 plant_unwrap_outside_tests() {
   sed -i 's/one_line(&run(from_root().arg("write-tree"))?)/one_line(\&run(from_root().arg("write-tree")).unwrap())/' \
     prove-checks/src/copy.rs
 }
 plant_unsafe_block() {
-  printf '\npub(crate) fn planted() {\n    unsafe { std::hint::unreachable_unchecked() }\n}\n' \
-    >> prove-checks/src/stop.rs
+  printf '\npub fn planted() {\n    unsafe { std::hint::unreachable_unchecked() }\n}\n' \
+    >> support/src/lib.rs
 }
-plant_stale_plant() { sed -i 's/use std::io;\$/use std::absent;$/' tools/plants.sh; }
+plant_stale_plant() { sed -i 's/use std::fmt;\$/use std::absent;$/' tools/plants.sh; }
 plant_lockfile_drift() { sed -i 's/^version = "0.1.0"/version = "0.1.1"/' prove-checks/Cargo.toml; }
 
 # --- what the runner accepts as a catch ------------------------------------------------------
@@ -64,10 +64,27 @@ plant_old_log_kept() { sed -i 's/for extension in \["log", "step"\]/for extensio
 plant_target_dir_inherited() { sed -i '/\.env("CARGO_TARGET_DIR"/d' "$gate"; }
 plant_strand_ignored() { sed -i 's/^        planted == name || .*/        planted == name \&\& !self.plants.is_empty()/' prove-checks/src/table.rs; }
 plant_lock_ignored() { sed -i 's/match lock.try_lock() {/match lock.try_lock_shared() {/' "$main"; }
-plant_findings_exit_as_crash() { sed -i 's/ExitCode::from(1)/ExitCode::from(2)/' "$main"; }
+plant_findings_exit_as_crash() { sed -i 's/ExitCode::from(1)/ExitCode::from(2)/' support/src/lib.rs; }
 
 # --- the copy --------------------------------------------------------------------------------
 plant_copy_not_restored() { sed -i 's/"read-tree", "--reset", "-u"/"read-tree", "--reset"/' "$copy"; }
 plant_build_cache_cleaned() { sed -i 's/"-ffdq"/"-ffdqx"/' "$copy"; }
 plant_hook_variables_kept() { sed -i 's/command.env_remove(name);/command.env_remove(name.to_lowercase());/' "$copy"; }
 plant_submodule_accepted() { sed -i 's/b"160000 "/b"160001 "/' "$copy"; }
+
+# --- what the panic inventory lists ----------------------------------------------------------
+ir=panic-sites/src/ir.rs
+sites=panic-sites/src/main.rs
+plant_declared_never_unseen() { sed -i 's/.any(|word| groups.contains(word))/.all(|word| groups.contains(word))/' "$ir"; }
+plant_small_functions_unseen() { sed -i 's/flag("-Cincremental=", &incremental)/flag("-Cmetadata=", \&incremental)/' "$sites"; }
+plant_unmangled_unseen() { sed -i 's/|| !site.function.contains("::")/|| !site.function.starts_with("")/' "$sites"; }
+plant_invoke_unseen() { sed -i 's/\["call ", "invoke "\]/["call ", "callbr "]/' "$ir"; }
+plant_pointer_argument_called() { sed -i "s/(!before.contains('%')).then_some(name)/(!before.is_empty()).then_some(name)/" "$ir"; }
+plant_crate_name_prefix_accepted() { sed -i 's/any(|segment| segment == ident)/any(|segment| segment.starts_with(ident))/' "$ir"; }
+plant_fresh_crate_not_rebuilt() { sed -i 's/Command::new("cargo").arg("clean").args(package)/Command::new("cargo").arg("--version")/' "$sites"; }
+plant_gone_site_accepted() { sed -i 's/if found != recorded {/if !found.is_subset(\&recorded) {/; s/for line in recorded.difference(&found) {/for line in recorded.difference(\&recorded) {/' "$sites"; }
+plant_std_code_unlisted() { sed -i 's/ir::mentions(&site.function, ident)/site.function.starts_with(ident.as_str())/' "$sites"; }
+plant_unlisted_ignored() { sed -i 's/if !unlisted.contains(entry.as_str()) {/if !unlisted.contains(label.as_str()) {/' "$sites"; }
+plant_features_dropped() { sed -i 's/build.args(\["--features", features\]);/build.args(["--jobs", features.get(..0).map_or("1", |_| "2")]);/' "$sites"; }
+plant_empty_build_accepted() { sed -i 's/if !module.functions.iter().any(|name| ir::mentions(name, &ident)) {/if module.functions.contains(\&ident) {/' "$sites"; }
+plant_failed_build_accepted() { sed -i 's/    if status.success() {/    if status.code().is_some() {/' "$sites"; }

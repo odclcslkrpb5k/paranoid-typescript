@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use std::process::Output;
 
 use crate::copy::command;
-use crate::stop::Stop;
 use crate::table::Table;
+use support::Stop;
 
 const PREFIX: &str = "plant_";
 

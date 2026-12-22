@@ -6,19 +6,17 @@ mod copy;
 mod gate;
 mod grep;
 mod plants;
-mod stop;
 mod table;
 
 use std::env;
 use std::fs::{self, File, TryLockError};
-use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
 use copy::Copy;
 use plants::Plants;
-use stop::Stop;
+use support::{Stop, remove_file, say};
 use table::{Plant, Table};
 
 const USAGE: &str = "\
@@ -86,11 +84,6 @@ impl Options {
     }
 }
 
-fn say(line: &str) -> Result<(), Stop> {
-    writeln!(io::stdout(), "{line}")
-        .map_err(|error| Stop::new(format!("could not write to stdout: {error}")))
-}
-
 /// Everything one run holds.
 struct Runner<'t> {
     table: &'t Table,
@@ -109,7 +102,7 @@ impl Runner<'_> {
         let key = format!("{} {}\n", self.copy.tree(), self.table.gate.join(" "));
         let known = fs::read_to_string(&stamp).is_ok_and(|stamped| stamped == key);
         if !known || !log.exists() {
-            copy::remove_file(&stamp)?;
+            remove_file(&stamp)?;
             say("running the gate with nothing planted")?;
             let started = Instant::now();
             let run = gate::run(self.table, self.copy.dir(), None, &log)?;
@@ -179,7 +172,7 @@ fn run(options: &Options) -> Result<bool, Stop> {
     // Before anything can stop this run: a log left from the last one would read as its result.
     for plant in &selected {
         for extension in ["log", "step"] {
-            copy::remove_file(&work.join(&plant.name).with_extension(extension))?;
+            remove_file(&work.join(&plant.name).with_extension(extension))?;
         }
     }
 
@@ -248,13 +241,5 @@ fn main() -> ExitCode {
     } else {
         Options::parse(args.into_iter()).and_then(|options| run(&options))
     };
-    match outcome {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => ExitCode::from(1),
-        Err(stop) => {
-            // Nothing is left to tell if stderr is closed too; the status still says it.
-            drop(writeln!(io::stderr(), "prove-checks: {stop}"));
-            ExitCode::from(2)
-        }
-    }
+    support::exit("prove-checks", outcome)
 }

@@ -3,7 +3,7 @@ ceiling-seconds: 300
 
 unquoted_variable|shell scripts|SC2086
 script_not_executable|shell scripts|tools/prove-checks: not committed executable
-unformatted|format|^Diff in .*/src/stop.rs
+unformatted|format|^Diff in .*/support/src/lib.rs
 unwrap_outside_tests|clippy|used `unwrap\(\)` on
 unsafe_block|clippy|usage of an `unsafe` block
 stale_plant|plants still apply|unformatted +the plant changed nothing
@@ -33,3 +33,17 @@ hook_variables_kept|tests|a_git_location_inherited_from_a_hook
 lock_ignored|tests|two_runs_do_not_share_a_copy
 submodule_accepted|tests|a_submodule_is_refused
 findings_exit_as_crash|tests|the_wrong_step_or_the_wrong_reason_is_not_a_catch
+
+declared_never_unseen|tests|every_way_std_ends_a_program_is_listed
+small_functions_unseen|tests|every_way_std_ends_a_program_is_listed
+unmangled_unseen|tests|every_way_std_ends_a_program_is_listed
+invoke_unseen|tests|every_direct_call_that_never_returns_is_a_site
+pointer_argument_called|tests|every_direct_call_that_never_returns_is_a_site
+crate_name_prefix_accepted|tests|a_crate_is_a_whole_segment_wherever_it_stands
+fresh_crate_not_rebuilt|tests|a_change_either_way_fails_and_a_record_settles_it
+gone_site_accepted|tests|a_change_either_way_fails_and_a_record_settles_it
+std_code_unlisted|tests|std_code_is_listed_where_it_is_built
+unlisted_ignored|tests|an_entry_point_can_be_left_out_by_name
+features_dropped|tests|features_and_binaries_are_builds_of_their_own
+empty_build_accepted|tests|a_list_that_cannot_be_made_is_no_pass
+failed_build_accepted|tests|a_list_that_cannot_be_made_is_no_pass

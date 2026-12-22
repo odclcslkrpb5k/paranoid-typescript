@@ -1,11 +1,13 @@
 # Tools for Rust projects
 
 Programs that enforce rules of this standard in a Rust project, for the project's own gate to run.
-MIT licensed (`LICENSE`), no dependencies, built and tested on Rust 1.99.1.
+MIT licensed (`LICENSE`), one dependency
+(`rustc-demangle`, the Rust project's own), built and tested on Rust 1.99.1.
 
 | Tool | What it enforces |
 | --- | --- |
 | [`prove-checks`](prove-checks/README.md) | TS-5, CP-3: every check in the gate still catches the bug it is there for |
+| [`panic-sites`](panic-sites/README.md) | AD-2: every panic a release build keeps in a crate that reads outside data is in a reviewed list |
 
 ## Installing one
 
@@ -26,5 +28,5 @@ What stays in the project: its gate script, its order of steps, its planted bugs
 
 ```sh
 docker compose run --build --rm check          # format, clippy, tests, scripts
-docker compose run --build --rm prove-checks   # every planted bug, about five minutes
+docker compose run --build --rm prove-checks   # every planted bug, about ten minutes
 ```

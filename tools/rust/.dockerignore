@@ -1,2 +1,5 @@
-# Nothing is copied into the image: the tree is mounted.
+# Only what the image fetches dependencies from: the tree itself is mounted.
 *
+!Cargo.toml
+!Cargo.lock
+!*/Cargo.toml

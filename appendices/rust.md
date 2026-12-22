@@ -79,8 +79,17 @@ same decoder in safe Rust panics instead. In ladder order:
   removed nothing from the release profile, so the tool runs `cargo clean --release -p` first.
   Symbols are v0-mangled; demangled with `{:#}` (rustc-demangle 0.1.28) they carry no crate hash,
   which the plain form prints as hex of 1 to 16 digits. One project stripped that hash with a
-  pattern loose enough to eat the slice type `[f64]` too, and a planted bug caught it. These
+  pattern loose enough to eat the slice type `[f64]` too, and a planted bug caught it.
+  [`panic-sites`](../tools/rust/panic-sites/README.md) is this tool, ready to install. These
   details decide what the list holds:
+  - Find the entry points by the `noreturn` attribute, not by a list of names. Three projects
+    shared a list, and on rustc 1.99.1 it missed four kinds in two of them: `copy_from_slice` of
+    unequal lengths, `Vec::remove` past the end, a sort whose comparison is inconsistent, and
+    `resume_unwind`.
+  - Build with `-Cincremental` and one codegen unit. An optimized build of a library emits no
+    code for a small public function, leaving it to the callers: on rustc 1.99.1
+    `pub fn index(v: &[u8], i: usize) -> u8 { v[i] }` alone gave an IR file with no function in
+    it. Incremental builds do not do that. A function marked `#[inline]` is still left out.
   - The IR also defines the generic code of the standard library and of dependencies, instantiated
     for the crate's types. In one project that was 2,009 of 2,320 lines; kept to functions whose
     demangled path has the crate's name as a segment, in its own path or a type argument, the

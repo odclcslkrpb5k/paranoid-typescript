@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["prove-checks"]
+members = ["panic-sites", "prove-checks", "support"]
 
 [workspace.package]
 edition = "2024"
@@ -9,6 +9,11 @@ rust-version = "1.99"
 license = "MIT"
 repository = "https://github.com/odclcslkrpb5k/paranoid-typescript"
 publish = false
+
+[workspace.dependencies]
+support = { path = "support" }
+# The demangler rustc's own backtraces use, from the Rust project; it has no dependencies.
+rustc-demangle = "=0.1.28"
 
 [workspace.lints.rust]
 # First, so that a misspelled or renamed lint fails the build instead of warning.

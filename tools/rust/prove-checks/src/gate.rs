@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 
 use crate::copy::command;
 use crate::grep;
-use crate::stop::Stop;
 use crate::table::{Plant, Table};
+use support::Stop;
 
 /// Names the plant in place, so that the gate's own `--applies-only` step can pass over it.
 pub(crate) const PLANTED: &str = "PROVE_CHECKS_PLANTED";

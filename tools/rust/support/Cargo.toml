@@ -1,0 +1,12 @@
+[package]
+name = "support"
+version = "0.1.0"
+description = "What the tools in this workspace share"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

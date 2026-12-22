@@ -8,7 +8,19 @@ RUN rustup component add clippy rustfmt
 COPY --from=koalaman/shellcheck@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
      /bin/shellcheck /usr/local/bin/shellcheck
 
+# The one dependency, fetched here so that the checks need no network. Every user may write to the
+# cache, since cargo locks it.
+ENV CARGO_HOME=/opt/cargo
+COPY Cargo.toml Cargo.lock /tmp/fetch/
+COPY panic-sites/Cargo.toml /tmp/fetch/panic-sites/
+COPY prove-checks/Cargo.toml /tmp/fetch/prove-checks/
+COPY support/Cargo.toml /tmp/fetch/support/
+RUN cd /tmp/fetch \
+ && for crate in panic-sites prove-checks support; do mkdir $crate/src && touch $crate/src/lib.rs; done \
+ && cargo fetch --locked \
+ && rm -rf /tmp/fetch && chmod -R a+rwX /opt/cargo
+
 # The container runs as the workstation's user, whose files these must be able to change.
-ENV CARGO_HOME=/tmp/cargo HOME=/tmp
+ENV HOME=/tmp
 WORKDIR /repo/tools/rust
 CMD ["./check"]

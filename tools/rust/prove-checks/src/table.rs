@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use crate::stop::Stop;
+use support::Stop;
 
 /// Long enough for a cold build and a full gate, short enough that a plant which makes the gate
 /// hang costs minutes and not the night. A project sets its own with `ceiling-seconds:`.
