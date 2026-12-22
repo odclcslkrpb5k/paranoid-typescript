@@ -1,4 +1,7 @@
 # The fewest tests each test binary may have (TS-8). Raise one when tests are added; the commit
-# that lowers one says why.
+# that lowers one says why. A 0 records a binary with none of its own: app's main.rs and frame's
+# lib.rs are tested from tests/.
+app::bin/app 0
 app::cli 2
+frame 0
 frame::decode 6
