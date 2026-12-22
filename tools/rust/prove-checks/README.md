@@ -79,7 +79,7 @@ A gate that starts a container of its own passes that variable in.
 
 The files git tracks, as they are when the run begins, uncommitted edits included. A later edit
 does not reach a run under way. Between plants git puts back what changed and nothing else, so
-times stay and cargo rebuilds little. Ignored files stay: they are the build cache.
+times stay and cargo rebuilds little. Of the files git ignores, only `.cache` stays.
 `CARGO_TARGET_DIR` is set to the copy's own `.cache/target` (TS-8). A tree with submodules is
 refused.
 
