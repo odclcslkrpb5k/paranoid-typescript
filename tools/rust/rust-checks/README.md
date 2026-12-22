@@ -33,11 +33,13 @@ is test code: `#[cfg(test)]` items and the files their `mod name;` brings in, `t
 
 A character no reader can see or tell from another, standing in a file as itself: no-break and
 zero-width spaces, directional marks, line and paragraph separators, the byte-order mark, invisible
-operators, variation selectors, tag characters and the Hangul fillers. In Rust source, write it as
-an escape such as `\u{200b}`.
+operators, variation selectors, tag characters, the Hangul fillers, and control characters, which
+can make a terminal hide what follows. Tabs and line ends are none of these; a carriage return with
+no line feed after it is. In Rust source, write it as an escape such as `\u{200b}`.
 
-A file that holds a NUL is binary and passed over. One that is not UTF-8 is a finding, since it
-cannot be judged; leave out the directories of such files (images, fuzz corpora) by pathspec. An
+No file is passed over as binary, since one NUL in a comment would then hide the rest of a source
+file. One that is not UTF-8 is a finding: leave out images and fuzz corpora by name, as in
+`rust-checks hidden-chars ':!*.png' ':!fuzz/corpus'`. An
 emoji drawn in colour often carries U+FE0F, and is then a finding too.
 
 ## `workspace-lints` (LN-1)

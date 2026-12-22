@@ -169,9 +169,9 @@ for this purpose.
 
 ### CD-7 (SHOULD) A hidden character in source is written as an escape, and a test fails on a literal one.
 No-break spaces, zero-width characters, bidirectional controls, line or paragraph separators,
-invisible operators, variation selectors and tag characters appear in source only as escapes
-(`\u00a0`). Where text needs one, build it or write the escape. That includes the U+FE0F that asks
-for an emoji's coloured form.
+invisible operators, variation selectors, tag characters and control characters other than tabs and
+line ends appear in source only as escapes (`\u00a0`). Where text needs one, build it or write the
+escape. That includes the U+FE0F that asks for an emoji's coloured form.
 
 **Why:** an agent's edits travel as JSON, which decodes `\uXXXX` before the text reaches the file.
 `\u00a0` typed into an edit lands as a literal no-break space, invisible in review; `\u2028` in a
@@ -181,13 +181,16 @@ regex is a parse error before any rule runs. This standard's own repository met 
 the text of this rule, and once in the regular expression of the example tool that enforces it. A
 project met a variation selector the same way: an agent's edit turned the escape in a regular
 expression into the character, two reviewers saw it, and no check did, since the example's list
-lacked it.
+lacked it. A control character hides text too: after `ESC[8m`, many terminals print nothing a
+reader can see, and that is how a diff is often read.
 
 **Enforced by:** Engineer — a test that scans the repository's source for literal hidden
 characters, and a script that rewrites them as escapes. The scan reads every text file, whatever
 its name: one that chose files by extension never read the host's own scripts (`dev`, the hooks),
-which run outside every container with the developer's credentials (TC-9). It reads no file through
-a symlink, so the rewrite never writes outside the tree.
+which run outside every container with the developer's credentials (TC-9). Nor does it pass over a
+file for looking binary: one version skipped any that held a NUL, which compilers accept in a
+comment, so a single NUL hid the rest of a source file. Images are left out by name.
+It reads no file through a symlink, so the rewrite never writes outside the tree.
 
 **Prior art:** the "Trojan Source" bidirectional-text attacks (CVE-2021-42574) are the hostile
 version of the same blindness.

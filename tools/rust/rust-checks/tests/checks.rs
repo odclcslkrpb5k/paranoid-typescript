@@ -76,13 +76,15 @@ mod checks {
     #[test]
     fn hidden_characters_are_found_in_any_text_file() {
         let project = Project::new("hidden", &[("dev", "a\nb\u{202e}c\n"), ("ok", "\\u{202e}")]);
-        project.write("binary", b"\xff\0");
+        project.write("image", b"\xff\0");
         project.write("latin", b"\xe9");
         symlink("dev", project.0.join("link")).unwrap();
         let text = project.run(&["hidden-chars"], 1);
         let all = "dev:2: a literal U+202E; write it as an escape\n\
+                   image: not UTF-8, so it cannot be judged\n\
                    latin: not UTF-8, so it cannot be judged\n";
         assert_eq!(text, all);
+        project.run(&["hidden-chars", "ok", "image", ":!image"], 0);
         assert!(project.run(&["hidden-chars", "ok"], 0).contains("hidden-chars finished: 1 files"));
         project.run(&["hidden-chars", "none"], 2);
     }

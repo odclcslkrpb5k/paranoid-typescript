@@ -5,14 +5,16 @@
  *
  *   node tools/hidden-chars.ts          list them (exit 3 if any, 0 if none, 2 if it cannot run)
  *   node tools/hidden-chars.ts --fix    rewrite each as a `\u` escape, then list what is left
+ *   node tools/hidden-chars.ts ':!*.png'    leave files out, by git pathspecs from the top
  *
  * `--fix` writes the escape wherever the character is; that is right inside a string, regex or
  * comment, and a syntax error elsewhere, so review the diff it makes.
  *
  * Every listed file is read, whatever its name: a host script with no extension runs outside every
- * container, with the developer's credentials (TC-9). A file holding a NUL byte is binary and is
- * passed over; one that has none but is not UTF-8 cannot be judged, so it is a finding. Only regular
- * files are read, and none reached through a symlink, so `--fix` never writes outside the tree.
+ * container, with the developer's credentials (TC-9). None is passed over as binary, since
+ * one NUL in a comment would then hide the rest of a source file. One that is not UTF-8 cannot be
+ * judged, so it is a finding until a pathspec leaves it out. Only regular files are read, and none
+ * reached through a symlink, so `--fix` never writes outside the tree.
  */
 import { execFileSync } from "node:child_process";
 import { isUtf8 } from "node:buffer";
@@ -25,27 +27,28 @@ import path from "node:path";
  * and the invisible operators, the Mongolian vowel separator, the byte-order mark, the Hangul
  * fillers (letters to a compiler, blank to a reader), and the variation selectors and tag
  * characters, which can carry a whole hidden sentence past a reader to an agent that does read them.
+ * And control characters, which can make a terminal hide what follows them: all but tabs and line
+ * ends, so a carriage return counts when no line feed follows it.
  */
 export const HIDDEN =
-  /[\u00a0\u00ad\u061c\u115f\u1160\u180b-\u180f\u200b-\u200f\u2028-\u202f\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
+  /(?!\t|\n|\r\n)\p{Cc}|[\u00a0\u00ad\u061c\u115f\u1160\u180b-\u180f\u200b-\u200f\u2028-\u202f\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
 
 export interface Hit {
   readonly line: number;
   readonly codePoint: string;
 }
 
-/** Splits on `\n` only: `String.prototype.split` with a regex for all line ends would hide U+2028. */
+/** Lines end at `\n` only: counting U+2028 as an end would print a line number no editor shows. */
 export function findHidden(text: string): readonly Hit[] {
   const hits: Hit[] = [];
-  text.split("\n").forEach((line, index) => {
-    for (const match of line.matchAll(HIDDEN)) {
-      const code = match[0].codePointAt(0) ?? 0;
-      hits.push({
-        line: index + 1,
-        codePoint: `U+${code.toString(16).toUpperCase().padStart(4, "0")}`,
-      });
-    }
-  });
+  let line = 1;
+  let read = 0;
+  for (const match of text.matchAll(HIDDEN)) {
+    line += text.slice(read, match.index).split("\n").length - 1;
+    read = match.index;
+    const code = match[0].codePointAt(0) ?? 0;
+    hits.push({ line, codePoint: `U+${code.toString(16).toUpperCase().padStart(4, "0")}` });
+  }
   return hits;
 }
 
@@ -66,7 +69,7 @@ export type Listed =
 /**
  * Reads a path git listed, relative to the current directory. Skipped: a path that is gone, is not
  * a regular file (a symlink, or a nested repository listed as `name/`), or has a symlink among its
- * directories (a tracked file whose directory was later replaced by a link), and a binary file.
+ * directories (a tracked file whose directory was later replaced by a link).
  */
 export function readListed(file: string): Listed {
   const parts = file.split("/").filter((part) => part !== "");
@@ -76,26 +79,35 @@ export function readListed(file: string): Listed {
     if (depth < parts.length ? stat.isSymbolicLink() : !stat.isFile()) return { kind: "skip" };
   }
   const bytes = readFileSync(file);
-  if (bytes.includes(0)) return { kind: "skip" };
   if (!isUtf8(bytes)) return { kind: "not-utf8" };
   return { kind: "text", text: bytes.toString("utf8") };
 }
 
 if (import.meta.main) {
-  const fix = process.argv.includes("--fix");
+  const args = process.argv.slice(2);
+  const fix = args.includes("--fix");
+  const pathspecs = args.filter((arg) => arg !== "--fix");
   let files: string[];
   try {
     // From the repository's top, so the whole repository is scanned wherever this is run from.
     process.chdir(
       execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(),
     );
-    files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
-      encoding: "utf8",
-    })
+    files = execFileSync(
+      "git",
+      ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...pathspecs],
+      {
+        encoding: "utf8",
+      },
+    )
       .split("\0")
       .filter((name) => name !== "");
   } catch {
     console.error("hidden-chars: could not list files with git");
+    process.exit(2);
+  }
+  if (files.length === 0) {
+    console.error("hidden-chars: no file to read");
     process.exit(2);
   }
   let total = 0;

@@ -106,7 +106,7 @@ test("hidden-chars finds a literal hidden character, and --fix escapes it", () =
   }
 });
 
-test("hidden-chars reads every file, but never through a link, a binary or a nested repository", () => {
+test("hidden-chars reads every file, but never through a link or a nested repository", () => {
   const rlo = String.fromCodePoint(0x202e);
   const nbsp = String.fromCharCode(0xa0);
   const outside = mkdtempSync(path.join(tmpdir(), "outside-"));
@@ -130,9 +130,11 @@ test("hidden-chars reads every file, but never through a link, a binary or a nes
     assert.equal(found.status, 3, found.stderr);
     assert.deepEqual(found.stdout.trim().split("\n").sort(), [
       "dev:1: literal U+202E",
+      "image.bin: not UTF-8, so it cannot be judged",
       "latin1.txt: not UTF-8, so it cannot be judged",
     ]);
-    const fixed = run(dir, process.execPath, [path.join(tools, "hidden-chars.ts"), "--fix"]);
+    const fix = [path.join(tools, "hidden-chars.ts"), "--fix", ":!*.bin"];
+    const fixed = run(dir, process.execPath, fix);
     assert.equal(fixed.status, 3, fixed.stderr);
     assert.equal(fixed.stdout.trim(), "latin1.txt: not UTF-8, so it cannot be judged");
     assert.equal(readFileSync(path.join(dir, "dev"), "utf8"), "echo \\u202e\n");
