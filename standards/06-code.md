@@ -124,7 +124,8 @@ input a fuzzer or a property test finds (TS-16) fails again when it is replayed,
 the time it wants instead of faking a clock. It also lets the component run where such reads are
 refused: one project runs its renderer under a strict seccomp filter, and a trial before the code
 was written showed that seeding a hash map from the system's randomness, or opening a file, kills
-the process there. Two projects ban these reads as prevention; neither has yet recorded a defect
+the process there. A third project's state machines take the time as an argument, and their tests
+drive it. Two projects ban these reads as prevention; neither has yet recorded a defect
 that the ban caught, which is what this rule waits on.
 
 **Enforced by:** Engineer, by a list of refused names over the pure layer alone:
