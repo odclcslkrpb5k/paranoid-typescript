@@ -149,12 +149,17 @@ for that step ("api-1: restored"), not only its exit status, and a stand-in fail
 process it targets (a wrapper that checks the command it was given), never by replacing every
 process's entrypoint.
 
+An installer that users run is a deploy script too. Before a release is published, its installer
+runs in a clean container, from the very files to be uploaded.
+
 **Why:** release scripts run rarely and fail at the worst moment. Rehearsal found a rollback that
 tried to pull from Docker Hub and left a broken image restarting. In another, the stand-ins for a
 bad image and for one that dies after starting replaced every process's entrypoint, so the
 migration failed first and the release exited 1 having replaced nothing: both put-back paths passed
 in four seconds, and so did a failed rollback that exited through `set -e` before it stopped the
-crash-looping replica.
+crash-looping replica. A desktop program's installer stopped halfway wherever no session bus
+answered, because one failed query in a command substitution met `set -e` and `pipefail`. The gate
+and CI had passed; installing the release's files in a container found it.
 
 **Enforced by:** Engineer — a rehearsal script that runs every path in one command, required by the
 ship (SH-13) when deploy files change.
