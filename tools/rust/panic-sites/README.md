@@ -71,4 +71,6 @@ Say why above it. Two are worth a thought first:
   the failed allocations of `HashMap::insert`, `str::to_lowercase`, `String::from_utf8_lossy` and
   `Read::read_to_end` are the ones to know.
 - A second call of the same std function, in a function that has a line for it: it adds no line.
+- A `try_reserve` taken away from in front of a reviewed `push`. The line is there with it or
+  without it; a test that decodes under a memory cap is what fails.
 - Whether a line can be reached. That is the review.
