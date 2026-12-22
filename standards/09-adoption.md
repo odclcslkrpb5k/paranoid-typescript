@@ -134,6 +134,10 @@ reads the whole change between the commit it has and the commit it would take, a
 its own code (SH-4). It runs a tool against its own tree and its own planted bugs, beside the tool
 being replaced where there is one, and explains every verdict that differs.
 
+A review of a checker plants what the checker should catch, in the project's own code, and sees it
+caught (TS-5). Reading its source and judging what it reports says nothing about what it leaves
+out.
+
 A flaw found stops the adoption. The project stays on the commit it has, reports the flaw to the
 standard with what reproduces it, and adopts once the standard has corrected it, after reviewing
 the correction too. It does not patch its own copy (RP-4): that leaves the flaw in every other
@@ -145,7 +149,9 @@ for a bug to surface, and a bug in a shared checker blinds every project that tr
 appendix's panic inventory was checked before it was published, and still missed failed
 allocations, which abort the process where no `catch_unwind` can stop them. The gap surfaced only
 in another project, when a 1.8 KB image aborted a decoder running under a memory limit. That was a
-crash, not a review; this rule asks for the look before the crash.
+crash, not a review; this rule asks for the look before the crash. A later flaw in the same tool,
+a new allocation that added no line, passed one project's review, which had judged every line it
+listed and planted nothing. Another project planted one allocation and found it.
 
 **Enforced by:** Engineer for the pin: a tool is installed at a full commit and vendored files
 record theirs (TC-3, RP-4), so no change arrives until the project moves the pin. Administer for
