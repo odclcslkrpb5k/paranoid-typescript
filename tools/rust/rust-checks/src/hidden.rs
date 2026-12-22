@@ -36,11 +36,13 @@ pub(crate) fn is_binary(bytes: &[u8]) -> bool {
 }
 
 /// Judges a file's bytes. None is taken for binary and passed over: any sign of that, such as a NUL,
-/// can be put in a source file, where compilers accept it in a comment.
+/// can be put in a source file, where compilers accept it in a comment. Only the first NUL is a
+/// finding, since an image that is UTF-8 by chance holds hundreds.
 pub(crate) fn find(bytes: &[u8]) -> Vec<Finding> {
     let Ok(text) = str::from_utf8(bytes) else { return vec![Finding::NotUtf8] };
     let mut findings = Vec::new();
     let mut line = 1_usize;
+    let mut nul_seen = false;
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
         let is_hidden = match c {
@@ -49,6 +51,7 @@ pub(crate) fn find(bytes: &[u8]) -> Vec<Finding> {
                 false
             }
             '\t' => false,
+            '\0' => !std::mem::replace(&mut nul_seen, true),
             // Alone, it sends a terminal back to write over the line's beginning.
             '\r' => chars.peek() != Some(&'\n'),
             _ => {
@@ -90,7 +93,7 @@ mod tests {
     fn a_file_is_judged_by_line_whatever_else_it_holds() {
         let found = |line, code| Finding::Character { line, code };
         assert_eq!(find("a\n\u{a0}b\n".as_bytes()), [found(2, 0xa0)]);
-        assert_eq!(find("\0\n\u{a0}".as_bytes()), [found(1, 0), found(2, 0xa0)]);
+        assert_eq!(find("\0\n\u{a0}\0".as_bytes()), [found(1, 0), found(2, 0xa0)]);
         assert_eq!(find(b"a\r\nb\rc\r\n"), [found(2, 0xd)]);
         assert_eq!(find(b"a\xff\0"), [Finding::NotUtf8]);
     }

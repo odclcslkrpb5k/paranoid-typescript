@@ -36,7 +36,8 @@ A character no reader can see or tell from another, standing in a file as itself
 zero-width spaces, directional marks, line and paragraph separators, the byte-order mark, invisible
 operators, variation selectors, tag characters, the Hangul fillers, and control characters, which
 can make a terminal hide what follows. Tabs and line ends are none of these; a carriage return with
-no line feed after it is. In Rust source, write it as an escape such as `\u{200b}`.
+no line feed after it is. Of the NULs in a file, only the first is listed. In Rust source, write it
+as an escape such as `\u{200b}`.
 
 No file is passed over as binary, since one NUL in a comment would then hide the rest of a source
 file. One that is not UTF-8 is a finding. Name images, fonts and the like:

@@ -101,6 +101,7 @@ plant_planted_test_code_read() { sed -i 's/sources.retain(|(path, _)| !tests.con
 plant_hidden_character_accepted() { sed -i 's/(0xfe00, 0xfe0f)/(0xfe00, 0xfe0e)/' "$checks/hidden.rs"; }
 plant_latin_text_accepted() { sed -i 's/^\(    let Ok(text) = .* else {\) return vec!\[Finding::NotUtf8\] };/\1\n        return if bytes.is_empty() { vec![Finding::NotUtf8] } else { vec![] };\n    };/' "$checks/hidden.rs"; }
 plant_nul_hides_a_file() { sed -i 's/^    let mut findings = Vec::new();$/&\n    if bytes.contains(\&0) {\n        return findings;\n    }/' "$checks/hidden.rs"; }
+plant_every_nul_listed() { sed -i 's/replace(&mut nul_seen, true)/replace(\&mut nul_seen, false)/' "$checks/hidden.rs"; }
 plant_control_character_accepted() { sed -i 's/c.is_control()$/c == char::MAX/' "$checks/hidden.rs"; }
 plant_lone_return_accepted() { sed -i "s/chars.peek() != Some(&'.n')/chars.peek().is_none()/" "$checks/hidden.rs"; }
 plant_new_files_unread() { sed -i 's/"--cached", "--others", "--exclude-standard"/"--cached", "--exclude-standard"/' "$checks/tree.rs"; }
