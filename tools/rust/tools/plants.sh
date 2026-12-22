@@ -85,7 +85,7 @@ plant_fresh_crate_not_rebuilt() { sed -i 's/Command::new("cargo").arg("clean").a
 plant_gone_site_accepted() { sed -i 's/if !(new.is_empty() \&\& gone.is_empty()) {/if !(new.is_empty() || gone.is_empty()) {/' "$sites"; }
 plant_std_code_unlisted() { sed -i 's/any(|ident| mentions(&function.name, ident));/any(|ident| home(\&function.name) == ident);/' "$ir"; }
 plant_calls_not_followed() { sed -i 's/&& reached.insert(symbol)$/\&\& reached.insert("")/' "$ir"; }
-plant_own_code_passed_through() { sed -i 's/!is_own(&called.name))/!is_own("not::it"))/' "$ir"; }
+plant_own_code_passed_through() { sed -i 's/!is_own(&called.name))/!is_own(\&format!("a::{}", called.name)))/' "$ir"; }
 plant_reached_code_listed_twice() { sed -i 's/if listed \&\& !reached.contains(symbol) {/if listed \&\& !reached.contains("a b") {/' "$ir"; }
 plant_holder_recorded() { sed -i 's/insert(format!("{label}: {function} -> {entry}"), shown)/insert(format!("{label}: {function} -> {entry}{shown}"), shown)/' "$sites"; }
 plant_unlisted_ignored() { sed -i 's/if !unlisted.contains(entry.as_str()) {/if !unlisted.contains(label.as_str()) {/' "$sites"; }
