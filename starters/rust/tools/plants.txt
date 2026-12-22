@@ -24,5 +24,6 @@ debug_only|release build|planted: not in release
 new_panic|panic sites|new: +frame: frame::decode
 limit_off_by_one|tests|the_limit_holds_at_its_boundary
 trailing_bytes_lost|tests|what_decodes_encodes_back_to_the_bytes_it_came_from
+endless_loop|tests|TIMEOUT .*what_encodes_decodes_to_the_same_text
 wrong_status|tests|a_bad_message_ends_the_program_with_a_reason
 lost_test|test floor|frame::decode has 5 tests and a floor of 6

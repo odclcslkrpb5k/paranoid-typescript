@@ -51,7 +51,7 @@ Then `git add` it and run the gate again.
 | dependencies | a licence or a source nobody has allowed, tests' dependencies included (TC-11) |
 | release build | code that builds only for development |
 | panic sites | a new way for a release build to panic (AD-2) |
-| tests, test floor | a failing test, or fewer tests than last recorded (TS-8) |
+| tests, test floor | a failing test, one that runs for a minute, or fewer tests than last recorded (TS-8) |
 
 The gate has no network. A pass is recorded for the exact tree, and the `pre-push` hook, which the
 gate switches on, refuses a commit whose tree has no such record. The other services are listed at
