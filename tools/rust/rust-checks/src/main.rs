@@ -19,14 +19,16 @@ use support::{Stop, say};
 
 const USAGE: &str = "\
 usage: rust-checks <check> [argument...], at the root of the project
-  constants [pathspec...]
-      every constant set from a literal has a comment saying what it is and why (CD-9)
-  hidden-chars [pathspec...]
-      no file holds an invisible character that is not written as an escape (CD-7)
+  constants [--strict] [pathspec...]
+      every constant set from a literal has a comment saying what it is and why (CD-9); a string of
+      three words or more needs one only with --strict
+  hidden-chars [--binary <pathspec>]... [pathspec...]
+      no file holds an invisible character that is not written as an escape (CD-7); one that a
+      --binary pathspec matches is passed over if it holds a NUL and is not UTF-8
   workspace-lints
       every member inherits the workspace's lints, and only the root sets a profile (LN-1)
   test-floor [--record] [nextest argument...]
-      no test binary has fewer tests than tools/test-floor.txt says (TS-8)
+      no test binary has fewer tests than tools/test-floor.txt says, or none unrecorded (TS-8)
   tool-reviews <file> <text before the commit>
       the commit a tool is pinned at in the file has a review in docs/tool-reviews.md (AD-7)
 A pathspec is git's: ':!crates/generated' leaves a directory out.
@@ -54,7 +56,16 @@ fn module_files(parent: &Path, name: &str) -> [PathBuf; 2] {
     [dir.join(format!("{name}.rs")), dir.join(name).join("mod.rs")]
 }
 
-fn constants(pathspecs: &[String]) -> Result<bool, Stop> {
+/// Takes `flag` off the front of the arguments, and says whether it was there.
+fn flag<'a>(args: &'a [String], flag: &str) -> (bool, &'a [String]) {
+    match args {
+        [first, rest @ ..] if first == flag => (true, rest),
+        _ => (false, args),
+    }
+}
+
+fn constants(args: &[String]) -> Result<bool, Stop> {
+    let (is_strict, pathspecs) = flag(args, "--strict");
     let mut sources = Vec::new();
     let mut tests = BTreeSet::new();
     for path in tree::files(pathspecs)? {
@@ -75,7 +86,7 @@ fn constants(pathspecs: &[String]) -> Result<bool, Stop> {
     }
     let mut findings = Vec::new();
     for (path, source) in &sources {
-        for constants::Finding { line, name } in constants::unexplained(source) {
+        for constants::Finding { line, name } in constants::unexplained(source, is_strict) {
             let path = path.display();
             findings
                 .push(format!("{path}:{line}: {name} has no comment saying what it is and why"));
@@ -84,14 +95,25 @@ fn constants(pathspecs: &[String]) -> Result<bool, Stop> {
     report(&findings, &format!("constants finished: {} files read", sources.len()))
 }
 
-fn hidden_chars(pathspecs: &[String]) -> Result<bool, Stop> {
-    let files = tree::files(pathspecs)?;
-    if files.is_empty() {
-        return Err(Stop::new("hidden-chars: no file to read"));
+fn hidden_chars(args: &[String]) -> Result<bool, Stop> {
+    let mut pathspecs = args;
+    let mut binary = BTreeSet::new();
+    while let (true, rest) = flag(pathspecs, "--binary") {
+        let Some((pathspec, rest)) = rest.split_first() else {
+            return Err(Stop::new("hidden-chars: --binary needs a pathspec"));
+        };
+        binary.extend(tree::files(std::slice::from_ref(pathspec))?);
+        pathspecs = rest;
     }
+    let files = tree::files(pathspecs)?;
     let mut findings = Vec::new();
+    let mut read = 0_usize;
     for path in &files {
         let bytes = fs::read(path).map_err(Stop::io("reading", path))?;
+        if binary.contains(path) && hidden::is_binary(&bytes) {
+            continue;
+        }
+        read = read.saturating_add(1);
         let path = path.display();
         findings.extend(hidden::find(&bytes).into_iter().map(|finding| match finding {
             hidden::Finding::Character { line, code } => {
@@ -100,7 +122,10 @@ fn hidden_chars(pathspecs: &[String]) -> Result<bool, Stop> {
             hidden::Finding::NotUtf8 => format!("{path}: not UTF-8, so it cannot be judged"),
         }));
     }
-    report(&findings, &format!("hidden-chars finished: {} files read", files.len()))
+    if read == 0 {
+        return Err(Stop::new("hidden-chars: no file to read"));
+    }
+    report(&findings, &format!("hidden-chars finished: {read} files read"))
 }
 
 fn workspace_lints() -> Result<bool, Stop> {
@@ -114,29 +139,39 @@ fn workspace_lints() -> Result<bool, Stop> {
     report(&findings, &format!("workspace-lints finished: {} members", members.len()))
 }
 
+/// What nextest lists, built with the gate's own arguments.
+fn list(list_type: &str, args: &[String]) -> Result<String, Stop> {
+    let mut command = Command::new("cargo");
+    command.args(["nextest", "list", "--locked", "--message-format", "oneline", "--list-type"]);
+    let output = command
+        .arg(list_type)
+        .args(args)
+        .output()
+        .map_err(|error| Stop::new(format!("could not run cargo: {error}")))?;
+    if !output.status.success() {
+        let message = String::from_utf8_lossy(&output.stderr);
+        return Err(Stop::new(format!("{command:?} failed: {}", message.trim())));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
 fn test_floor(args: &[String]) -> Result<bool, Stop> {
-    let (is_record, args) = match args {
-        [first, rest @ ..] if first == "--record" => (true, rest),
-        _ => (false, args),
-    };
+    let (is_record, args) = flag(args, "--record");
     let path = Path::new(FLOOR);
     // Read before the build, so that a missing file costs seconds.
     let floor = if is_record && !path.exists() { String::new() } else { read(path)? };
-    let mut command = Command::new("cargo");
-    command.args(["nextest", "list", "--locked", "--message-format", "oneline"]).args(args);
-    let output =
-        command.output().map_err(|error| Stop::new(format!("could not run cargo: {error}")))?;
-    let listed = String::from_utf8_lossy(&output.stdout);
-    if !output.status.success() || floor::counts(&listed).is_empty() {
-        let message = String::from_utf8_lossy(&output.stderr);
-        return Err(Stop::new(format!("{command:?} listed no test: {}", message.trim())));
+    // The full list leaves out a binary with nothing to run, so the binaries are asked for as well.
+    let listing =
+        floor::Listing { binaries: list("binaries-only", args)?, tests: list("full", args)? };
+    let count: usize = floor::counts(&listing).values().sum();
+    if count == 0 {
+        return Err(Stop::new("test-floor: nextest listed no test to run"));
     }
     if is_record {
-        fs::write(path, floor::record(&listed, &floor)).map_err(Stop::io("writing", path))?;
+        fs::write(path, floor::record(&listing, &floor)).map_err(Stop::io("writing", path))?;
         return say(&format!("test-floor: {FLOOR} written")).map(|()| true);
     }
-    let count: usize = floor::counts(&listed).values().sum();
-    report(&floor::problems(&listed, &floor), &format!("test-floor finished: {count} tests"))
+    report(&floor::problems(&listing, &floor), &format!("test-floor finished: {count} tests"))
 }
 
 fn tool_reviews(file: &str, marker: &str) -> Result<bool, Stop> {
@@ -170,8 +205,8 @@ fn report(findings: &[String], finished: &str) -> Result<bool, Stop> {
 fn run(args: &[String]) -> Result<bool, Stop> {
     match args {
         [help] if help == "--help" => say(USAGE).map(|()| true),
-        [check, pathspecs @ ..] if check == "constants" => constants(pathspecs),
-        [check, pathspecs @ ..] if check == "hidden-chars" => hidden_chars(pathspecs),
+        [check, args @ ..] if check == "constants" => constants(args),
+        [check, args @ ..] if check == "hidden-chars" => hidden_chars(args),
         [check] if check == "workspace-lints" => workspace_lints(),
         [check, args @ ..] if check == "test-floor" => test_floor(args),
         [check, file, marker] if check == "tool-reviews" && !marker.is_empty() => {

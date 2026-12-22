@@ -189,8 +189,9 @@ characters, and a script that rewrites them as escapes. The scan reads every tex
 its name: one that chose files by extension never read the host's own scripts (`dev`, the hooks),
 which run outside every container with the developer's credentials (TC-9). Nor does it pass over a
 file for looking binary: one version skipped any that held a NUL, which compilers accept in a
-comment, so a single NUL hid the rest of a source file. Images are left out by name.
-It reads no file through a symlink, so the rewrite never writes outside the tree.
+comment, so a single NUL hid the rest of a source file. Images are named, and even then passed
+over only when they hold a NUL and are not UTF-8, or source code with an image's name would be
+hidden. It reads no file through a symlink, so the rewrite never writes outside the tree.
 
 **Prior art:** the "Trojan Source" bidirectional-text attacks (CVE-2021-42574) are the hostile
 version of the same blindness.

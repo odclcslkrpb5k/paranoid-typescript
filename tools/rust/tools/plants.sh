@@ -107,10 +107,14 @@ plant_new_files_unread() { sed -i 's/"--cached", "--others", "--exclude-standard
 plant_links_followed() { sed -i 's/fs::symlink_metadata(path)/fs::metadata(path)/' "$checks/tree.rs"; }
 plant_any_workspace_key_accepted() { sed -i 's/(table == "lints" \&\& line/(!table.is_empty() \&\& line/' "$checks/manifests.rs"; }
 plant_member_profile_accepted() { sed -i 's/if has_profile \&\& !is_root {/if has_profile \&\& is_root {/' "$checks/manifests.rs"; }
+plant_strict_ignored() { sed -i 's/(is_strict || !is_prose/(is_strict \&\& !is_prose/' "$checks/constants.rs"; }
+plant_named_binary_unread() { sed -i 's/ && hidden::is_binary(&bytes) {/ \&\& (hidden::is_binary(\&bytes) || !bytes.is_empty()) {/' "$checks/main.rs"; }
+plant_nul_makes_binary() { sed -i 's/bytes.contains(&0) && str::from_utf8(bytes).is_err()/bytes.contains(\&0) || str::from_utf8(bytes).is_err()/' "$checks/hidden.rs"; }
+plant_empty_binary_accepted() { sed -i 's/filter(|line| !line.is_empty()).map/filter(|line| line.is_empty()).map/' "$checks/floor.rs"; }
 plant_floor_not_enforced() { sed -i 's/Ok(floor) if count < floor =>/Ok(floor) if count == 0 \&\& floor > 0 =>/' "$checks/floor.rs"; }
 plant_unfloored_binary_accepted() { sed -i 's/counts.keys().chain(floors.keys())/floors.keys().chain(floors.keys())/' "$checks/floor.rs"; }
-plant_zero_floor_accepted() { sed -i 's/Err(_) | Ok(0) =>/Err(_) =>/' "$checks/floor.rs"; }
-plant_empty_test_list_accepted() { sed -i 's/if !output.status.success() || floor::counts(&listed).is_empty() {/if !output.status.success() \&\& floor::counts(\&listed).is_empty() {/' "$checks/main.rs"; }
+plant_zero_floor_accepted() { sed -i 's/Ok(0) if count > 0 =>/Ok(0) if count > 9 =>/' "$checks/floor.rs"; }
+plant_empty_test_list_accepted() { sed -i 's/if count == 0 {/if count == usize::MAX {/' "$checks/main.rs"; }
 plant_short_pin_accepted() { sed -i 's/\[40, 64\].contains(&word.len()) \&\& //' "$checks/reviews.rs"; }
 plant_empty_review_accepted() { sed -i 's/is_some_and(|said| !said.is_empty())/is_some_and(|said| said.len() < 99)/' "$checks/reviews.rs"; }
 plant_absent_pin_accepted() { sed -i 's/if pins.is_empty() {/if pins.len() > 9 {/' "$checks/main.rs"; }

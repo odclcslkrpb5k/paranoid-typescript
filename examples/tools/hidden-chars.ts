@@ -5,7 +5,8 @@
  *
  *   node tools/hidden-chars.ts          list them (exit 3 if any, 0 if none, 2 if it cannot run)
  *   node tools/hidden-chars.ts --fix    rewrite each as a `\u` escape, then list what is left
- *   node tools/hidden-chars.ts ':!*.png'    leave files out, by git pathspecs from the top
+ *   node tools/hidden-chars.ts --binary '*.png'    pass over what matches and is binary
+ *   node tools/hidden-chars.ts ':!corpus'    leave files out, by git pathspecs from the top
  *
  * `--fix` writes the escape wherever the character is; that is right inside a string, regex or
  * comment, and a syntax error elsewhere, so review the diff it makes.
@@ -13,13 +14,15 @@
  * Every listed file is read, whatever its name: a host script with no extension runs outside every
  * container, with the developer's credentials (TC-9). None is passed over as binary, since
  * one NUL in a comment would then hide the rest of a source file. One that is not UTF-8 cannot be
- * judged, so it is a finding until a pathspec leaves it out. Only regular files are read, and none
+ * judged, so it is a finding, unless `--binary` names it and it holds a NUL as well: source code
+ * called `notes.png` is still read. Only regular files are read, and none
  * reached through a symlink, so `--fix` never writes outside the tree.
  */
 import { execFileSync } from "node:child_process";
 import { isUtf8 } from "node:buffer";
 import { closeSync, constants, lstatSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { parseArgs } from "node:util";
 
 /**
  * No-break and zero-width spaces, the soft hyphen, directional marks and embeddings (the "Trojan
@@ -63,7 +66,7 @@ export function escapeHidden(text: string): string {
 /** What one listed path holds: text to judge, bytes that are not UTF-8, or nothing to judge. */
 export type Listed =
   | { readonly kind: "text"; readonly text: string }
-  | { readonly kind: "not-utf8" }
+  | { readonly kind: "not-utf8"; readonly hasNul: boolean }
   | { readonly kind: "skip" };
 
 /**
@@ -79,31 +82,43 @@ export function readListed(file: string): Listed {
     if (depth < parts.length ? stat.isSymbolicLink() : !stat.isFile()) return { kind: "skip" };
   }
   const bytes = readFileSync(file);
-  if (!isUtf8(bytes)) return { kind: "not-utf8" };
+  if (!isUtf8(bytes)) return { kind: "not-utf8", hasNul: bytes.includes(0) };
   return { kind: "text", text: bytes.toString("utf8") };
 }
 
+/** The files git tracks, and the new ones it does not ignore, that match the pathspecs. */
+function listFiles(pathspecs: readonly string[]): readonly string[] {
+  return execFileSync(
+    "git",
+    ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...pathspecs],
+    { encoding: "utf8" },
+  )
+    .split("\0")
+    .filter((name) => name !== "");
+}
+
 if (import.meta.main) {
-  const args = process.argv.slice(2);
-  const fix = args.includes("--fix");
-  const pathspecs = args.filter((arg) => arg !== "--fix");
-  let files: string[];
+  let fix: boolean;
+  let files: readonly string[];
+  let binary: ReadonlySet<string>;
   try {
+    const { values, positionals } = parseArgs({
+      options: {
+        fix: { type: "boolean", default: false },
+        binary: { type: "string", multiple: true, default: [] },
+      },
+      allowPositionals: true,
+    });
+    fix = values.fix;
     // From the repository's top, so the whole repository is scanned wherever this is run from.
     process.chdir(
       execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(),
     );
-    files = execFileSync(
-      "git",
-      ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...pathspecs],
-      {
-        encoding: "utf8",
-      },
-    )
-      .split("\0")
-      .filter((name) => name !== "");
+    files = listFiles(positionals);
+    // No pathspec at all would match every file.
+    binary = new Set(values.binary.length === 0 ? [] : listFiles(values.binary));
   } catch {
-    console.error("hidden-chars: could not list files with git");
+    console.error("hidden-chars: a wrong argument, or git could not list the files");
     process.exit(2);
   }
   if (files.length === 0) {
@@ -115,6 +130,7 @@ if (import.meta.main) {
     const listed = readListed(file);
     if (listed.kind === "skip") continue;
     if (listed.kind === "not-utf8") {
+      if (listed.hasNul && binary.has(file)) continue;
       total += 1;
       console.log(`${file}: not UTF-8, so it cannot be judged`);
       continue;

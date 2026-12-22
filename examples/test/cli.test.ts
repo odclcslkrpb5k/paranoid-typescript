@@ -133,6 +133,18 @@ test("hidden-chars reads every file, but never through a link or a nested reposi
       "image.bin: not UTF-8, so it cannot be judged",
       "latin1.txt: not UTF-8, so it cannot be judged",
     ]);
+    // Named as binary, a file is still read unless it holds a NUL and is not UTF-8.
+    const named = ["--binary", "*.bin", "--binary", "latin1.txt", "--binary", "dev"];
+    const left = run(dir, process.execPath, [path.join(tools, "hidden-chars.ts"), ...named]);
+    assert.equal(left.status, 3, left.stderr);
+    assert.deepEqual(left.stdout.trim().split("\n").sort(), [
+      "dev:1: literal U+202E",
+      "latin1.txt: not UTF-8, so it cannot be judged",
+    ]);
+    assert.equal(
+      run(dir, process.execPath, [path.join(tools, "hidden-chars.ts"), "--x"]).status,
+      2,
+    );
     const fix = [path.join(tools, "hidden-chars.ts"), "--fix", ":!*.bin"];
     const fixed = run(dir, process.execPath, fix);
     assert.equal(fixed.status, 3, fixed.stderr);

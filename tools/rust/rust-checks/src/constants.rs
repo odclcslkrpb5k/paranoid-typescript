@@ -22,8 +22,9 @@ struct Item {
     has_literal: bool,
 }
 
-/// The constants with a literal in their value and no comment, outside test code.
-pub(crate) fn unexplained(source: &str) -> Vec<Finding> {
+/// The constants with a literal in their value and no comment, outside test code. Prose explains
+/// itself unless the reading is strict.
+pub(crate) fn unexplained(source: &str, is_strict: bool) -> Vec<Finding> {
     let tokens = tokens(source);
     let mut findings = Vec::new();
     // The line the last constant ended on, and whether a comment above its run covers it.
@@ -35,7 +36,7 @@ pub(crate) fn unexplained(source: &str) -> Vec<Finding> {
             at = end_of_item(&tokens, head);
             continue;
         }
-        let Some(item) = item(&tokens, at, head) else {
+        let Some(item) = item(&tokens, at, head, is_strict) else {
             // Attributes are passed over with what they stand on, so that a string in one is not
             // read as code; a block is entered, since constants can stand in it.
             at = head.max(at.saturating_add(1));
@@ -149,7 +150,8 @@ fn is_test(attributes: &[Token<'_>]) -> bool {
 }
 
 /// Reads the constant whose attributes start at `from` and whose first word is at `head`.
-fn item(tokens: &[Token<'_>], from: usize, head: usize) -> Option<Item> {
+fn item(tokens: &[Token<'_>], from: usize, head: usize, is_strict: bool) -> Option<Item> {
+    let is_telling = |token: &Token<'_>| is_telling(token, is_strict);
     let mut at = after_visibility(tokens, head);
     // `*const T` is a pointer, and `<const N: usize>` a parameter.
     if let Some(before) = from.checked_sub(1).and_then(|i| tokens.get(i))
@@ -202,10 +204,13 @@ fn item(tokens: &[Token<'_>], from: usize, head: usize) -> Option<Item> {
 }
 
 /// Whether a token is a literal that does not explain itself: any but 0, 1, the empty string and
-/// prose. Bytes are never prose, since a file format's magic number can have spaces in it.
-fn is_telling(token: &Token<'_>) -> bool {
+/// prose, which a strict reading counts too. Bytes are never prose, since a file format's magic number can have spaces in it.
+fn is_telling(token: &Token<'_>, is_strict: bool) -> bool {
     match token.kind {
-        Kind::Text => !["\"\"", "b\"\"", "c\"\""].contains(&token.text) && !is_prose(token.text),
+        Kind::Text => {
+            !["\"\"", "b\"\"", "c\"\""].contains(&token.text)
+                && (is_strict || !is_prose(token.text))
+        }
         Kind::Number => !["0", "1", "0.0", "1.0", "0.", "1."].contains(&without_suffix(token.text)),
         Kind::Comment | Kind::InnerComment | Kind::Word | Kind::Lifetime | Kind::Mark => false,
     }
@@ -271,7 +276,7 @@ mod tests {
     use super::*;
 
     fn names(source: &str) -> Vec<String> {
-        unexplained(source).into_iter().map(|finding| finding.name).collect()
+        unexplained(source, false).into_iter().map(|finding| finding.name).collect()
     }
 
     #[test]
@@ -334,6 +339,15 @@ trait T { const NEEDED: u8; }
 #[doc = \"const NOT: u8 = 5;\"]
 struct S;
 ";
+        assert_eq!(names(source), [""; 0]);
+    }
+
+    #[test]
+    fn a_strict_reading_wants_a_comment_on_prose_too() {
+        let source = "const A: &str = \"three whole words\";\nconst B: E = E(\"and in a group\");\n\n\
+                      // Why.\nconst C: &str = \"with a comment above\";\n\nconst D: &str = \"\";";
+        let strict: Vec<String> = unexplained(source, true).into_iter().map(|f| f.name).collect();
+        assert_eq!(strict, ["A", "B"]);
         assert_eq!(names(source), [""; 0]);
     }
 

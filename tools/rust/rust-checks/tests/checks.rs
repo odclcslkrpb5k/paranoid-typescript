@@ -71,6 +71,9 @@ mod checks {
         project.write("src/lib.rs", "// Why five.\nconst A: u8 = 5;\n");
         let text = project.run(&["constants", ":!generated", ":!src/helpers.rs"], 0);
         assert!(text.contains("constants finished: 2 files read"), "{text}");
+        project.write("src/lib.rs", "const PROSE: &str = \"three whole words\";\n");
+        project.run(&["constants", "src/lib.rs"], 0);
+        assert!(project.run(&["constants", "--strict", "src/lib.rs"], 1).contains("PROSE"));
     }
 
     #[test]
@@ -87,6 +90,24 @@ mod checks {
         project.run(&["hidden-chars", "ok", "image", ":!image"], 0);
         assert!(project.run(&["hidden-chars", "ok"], 0).contains("hidden-chars finished: 1 files"));
         project.run(&["hidden-chars", "none"], 2);
+    }
+
+    #[test]
+    fn a_file_named_as_binary_is_passed_over_only_if_it_is() {
+        let project = Project::new("binary", &[("ok", "ok"), ("a/text.png", "\0\u{202e}")]);
+        project.write("a/image.png", b"\x89PNG\0");
+        project.write("a/latin.png", b"\xe9");
+        project.write("font", b"\xff\0");
+        let both = ["hidden-chars", "--binary", "*.png", "--binary", "font"];
+        let all = "a/latin.png: not UTF-8, so it cannot be judged\n\
+                   a/text.png:1: a literal U+0000; write it as an escape\n\
+                   a/text.png:1: a literal U+202E; write it as an escape\n";
+        assert_eq!(project.run(&both, 1), all);
+        let text = project.run(&[&both[..], &["ok", "font", "a/image.png"]].concat(), 0);
+        assert!(text.contains("hidden-chars finished: 1 files read"), "{text}");
+        assert!(project.run(&both[..3], 1).contains("font: not UTF-8"));
+        project.run(&["hidden-chars", "--binary", "font", "font"], 2);
+        assert!(project.run(&["hidden-chars", "--binary"], 2).contains("needs a pathspec"));
     }
 
     #[test]
@@ -121,11 +142,16 @@ mod checks {
 
     #[test]
     fn a_test_binary_below_its_floor_is_found() {
-        let project = Project::new("floor", &[("list", "a tests::one\na tests::two\n")]);
+        let project = Project::new(
+            "floor",
+            &[("full", "a tests::one\na tests::two\n"), ("binaries-only", "a\n")],
+        );
         // Prints what nextest would, once it has seen that it was asked as nextest is.
         project.write(
             "bin/cargo",
-            "#!/bin/sh\n[ \"$*\" = 'nextest list --locked --message-format oneline -p a' ] && cat list\n",
+            "#!/bin/sh\n\
+             asked='nextest list --locked --message-format oneline --list-type'\n\
+             [ \"$*\" = \"$asked $7 -p a\" ] && cat \"$7\"\n",
         );
         let cargo = project.0.join("bin/cargo");
         fs::set_permissions(cargo, PermissionsExt::from_mode(0o755)).unwrap();
@@ -137,9 +163,13 @@ mod checks {
         let floor = fs::read_to_string(project.0.join("tools/test-floor.txt")).unwrap();
         assert_eq!(floor, "# why\na 2\n");
         assert!(project.run(&check, 0).contains("test-floor finished: 2 tests"));
-        project.write("list", "");
+        project.write("binaries-only", "a\na::none\n");
+        assert!(project.run(&check, 1).contains("a::none has 0 tests and no floor"));
+        project.write("tools/test-floor.txt", "a 2\na::none 0\n");
+        project.run(&check, 0);
+        project.write("full", "");
         assert!(project.run(&check, 2).contains("listed no test"));
-        assert!(project.run(&["test-floor"], 2).contains("listed no test"));
+        assert!(project.run(&["test-floor"], 2).contains("failed"));
     }
 
     #[test]

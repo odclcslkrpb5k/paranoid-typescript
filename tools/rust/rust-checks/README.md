@@ -2,8 +2,8 @@
 
 Small checks that every Rust project's gate needs, in one program. Each is a step of its own:
 
-    rust-checks constants [pathspec...]
-    rust-checks hidden-chars [pathspec...]
+    rust-checks constants [--strict] [pathspec...]
+    rust-checks hidden-chars [--binary <pathspec>]... [pathspec...]
     rust-checks workspace-lints
     rust-checks test-floor [--record] [nextest argument...]
     rust-checks tool-reviews <file> <text before the commit>
@@ -25,9 +25,10 @@ A `const` or `static` whose value holds a numeric, string or byte literal, other
 - a comment above a run of constants with no blank line between them, which covers the run.
 
 A comment above the enclosing `mod` or `impl` does not count: put it inside the block, above the
-constants. A string of three words or more is prose, which explains itself, and is passed over. So
-is test code: `#[cfg(test)]` items and the files their `mod name;` brings in, `tests/` and
-`benches/`. Whether a comment answers what the value is and why is a reader's question.
+constants. A string of three words or more is prose, which explains itself, and is passed over
+unless you pass `--strict`. Test code always is: `#[cfg(test)]` items and the files their `mod
+name;` brings in, `tests/` and `benches/`. Whether a comment answers what the value is and why is a
+reader's question.
 
 ## `hidden-chars` (CD-7)
 
@@ -38,9 +39,15 @@ can make a terminal hide what follows. Tabs and line ends are none of these; a c
 no line feed after it is. In Rust source, write it as an escape such as `\u{200b}`.
 
 No file is passed over as binary, since one NUL in a comment would then hide the rest of a source
-file. One that is not UTF-8 is a finding: leave out images and fuzz corpora by name, as in
-`rust-checks hidden-chars ':!*.png' ':!fuzz/corpus'`. An
-emoji drawn in colour often carries U+FE0F, and is then a finding too.
+file. One that is not UTF-8 is a finding. Name images, fonts and the like:
+
+    rust-checks hidden-chars --binary '*.png' --binary '*.woff2' ':!fuzz/corpus'
+
+A file that a `--binary` pathspec matches is passed over only if it holds a NUL and is not UTF-8,
+so source code called `notes.png` is still read. A plain exclusion such as `':!fuzz/corpus'` leaves
+out whatever is there; keep it for files that must hold such characters.
+
+An emoji drawn in colour often carries U+FE0F, and is then a finding too.
 
 ## `workspace-lints` (LN-1)
 
@@ -52,14 +59,17 @@ none but the root a profile. A crate outside the workspace, such as a fuzz crate
 
 Needs `cargo-nextest`. Each test binary must hold at least as many tests, ignored ones apart, as
 its line in `tools/test-floor.txt`, so that a test that stops being compiled is noticed. A binary
-with no floor, a floor with no binary, and a floor of 0 are findings.
+with no floor and a floor with no binary are findings. A binary with nothing to run, its tests all
+ignored or compiled out, needs a line too: `0`, which is a finding once it has a test.
 
     my-decoder 18
     my-decoder::conformance 6
+    my-tool::bin/my-tool 0
 
 Arguments go to `cargo nextest list`: pass the ones the gate's test step uses, `--workspace` or
 `--features` for instance. `--record` writes the counts as they are and keeps the comment at the
-file's top. Lowering a floor is a decision for the commit message.
+file's top. Read a `0` it writes before you commit it. Lowering a floor is a decision for the
+commit message.
 
 ## `tool-reviews` (AD-7)
 

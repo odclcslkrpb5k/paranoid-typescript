@@ -29,6 +29,12 @@ pub(crate) enum Finding {
     NotUtf8,
 }
 
+/// Whether a file that is named as binary is so: it holds a NUL and is not UTF-8. Either alone can be
+/// true of source code that some compiler or shell still accepts.
+pub(crate) fn is_binary(bytes: &[u8]) -> bool {
+    bytes.contains(&0) && str::from_utf8(bytes).is_err()
+}
+
 /// Judges a file's bytes. None is taken for binary and passed over: any sign of that, such as a NUL,
 /// can be put in a source file, where compilers accept it in a comment.
 pub(crate) fn find(bytes: &[u8]) -> Vec<Finding> {
