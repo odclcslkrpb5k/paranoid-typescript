@@ -203,7 +203,7 @@ for kind in S D; do
   matches -i "$key$q?$value"
   drop "$ikey$roots(\.[A-Za-z_\$][A-Za-z0-9_\$]*)+"
   drop "$ikey(string|number|boolean)([^A-Za-z0-9_]|\$)"
-  if [ "$kind" = S ]; then drop "$ikey[A-Z][A-Z0-9_]*[;,)}]+(:|[[:space:]]|\$)"; fi
+  if [ "$kind" = S ]; then drop "${ikey}[A-Z][A-Z0-9_]*[;,)}]+(:|[[:space:]]|\$)"; fi
   drop "^(password|passwd|secret)[[:space:]]+:('[A-Za-z_][A-Za-z0-9_]*'|\"[A-Za-z_][A-Za-z0-9_]*\")\$"
   literals=$((literals + $(grep -ac '' "$diffed" || true)))
 done

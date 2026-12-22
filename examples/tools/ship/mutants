@@ -188,6 +188,7 @@ case "${1:-}" in
       [ -f "$dir/$name" ] ||
         die "mutant $2's record is not whole: retire it (mutants retire $2 <why>)"
     done
+    cwd="" file="" find="" replace="" reason=""
     for name in cwd file find replace reason; do load "$name" "$dir" "$name"; done
     mapfile -d '' command <"$dir/command"
     [ "${#command[@]}" -gt 0 ] || die "mutant $2 has no command"

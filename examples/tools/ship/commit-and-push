@@ -86,6 +86,7 @@ main_at() {
 }
 # -E carries this into functions, so a command that fails anywhere is reported as the script's own
 # failure, never read as a refusal.
+failed=0
 trap 'failed=$?; trap - ERR; fail 3 "line $LINENO failed unexpectedly (exit $failed)"' ERR
 
 here="$(cd -P "$(dirname "$0")" && pwd -P)"

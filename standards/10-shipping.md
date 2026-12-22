@@ -380,6 +380,13 @@ were each met in a real script.
   near unexpected token" after a plant was added to its file; a shifted read that lands on valid
   commands runs them silently instead. A `main` function called on the last line, followed by
   `exit`, does the same. A check refuses a script under `tools/` that does neither.
+- Lint every script with ShellCheck, at a pinned version and its default severity, finding the
+  scripts by their first line so that a new one is not missed. Rewrite what it reports rather than
+  suppress it (LN-8). `bash -n` checks syntax alone, and most shell defects are valid syntax: a
+  planted-bug runner held its patterns in double quotes, and the backticks in one ran
+  `std::env::var` as a command. ShellCheck 0.11.0 reports that (SC2006), as it does an unquoted
+  variable (SC2086). Its first run over this standard's own 16 scripts gave nine findings in five
+  of them, none a defect, and each was rewritten in a line or two.
 
 **Why:** bash's defaults let a failed command pass silently and let the caller's environment change
 what a command means. A ship script run that way can report a check as passed that never ran.
@@ -387,4 +394,5 @@ what a command means. A ship script run that way can report a check as passed th
 **Enforced by:** Engineer — each item has a test in the tool's suite, mutation-tested (TS-5).
 
 **Example:** [`tools/ship/`](../examples/tools/ship/), and its test in
-[`test/ship/hardening.test.ts`](../examples/test/ship/hardening.test.ts).
+[`test/ship/hardening.test.ts`](../examples/test/ship/hardening.test.ts); ShellCheck runs from
+[`test/shell.test.ts`](../examples/test/shell.test.ts).

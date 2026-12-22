@@ -38,6 +38,7 @@ git diff --no-renames --name-only -z "$base" "$tree" >"$changed" ||
 
 rules=tools/ship/required-steps
 declare -A seen=()
+# Reads the rules in file $2, naming it as $1 in a refusal.
 read_rules() {
   local n=0 line pattern label command rest tabs matched
   while IFS= read -r line || [ -n "$line" ]; do
@@ -56,15 +57,15 @@ read_rules() {
     [ -z "${seen["$label|$command"]+x}" ] || continue
     seen["$label|$command"]=1
     printf '%s\t%s\n' "$label" "$command" >>"$scratch/steps"
-  done
+  done <"$2"
 }
 : >"$scratch/steps"
 if [ -n "$origin" ] && git cat-file -e "$origin:$rules" 2>/dev/null; then
   [ -f "$rules" ] || die "$rules is on origin and gone from this tree"
   git show "$origin:$rules" >"$scratch/origin-rules"
-  read_rules "origin's $rules" <"$scratch/origin-rules"
+  read_rules "origin's $rules" "$scratch/origin-rules"
 fi
-if [ -f "$rules" ]; then read_rules "$rules" <"$rules"; fi
+if [ -f "$rules" ]; then read_rules "$rules" "$rules"; fi
 cat "$scratch/steps"
 exit
 }

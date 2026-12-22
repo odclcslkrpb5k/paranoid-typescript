@@ -63,7 +63,8 @@ if grep -E -q -e "$reason" <<<"$probes"; then
   die "any failing log meets the reason, so it names no failure: $reason"
 fi
 # Bash cannot hold a NUL in a variable, so a binary file would be tested in a corrupted form.
-tr -d '\000' <"$file" | cmp -s - "$file" || die "$file holds NUL bytes, which this cannot carry"
+nuls="$(tr -dc '\000' <"$file" | wc -c)" || die "cannot read $file"
+[ "$nuls" -eq 0 ] || die "$file holds NUL bytes, which this cannot carry"
 
 git_dir="$(git rev-parse --absolute-git-dir 2>/dev/null)" || die "not in a git repository"
 state="$git_dir/ship-mutate"
@@ -214,10 +215,11 @@ record() {
     id="$(printf '%s\0%s\0%s' "$real" "$find" "$replace" | sha256sum | cut -c1-16)" &&
     [[ "$id" =~ ^[0-9a-f]{16}$ ]] || return 1
   dir="$git_dir/ship-mutants/$id"
-  put() { printf "$2" "${@:3}" >"$dir/$1.part" && mv -f "$dir/$1.part" "$dir/$1"; }
-  mkdir -p "$dir" && put cwd '%s' "$PWD" && put file '%s' "$file" && put find '%s' "$find" &&
-    put replace '%s' "$replace" && put reason '%s' "$reason" &&
-    put command '%s\0' "${command[@]}" && rm -f "$dir/retired" &&
+  put() { cat >"$dir/$1.part" && mv -f "$dir/$1.part" "$dir/$1"; }
+  mkdir -p "$dir" && printf '%s' "$PWD" | put cwd && printf '%s' "$file" | put file &&
+    printf '%s' "$find" | put find && printf '%s' "$replace" | put replace &&
+    printf '%s' "$reason" | put reason && printf '%s\0' "${command[@]}" | put command &&
+    rm -f "$dir/retired" &&
     printf '%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "${before%% *}" >>"$dir/verdicts" &&
     printf '%s' "$id"
 }

@@ -15,6 +15,10 @@ RUN apt-get update \
 COPY --from=ghcr.io/google/osv-scanner@sha256:4f3b7e2c64b9d38a5febc5a7e4a3dfef1d1362f726dea7a2ef4762b46469fcd0 \
      /osv-scanner /usr/local/bin/osv-scanner
 
+# ShellCheck for the ship scripts and hooks (SH-14): a static binary, by digest (v0.11.0).
+COPY --from=koalaman/shellcheck@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+     /bin/shellcheck /usr/local/bin/shellcheck
+
 USER node
 WORKDIR /repo/examples
 
