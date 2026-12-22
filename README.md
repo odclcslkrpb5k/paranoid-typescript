@@ -68,7 +68,7 @@ reviewers briefed separately from the author (SH-4).
 | [06 Code](standards/06-code.md) | `CD` | comments, side effects, source hygiene |
 | [07 Testing](standards/07-testing.md) | `TS` | what a test may touch, and what the suite must prove |
 | [08 Repository](standards/08-repository.md) | `RP` | the files every repository has, vendored code |
-| [09 Adoption](standards/09-adoption.md) | `AD` | reaching the level on an existing codebase: the path and the ratchet |
+| [09 Adoption](standards/09-adoption.md) | `AD` | reaching the level on an existing codebase: the path and the ratchet; reviewing what is taken from the standard |
 | [10 Shipping](standards/10-shipping.md) | `SH` | the ship cycle, review, the gate, shell scripts |
 | [11 Data protection](standards/11-data-protection.md) | `DP` | secrets and sensitive data |
 | [12 Services](standards/12-services.md) | `SV` | long-running services and the systems they call |

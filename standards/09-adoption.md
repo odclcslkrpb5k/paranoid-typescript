@@ -126,3 +126,32 @@ burn-down of the plan. Grouped by origin, about 85% came from one annotation in 
 **Enforced by:** Administer. Missing Engineer control: a script that prints every count listed
 above, so taking them is one command, with each flag's errors grouped by the type the diagnostic
 names.
+
+### AD-7 (MUST) A project reviews every tool and change it takes from the standard before adopting it. (PROPOSED)
+Nothing is adopted blindly: not a tool, a configuration, a rule or a new version of one, and not
+because the standard's own checks passed or another project already runs it. The adopting project
+reads the whole change between the commit it has and the commit it would take, as it would review
+its own code (SH-4). It runs a tool against its own tree and its own planted bugs, beside the tool
+being replaced where there is one, and explains every verdict that differs.
+
+A flaw found stops the adoption. The project stays on the commit it has, reports the flaw to the
+standard with what reproduces it, and adopts once the standard has corrected it, after reviewing
+the correction too. It does not patch its own copy (RP-4): that leaves the flaw in every other
+project. A rule that is sound but does not fit the project is a recorded deviation (RP-6), not a
+flaw.
+
+**Why:** each new reader brings a codebase the author never saw, so each adoption is a new chance
+for a bug to surface, and a bug in a shared checker blinds every project that trusts it. The Rust
+appendix's panic inventory came from one project and was checked before it was published. A
+second project's review then found that it missed failed allocations, which abort the process
+where no `catch_unwind` can stop them.
+
+**Enforced by:** Engineer for the pin: a tool is installed at a full commit and vendored files
+record theirs (TC-3, RP-4), so no change arrives until the project moves the pin. Administer for
+the review. Missing Engineer control: a check that refuses a moved pin unless the same change
+commits a review record naming the old and new commits, what was run and what was found. Whether
+the review was a careful one still needs a reader.
+
+**Prior art:** Linus's law, "given enough eyeballs, all bugs are shallow" (Eric S. Raymond, *The
+Cathedral and the Bazaar*, 1999); it holds only for eyes that look, which is what this rule asks.
+`cargo vet` and `cargo crev` record such reviews for third-party Rust crates.
