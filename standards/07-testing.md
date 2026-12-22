@@ -346,14 +346,19 @@ planted change for caches and filters.
 construction.
 
 ### TS-9 (SHOULD) Test an outbound HTTP client against a loopback server, not only through a fake of its own interface.
-Start a server on port 0, with the base URL and time budget as parameters. A handler that never
+Start a server on port 0, with the base URL and time budget as parameters. Where a port must be
+chosen before it is bound (two processes told of each other in advance), take it from below the
+range the system hands out for port 0, 32768 to 60999 by default on Linux, and assert that bound
+in the code. A handler that never
 answers hangs shutdown, so answer late rather than never. Run the suite with a per-test timeout: a
 deadline regression makes a test hang rather than fail, and without one the run waits for the CI
 job's own limit. A broken stream that must deliver part of a body and then fail is built in the
 stream's `pull()`; erroring in `start()` delivers nothing.
 
 **Why:** a fake of the transport leaves the transport untested. A renamed header, a dropped timeout
-and a widened URL pattern all passed until the client had a loopback test.
+and a widened URL pattern all passed until the client had a loopback test. In another project's
+tests, a port from a range at 48300 was found free, then lost to a socket bound to port 0 before
+the test bound it, so the test failed now and then with `AddrInUse`.
 
 **Enforced by:** Administer, in review. Missing Engineer control: a test that fails when an adapter
 calling `fetch` has no test that starts a loopback server.
