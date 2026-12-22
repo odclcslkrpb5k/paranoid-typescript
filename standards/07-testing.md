@@ -262,7 +262,9 @@ tolerance.
 Name the tables, routes or files it found and compare them with the set it claims to cover, in both
 directions. Make an ambiguous match fail (assert exactly one match, never `.find`). A floor on the
 count goes after the assertions it protects, and a count above it fails too, until the floor is
-raised. A gate that finds no tests to run fails. A
+raised. A gate that finds no tests to run fails. Names come from the tool that owns them, or from a
+pattern that takes anything up to the separator, never from one that lists the letters a name may
+have; the bug planted to prove the check has a digit in its name. A
 third-party checker is such a check: its exit status says nothing about what it read, so the gate
 parses its report and compares the files it says it checked with the build's own list. A check
 whose evidence is an absence ("not found", "no differences") tells absent from refused. It names
@@ -276,7 +278,9 @@ checks all three.
 **Why:** zero findings over zero subjects is the same green as zero findings over all of them. A
 floor passed twice while three of four statements went unchecked. A floor nobody raises stops
 protecting: one project's test count was held to a floor of 3 with 9 tests present, so six could
-have vanished unseen. A static analyzer given a
+have vanished unseen. A fuzzing script that read its targets' names as letters and hyphens never
+ran the one whose name ended in a digit, and a check that every parser was listed had the same
+pattern. A static analyzer given a
 directory where it expected a project file checked nothing and exited 0; another exited 0 with
 findings whenever it was asked for machine-readable output; a template checker given `--strict`
 before its file pattern took the pattern as the flag's value and checked its default directory

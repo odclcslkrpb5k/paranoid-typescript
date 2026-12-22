@@ -243,8 +243,9 @@ same decoder in safe Rust panics instead. In ladder order:
   checks as the rest (TC-3): fetch with `cargo fetch --locked` before `cargo fuzz run`, which
   otherwise resolves the lockfile again, and run cargo-deny over its manifest too. The target
   asserts more than "no panic": what the decoder reports as incomplete really is short, and a
-  decoded frame encodes back to exactly the bytes it consumed. Two libFuzzer options can quietly
-  make the run weaker than it looks:
+  decoded frame encodes back to exactly the bytes it consumed. A script that runs every target
+  takes their names from `cargo fuzz list`, not from a pattern over the manifest (TS-6). Two
+  libFuzzer options can quietly make the run weaker than it looks:
   - `-max_len` must reach past the largest limit the decoder enforces, or no input ever tests that
     limit.
   - `-max_total_time=0` means no limit: on nightly-2026-10-15 a run given it was still going when
