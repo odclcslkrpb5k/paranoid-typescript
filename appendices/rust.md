@@ -172,8 +172,9 @@ same decoder in safe Rust panics instead. In ladder order:
   it is on, and a benchmark against such a crate says which build it ran: against the default
   build, one safe decoder read as 1.3 times slower, and like for like it was faster.
 - **Plant necessary unsafe (TS-5).** An empty `unsafe {}` fails under `-D warnings` through
-  `unused_unsafe` whether or not `forbid` reaches the crate, so it proves nothing. Plant an
-  `unsafe` call to an `unsafe fn` instead.
+  `unused_unsafe` whether or not `forbid` reaches the crate, so judged by its step alone it proves
+  nothing. Plant an `unsafe` call to an `unsafe fn` instead, and assert the ban's own message,
+  ``usage of an `unsafe` block``, which on clippy 0.1.99 appeared only with `unsafe_code` on.
 
 ## Code (chapter 06)
 
