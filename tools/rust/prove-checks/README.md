@@ -46,6 +46,10 @@ time.
 finds the plant whose pattern stopped matching in the change that broke it. The full run belongs in
 CI, in shards if it is long (`--shard 1/4`), and by name while a plant is being written.
 
+Schedule the full run as well, or run it whenever the gate changes. `--applies-only` cannot see a
+plant that still applies and now fails at an earlier step than the one it is for, which leaves
+that step unproved. One project's full run found six of those among 112.
+
 ## How a plant is judged
 
 It is caught only when the gate exits non-zero, its last `== ` line names the step wanted, and a
@@ -74,6 +78,13 @@ strand: misspelled_lint > lint_without_canary
 ```
 
 A gate that starts a container of its own passes that variable in.
+
+## A plant that an earlier step stops
+
+Where the two steps look at different builds, put the bug only in the build its own step looks at.
+With `cfg!(debug_assertions) &&` in its condition the release build is as it was, so a check of
+that build passes and the tests, which run the development build, get their turn.
+`!cfg!(debug_assertions)` does the reverse, for a step that checks the release build.
 
 ## The copy
 
