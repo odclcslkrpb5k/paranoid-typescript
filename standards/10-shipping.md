@@ -110,7 +110,7 @@ reports both, or names the one it gates on and why.
 A step that fails from load again and again can measure the load's effect instead: time a fixed
 piece of work just before and just after each sample, divide the sample by how much slower than its
 reference that work ran, and measure again before believing a failure. The threshold stays as it
-was, and a planted slowdown must still fail with the host loaded (CP-3). The reference time holds
+was, and a planted slowdown must still fail with the host loaded (TS-5). The reference time holds
 for one machine, so it is recorded with the machine it was taken on.
 
 **Why:** of the reporting rules, this is the one that most often separated a real result from a
