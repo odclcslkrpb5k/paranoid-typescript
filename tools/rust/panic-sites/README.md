@@ -45,12 +45,15 @@ Say why above it. Two are worth a thought first:
 - **Every direct call to a function whose return type is `!`**, which the compiler marks
   `noreturn`. There is no list of names to fall behind the toolchain. `std::process::exit` is
   therefore listed too.
-- **Under the listed crates' own functions**, whether a function makes the call itself or std or
-  dependency code it calls does. The list so stays the same however much of that code the compiler
-  inlined. Alone and in `--check`'s new lines, the tool ends a line with `(in ...)` when other
-  code makes the call; the record leaves it out, since it moves with inlining. Code built for a
-  listed crate's type that no listed function calls by name, as from a vtable, has a line of its
-  own. `all` after a package adds everything else its build holds.
+- **Under the function whose source makes the call.** `my_decoder::rows ->
+  alloc::raw_vec::handle_error (through alloc::vec::from_elem)` says that `rows` calls
+  `from_elem`, as `vec![0; n]` does, and that a failed allocation can end the program there.
+  `(through ...)` is left out where the source calls the entry point itself. Both names come from
+  the build's debug information, so the line is the same however much the compiler inlined, and a
+  new kind of allocation is a new line beside a reviewed one. Generic arguments are left out of
+  the name after `through`.
+- **Code no listed function calls by name**, as from a vtable, has a line of its own when it was
+  built for a listed crate's type. `all` after a package adds everything else its build holds.
 - **Small functions as well.** An optimized build leaves these out of their own crate, for callers
   to compile. The tool builds each crate incrementally, which turns that off.
 
@@ -60,6 +63,8 @@ Say why above it. Two are worth a thought first:
   uses it, or the binary.
 - A call through a pointer or a trait object.
 - A panic inside precompiled std code, or a dependency's that is neither generic nor `#[inline]`,
-  when the function called itself returns. List the dependency too.
-- A second panic of a kind the same function already has: it adds no line.
+  when the function called itself returns. List the dependency too. In std the ones to know are
+  `Vec<u8>::push`, whose growth std holds compiled for bytes, and `format!`: neither shows its
+  failed allocation. A push to a vector of most other types does.
+- A second call of the same std function, in a function that has a line for it: it adds no line.
 - Whether a line can be reached. That is the review.

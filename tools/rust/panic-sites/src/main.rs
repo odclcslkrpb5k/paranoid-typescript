@@ -4,7 +4,7 @@
 
 mod ir;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::env;
 use std::ffi::OsString;
 use std::fs;
@@ -91,7 +91,7 @@ impl Entry {
     }
 
     /// Builds the crate and reads its sites; `own` is every listed crate, as symbols spell it.
-    fn sites(&self, root: &Path, own: &[String]) -> Result<ir::Sites, Stop> {
+    fn sites(&self, root: &Path, own: &[String]) -> Result<BTreeSet<ir::Site>, Stop> {
         let label = self.label();
         let target = root.join(TARGET);
         let ir = target.join("crate.ll");
@@ -115,10 +115,16 @@ impl Entry {
         // compile, so its panics would be in no list. An incremental build does not. One codegen
         // unit then keeps the inlining that incremental's many would lose.
         build.arg(flag("-Cincremental=", &incremental)).arg("-Ccodegen-units=1");
+        // Which function each call was written in, however it was inlined.
+        build.arg("-Cdebuginfo=line-tables-only");
         cargo(root, &target, &mut build)?;
 
         let text = fs::read_to_string(&ir).map_err(Stop::io("reading", &ir))?;
-        let module = ir::read(&text);
+        let module = ir::read(&text, own).ok_or_else(|| {
+            Stop::new(format!(
+                "{label}: its build has no debug information; do RUSTFLAGS turn it off?"
+            ))
+        })?;
         let ident = self.ident();
         // A crate of generic code alone compiles to nothing until another crate uses it.
         if !module.has(&ident) {
@@ -126,7 +132,7 @@ impl Entry {
                 "{label}: its release build has no function of {ident}; list the crate that uses it"
             )));
         }
-        Ok(module.sites(own, self.all))
+        Ok(module.sites(self.all))
     }
 }
 
@@ -182,25 +188,23 @@ fn run(args: &[String]) -> Result<bool, Stop> {
     let target = root.join(TARGET);
     fs::create_dir_all(&target).map_err(Stop::io("making", &target))?;
 
-    // What is recorded, and where the call is when other code makes it. The second moves with
-    // inlining, so it is shown and not recorded.
-    let mut found = BTreeMap::new();
+    let mut found = BTreeSet::new();
     for entry in &crates {
         let label = entry.label();
-        for (ir::Site { function, entry }, holder) in entry.sites(&root, &own)? {
+        for ir::Site { function, entry, through } in entry.sites(&root, &own)? {
             if !unlisted.contains(entry.as_str()) {
-                let shown = holder.map_or_else(String::new, |name| format!("  (in {name})"));
-                found.insert(format!("{label}: {function} -> {entry}"), shown);
+                let through = through.map_or_else(String::new, |name| format!(" (through {name})"));
+                found.insert(format!("{label}: {function} -> {entry}{through}"));
             }
         }
     }
     match mode {
         "--check" => {
             let recorded: BTreeSet<String> = entries(&record).map(str::to_owned).collect();
-            let new: Vec<_> = found.iter().filter(|(line, _)| !recorded.contains(*line)).collect();
-            let gone: Vec<_> = recorded.iter().filter(|line| !found.contains_key(*line)).collect();
-            for (line, holder) in &new {
-                say(&format!("new:  {line}{holder}"))?;
+            let new: Vec<_> = found.difference(&recorded).collect();
+            let gone: Vec<_> = recorded.difference(&found).collect();
+            for line in &new {
+                say(&format!("new:  {line}"))?;
             }
             for line in &gone {
                 say(&format!("gone: {line}"))?;
@@ -215,13 +219,13 @@ fn run(args: &[String]) -> Result<bool, Stop> {
         "--record" => {
             let old = if path.exists() { read(&path)? } else { String::new() };
             let mut lines: Vec<&str> = old.lines().take_while(|l| l.starts_with('#')).collect();
-            lines.extend(found.keys().map(String::as_str));
+            lines.extend(found.iter().map(String::as_str));
             let text = lines.join("\n") + "\n";
             fs::write(&path, text).map_err(Stop::io("writing", &path))?;
         }
         _ => {
-            for (line, holder) in &found {
-                say(&format!("{line}{holder}"))?;
+            for line in &found {
+                say(line)?;
             }
         }
     }

@@ -136,16 +136,68 @@ pub fn kept() -> fn(&mut VecDeque<u32>, usize, u32) { VecDeque::insert }";
         for line in ["own -> alloc::", "plain -> alloc::", "deque -> core::panicking::panic_fmt"] {
             assert!(text.contains(&format!("small-crate: small_crate::{line}")), "{line}: {text}");
         }
-        let holder = "(in <alloc::collections::vec_deque::VecDeque<u16>>::insert)";
-        assert!(text.contains(holder), "{text}");
+        let through = "(through <alloc::collections::vec_deque::VecDeque>::insert)";
+        assert!(text.contains(through), "{text}");
         assert!(!text.contains("<u32>"), "{text}");
-        project.run(&["--record"], 0);
-        let record = fs::read_to_string(project.0.join("docs/panic-sites.txt")).unwrap();
-        assert!(!record.contains("(in "), "{record}");
-        project.run(&["--check"], 0);
         project.write("tools/panic-crates.txt", "small-crate all\n");
         let text = project.run(&[], 0);
         assert!(text.contains("VecDeque<u32>>::insert -> core::panicking::panic_fmt"), "{text}");
+    }
+
+    /// A buffer reserved first, and an element pushed, already reach a failed allocation.
+    #[test]
+    fn a_new_kind_of_allocation_is_a_new_line_beside_a_reviewed_one() {
+        let lib = |last: &str| {
+            format!(
+                "fn helper(v: &mut Vec<u16>, n: usize) -> Option<Vec<u8>> {{
+    v.push(1);
+    let mut out = Vec::new();
+    out.try_reserve_exact(n).ok()?;
+    out.resize(n, 0);
+    {last}
+}}
+pub fn outer(v: &mut Vec<u16>, n: usize) -> Option<Vec<u8>> {{ helper(v, n) }}"
+            )
+        };
+        let project = Project::new("allocation", "small-crate\n", &lib("Some(out)"));
+        project.run(&["--record"], 0);
+        project.write("src/lib.rs", &lib("drop(out); Some(vec![0; n])"));
+        let text = project.run(&["--check"], 1);
+        let new = "new:  small-crate: small_crate::helper -> alloc::raw_vec::handle_error \
+                   (through alloc::vec::from_elem)";
+        assert!(text.contains(new), "{text}");
+        assert!(!text.contains("gone:"), "{text}");
+    }
+
+    #[test]
+    fn what_the_compiler_inlines_changes_no_line() {
+        let lib = |inline: &str| {
+            format!(
+                "#[inline({inline})]
+fn helper(v: &mut Vec<u16>, w: &[u16], i: usize) {{ v.push(w[i]); v.extend_from_slice(&w[i..]); }}
+pub fn outer(v: &mut Vec<u16>, w: &[u16]) {{ helper(v, w, v.len()) }}"
+            )
+        };
+        let project = Project::new("inlined", "small-crate\n", &lib("never"));
+        let text = project.run(&[], 0);
+        for call in ["push", "extend_from_slice"] {
+            let line = format!(
+                "small_crate::helper -> alloc::raw_vec::handle_error (through <alloc::vec::Vec>::{call})"
+            );
+            assert!(text.contains(&line), "{text}");
+        }
+        assert!(!text.contains("small_crate::outer -> "), "{text}");
+        project.run(&["--record"], 0);
+        project.write("src/lib.rs", &lib("always"));
+        project.run(&["--check"], 0);
+    }
+
+    #[test]
+    fn a_build_without_debug_information_is_no_pass() {
+        let project = Project::new("debug", "small-crate\n", "pub fn a() {}");
+        fs::create_dir_all(project.0.join(".cargo")).unwrap();
+        project.write(".cargo/config.toml", "[build]\nrustflags = [\"-Cdebuginfo=0\"]\n");
+        assert!(project.run(&[], 2).contains("no debug information"));
     }
 
     #[test]

@@ -101,6 +101,15 @@ same decoder in safe Rust panics instead. In ladder order:
     out of line under names with no crate of the project's in them. Following them gave one
     project 147 lines instead of 171, each under a name its reviewer knows, and those no longer
     move with what the compiler inlines.
+  - Name the function each call was written in, and the one it calls there, from debug information
+    (`-Cdebuginfo=line-tables-only`), whose locations keep every inlined function. The IR's own
+    functions show only what was left after inlining. One project put an unchecked `vec![0; n]` in
+    place of a reserved buffer, and its list did not change: the function already had a reviewed
+    `handle_error` line, from pushes into reserved space. Another line moved from a helper to its
+    caller after an unrelated edit. With the locations the `vec!` is a new line, through
+    `alloc::vec::from_elem`, and forcing or forbidding the helper's inlining changes no line. On
+    rustc 1.99.1 the option left the number of functions, and of calls to `handle_error`, as they
+    were in a small crate.
   - Count an `invoke` as well as a `call`: LLVM writes a call that may unwind into a cleanup as an
     `invoke`. On rustc 1.99.1 `std::thread::spawn`, inlined, reached `unwrap_failed` ("failed to
     spawn thread") only through one. That is a panic the lints do not see, and a helper under an

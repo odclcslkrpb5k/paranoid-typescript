@@ -4,33 +4,48 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use rustc_demangle::demangle;
 
-/// One function and one that never returns, which it calls itself or through others. Both names are
+/// A function, one that never returns, and how the first comes to call the second. All the names are
 /// demangled.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Site {
     pub(crate) function: String,
     pub(crate) entry: String,
+    /// The std or dependency function its source calls, where that is not `entry` itself.
+    pub(crate) through: Option<String>,
+}
+
+/// One call. The debug information says which function its source stands in, so what the compiler
+/// inlined where makes no difference.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Call<'a> {
+    callee: &'a str,
+    /// Whether the callee never returns.
+    ends: bool,
+    /// The innermost function of the listed crates that the call was inlined from or stands in, and
+    /// the function its source calls there, if that is not the callee.
+    from: Option<(String, Option<String>)>,
 }
 
 /// One function the IR defines.
 #[derive(Debug)]
 struct Function<'a> {
     name: String,
-    /// The symbols of the functions it calls, those that never return apart.
-    calls: BTreeSet<&'a str>,
-    entries: BTreeSet<String>,
+    calls: BTreeSet<Call<'a>>,
 }
-
-/// The sites, each with the function that makes the call where it is not the site's own.
-pub(crate) type Sites = BTreeMap<Site, Option<String>>;
 
 /// What one crate's IR holds: its functions, by symbol.
 #[derive(Debug)]
-pub(crate) struct Module<'a>(BTreeMap<&'a str, Function<'a>>);
+pub(crate) struct Module<'a> {
+    functions: BTreeMap<&'a str, Function<'a>>,
+    own: &'a [String],
+}
 
+/// Reads the IR of a crate; `own` is every listed crate, as symbols spell it. Nothing is returned
+/// for IR without debug information, whose calls cannot be told apart.
+///
 /// A panic entry point is a function rustc marks `noreturn`, which is every function whose return
 /// type is `!`. No list of names is kept, so one a new toolchain adds is found all the same.
-pub(crate) fn read(ir: &str) -> Module<'_> {
+pub(crate) fn read<'a>(ir: &'a str, own: &'a [String]) -> Option<Module<'a>> {
     let mut groups: BTreeSet<&str> = BTreeSet::new();
     for line in ir.lines() {
         if let Some((group, attributes)) =
@@ -44,98 +59,173 @@ pub(crate) fn read(ir: &str) -> Module<'_> {
         has_word(attributes, "noreturn")
             || attributes.split_whitespace().any(|word| groups.contains(word))
     };
-    let mut diverging: BTreeMap<&str, bool> = BTreeMap::new();
+    let mut diverging: BTreeSet<&str> = BTreeSet::new();
     for line in ir.lines().filter(|l| l.starts_with("declare ") || l.starts_with("define ")) {
-        if let Some((_, name, rest)) = symbol(line) {
-            diverging.insert(name, ends(rest));
+        if let Some((_, name, rest)) = symbol(line)
+            && ends(rest)
+        {
+            diverging.insert(name);
         }
+    }
+    let debug: BTreeMap<&str, &str> = ir
+        .lines()
+        .filter(|line| line.starts_with('!') && line.contains("!DI"))
+        .filter_map(|line| line.split_once(" = "))
+        .collect();
+    if debug.is_empty() {
+        return None;
     }
 
     let mut functions = BTreeMap::new();
     let mut open: Option<(&str, Function<'_>)> = None;
-    for line in ir.lines() {
+    let mut lines = ir.lines().peekable();
+    while let Some(line) = lines.next() {
         if line.starts_with("define ") {
             open = symbol(line).map(|(_, symbol, _)| {
-                let name = plain(symbol);
-                (symbol, Function { name, calls: BTreeSet::new(), entries: BTreeSet::new() })
+                (symbol, Function { name: plain(symbol), calls: BTreeSet::new() })
             });
         } else if line == "}" {
             functions.extend(open.take());
         } else if let Some((_, function)) = &mut open
-            && let Some(symbol) = callee(line)
+            && let Some(callee) = callee(line)
         {
-            if diverging.get(symbol) != Some(&true) {
-                function.calls.insert(symbol);
-                continue;
+            // An `invoke` goes on to a second line, and its location is there.
+            let second = lines.next_if(|next| next.trim_start().starts_with("to label "));
+            let mut frames = frames(second.unwrap_or(line), &debug);
+            if frames.is_empty() {
+                frames.push(function.name.clone());
             }
-            let entry = plain(symbol);
-            // The compiler's pad for a second panic while the first unwinds: no source of one.
-            if entry != "core::panicking::panic_in_cleanup" {
-                function.entries.insert(entry);
-            }
+            let from = frames.iter().position(|name| is_own(name, own)).map(|at| {
+                let through = at.checked_sub(1).and_then(|inner| frames.get(inner));
+                (frames.get(at).cloned().unwrap_or_default(), through.map(|name| bare(name)))
+            });
+            function.calls.insert(Call { callee, ends: diverging.contains(callee), from });
         }
     }
-    Module(functions)
+    Some(Module { functions, own })
 }
 
 impl Module<'_> {
     /// Whether any function's name has the crate `ident` in it.
     pub(crate) fn has(&self, ident: &str) -> bool {
-        self.0.values().any(|function| mentions(&function.name, ident))
+        self.functions.values().any(|function| mentions(&function.name, ident))
     }
 
-    /// The sites to review in the crates `own`. A function of theirs answers for every call it
-    /// makes and for those of the std or dependency code it calls, however much of that the
-    /// compiler inlined. Code built for their types that none of their functions calls by name, as
-    /// from a vtable, answers for itself; with `all`, so does the rest of what the IR holds.
-    pub(crate) fn sites(&self, own: &[String], all: bool) -> Sites {
-        let is_own = |name: &str| {
-            // A `no_mangle` name has no crate in it, and is the crate's own all the same.
-            !name.contains("::") || own.iter().any(|ident| home(name) == ident)
-        };
-        let mut sites = Sites::new();
+    /// The sites to review in the listed crates. A function of theirs answers for every call its
+    /// source makes and for those of the std or dependency code it calls. Code built for their
+    /// types that none of their functions calls by name, as from a vtable, answers for itself; with
+    /// `all`, so does the rest of what the IR holds.
+    pub(crate) fn sites(&self, all: bool) -> BTreeSet<Site> {
+        let mut sites = BTreeSet::new();
         let mut reached = BTreeSet::new();
-        for (symbol, function) in &self.0 {
-            if is_own(&function.name) {
-                reached.append(&mut self.follow(symbol, &is_own, &mut sites));
+        for call in self.functions.values().flat_map(|function| &function.calls) {
+            let Some((function, through)) = &call.from else { continue };
+            let mut add = |entry: String, through: Option<String>| {
+                sites.insert(Site { function: function.clone(), entry, through });
+            };
+            if call.ends {
+                add(plain(call.callee), through.clone());
+                continue;
             }
+            let through = through.clone().unwrap_or_else(|| bare(&plain(call.callee)));
+            let (entries, mut passed) = self.follow(call.callee);
+            for entry in entries {
+                add(entry, Some(through.clone()));
+            }
+            reached.append(&mut passed);
         }
-        for (symbol, function) in &self.0 {
-            let listed = all || own.iter().any(|ident| mentions(&function.name, ident));
+        for (symbol, function) in &self.functions {
+            let listed = all || self.own.iter().any(|ident| mentions(&function.name, ident));
             if listed && !reached.contains(symbol) {
-                self.follow(symbol, &is_own, &mut sites);
-            }
-        }
-        sites
-    }
-
-    /// Adds what the function `from` reaches without passing through one of the crates' own, which
-    /// answers for itself, and returns the functions on the way.
-    fn follow<'m>(
-        &'m self,
-        from: &'m str,
-        is_own: &impl Fn(&str) -> bool,
-        sites: &mut Sites,
-    ) -> BTreeSet<&'m str> {
-        let mut reached = BTreeSet::from([from]);
-        let mut open = vec![from];
-        let Some(first) = self.0.get(from) else { return reached };
-        while let Some(function) = open.pop().and_then(|symbol| self.0.get(symbol)) {
-            for entry in &function.entries {
-                let site = Site { function: first.name.clone(), entry: entry.clone() };
-                let holder = (function.name != first.name).then(|| function.name.clone());
-                sites.entry(site).or_insert(holder);
-            }
-            for symbol in &function.calls {
-                if self.0.get(symbol).is_some_and(|called| !is_own(&called.name))
-                    && reached.insert(symbol)
-                {
-                    open.push(symbol);
+                for entry in self.follow(symbol).0 {
+                    let function = function.name.clone();
+                    sites.insert(Site { function, entry, through: None });
                 }
             }
         }
-        reached
+        // The compiler's pad for a second panic while the first unwinds: no source of one.
+        sites.retain(|site| site.entry != "core::panicking::panic_in_cleanup");
+        sites
     }
+
+    /// What never returns that `from` reaches by calls no listed crate's source makes, and the
+    /// functions on the way. A listed crate's function answers for itself.
+    fn follow<'m>(&'m self, from: &'m str) -> (BTreeSet<String>, BTreeSet<&'m str>) {
+        let mut entries = BTreeSet::new();
+        let mut reached = BTreeSet::from([from]);
+        let mut open = vec![from];
+        while let Some(function) = open.pop().and_then(|symbol| self.functions.get(symbol)) {
+            for call in function.calls.iter().filter(|call| call.from.is_none()) {
+                if call.ends {
+                    entries.insert(plain(call.callee));
+                } else if self.functions.contains_key(call.callee) && reached.insert(call.callee) {
+                    open.push(call.callee);
+                }
+            }
+        }
+        (entries, reached)
+    }
+}
+
+/// The functions a call's source stands in, the innermost first: where it is written, then where
+/// each was inlined.
+fn frames(line: &str, debug: &BTreeMap<&str, &str>) -> Vec<String> {
+    let mut frames = Vec::new();
+    let mut location = reference(line, "!dbg ");
+    while let Some(node) = location.and_then(|id| debug.get(id)) {
+        let mut scope = reference(node, "scope: ").and_then(|id| debug.get(id));
+        // A block within a function has the function, or another block, as its own scope.
+        while let Some(block) = scope.filter(|scope| !scope.contains("!DISubprogram(")) {
+            scope = reference(block, "scope: ").and_then(|id| debug.get(id));
+        }
+        // Where the symbol is the name itself, as under `no_mangle`, only the name is given.
+        let symbol = scope.and_then(|scope| {
+            ["linkageName: \"", "name: \""].iter().find_map(|field| {
+                let (_, rest) = scope.split_once(field)?;
+                rest.split_once('"').map(|(symbol, _)| symbol)
+            })
+        });
+        frames.extend(symbol.map(plain));
+        location = reference(node, "inlinedAt: ");
+    }
+    frames
+}
+
+/// The metadata node, as `!12`, that follows `field`.
+fn reference<'a>(text: &'a str, field: &str) -> Option<&'a str> {
+    let (_, rest) = text.split_once(field)?;
+    let digits = rest.strip_prefix('!')?;
+    let end = digits.find(|c: char| !c.is_ascii_digit()).unwrap_or(digits.len());
+    rest.get(..end.saturating_add(1))
+}
+
+/// Whether the function is one of the listed crates' own.
+fn is_own(name: &str, own: &[String]) -> bool {
+    // A `no_mangle` name has no crate in it, and is the crate's own all the same.
+    !name.contains("::") || own.iter().any(|ident| home(name) == ident)
+}
+
+/// The name without its generic arguments, which hold the numbers of closures and can run to
+/// hundreds of characters: `<alloc::vec::Vec>::push` for `<alloc::vec::Vec<u8>>::push`.
+fn bare(name: &str) -> String {
+    let mut kept = String::new();
+    let mut depth = 0_usize;
+    let mut last = ' ';
+    for c in name.chars() {
+        let opens = c == '<' && (depth > 0 || last == ':' || last == '_' || last.is_alphanumeric());
+        if opens {
+            depth = depth.saturating_add(1);
+        }
+        if depth == 0 {
+            kept.push(c);
+        }
+        // The arrow of a function's type closes nothing.
+        if c == '>' && last != '-' {
+            depth = depth.saturating_sub(1);
+        }
+        last = c;
+    }
+    kept.trim_end_matches("::").to_owned()
 }
 
 /// The crate a demangled name begins with: `a` for `a::f`, `<a::T as b::U>::f` and `<&a::T>::f`.
@@ -211,11 +301,15 @@ declare i8 @"quoted.stop"() #1
 declare void @stops_inline(i32) noreturn
 attributes #0 = { nounwind "note"="noreturn-not" }
 attributes #1 = { cold noreturn nounwind }
+!1 = !DILocation(line: 1, scope: !2)
 "#;
 
     fn sites(ir: &str, own: &str, all: bool) -> Vec<String> {
-        let sites = read(ir).sites(&[own.to_owned()], all);
-        sites.into_keys().map(|site| format!("{} {}", site.function, site.entry)).collect()
+        let own = [own.to_owned()];
+        let sites = read(ir, &own).unwrap().sites(all);
+        let through =
+            |site: &Site| site.through.clone().map_or_else(String::new, |t| format!(" {t}"));
+        sites.iter().map(|s| format!("{} {}{}", s.function, s.entry, through(s))).collect()
     }
 
     #[test]
@@ -242,10 +336,55 @@ attributes #1 = { cold noreturn nounwind }
         };
         let mut ir = calls.map(define).join("");
         ir += "declare void @\"stop::y\"() noreturn\ndeclare void @\"stop::b\"() noreturn\n";
-        let mut all = vec!["<std::V<my::T>>::unreached stop::y", "my::a stop::y", "my::b stop::b"];
+        ir += "!1 = !DILocation(line: 1, scope: !2)\n";
+        let mut all =
+            vec!["<std::V<my::T>>::unreached stop::y", "my::a stop::y std::x", "my::b stop::b"];
         assert_eq!(sites(&ir, "my", false), all);
         all.push("std::unreached stop::y");
         assert_eq!(sites(&ir, "my", true), all);
+    }
+
+    #[test]
+    fn a_call_belongs_to_the_innermost_listed_function_it_was_inlined_from() {
+        let ir = r#"
+define void @"my::outer"() {
+  invoke void @"stop::now"()
+          to label %a unwind label %b, !dbg !1
+  call void @"stop::now"(), !dbg !5
+}
+declare void @"stop::now"() noreturn
+!1 = !DILocation(line: 1, scope: !2, inlinedAt: !3)
+!2 = distinct !DILexicalBlock(scope: !7, file: !9)
+!3 = distinct !DILocation(line: 2, scope: !8, inlinedAt: !5)
+!5 = !DILocation(line: 3, scope: !6)
+!6 = distinct !DISubprogram(name: "outer", linkageName: "my::outer", scope: !9)
+!7 = distinct !DISubprogram(name: "push<u8>", linkageName: "<std::V<u8>>::push", scope: !9)
+!8 = distinct !DISubprogram(name: "helper", linkageName: "my::helper", scope: !9)
+"#;
+        assert_eq!(
+            sites(ir, "my", false),
+            ["my::helper stop::now <std::V>::push", "my::outer stop::now"]
+        );
+    }
+
+    #[test]
+    fn ir_without_debug_information_is_refused() {
+        assert!(read("define void @a() {\n}\n", &[]).is_none());
+    }
+
+    #[test]
+    fn generic_arguments_are_left_out_of_a_bare_name() {
+        for (name, kept) in [
+            ("<std::V<my::T, fn(u8) -> u8>>::push", "<std::V>::push"),
+            ("std::from::<u8>", "std::from"),
+            (
+                "<std::M<std::I<u8>, my::f::{closure#0}> as std::It>::fold::<u8>",
+                "<std::M as std::It>::fold",
+            ),
+            ("<[u8]>::to_vec", "<[u8]>::to_vec"),
+        ] {
+            assert_eq!(bare(name), kept);
+        }
     }
 
     #[test]

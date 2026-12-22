@@ -85,10 +85,14 @@ plant_crate_name_prefix_accepted() { sed -i 's/any(|segment| segment == ident)/a
 plant_fresh_crate_not_rebuilt() { sed -i 's/Command::new("cargo").arg("clean").args(package)/Command::new("cargo").arg("--version")/' "$sites"; }
 plant_gone_site_accepted() { sed -i 's/if !(new.is_empty() \&\& gone.is_empty()) {/if !(new.is_empty() || gone.is_empty()) {/' "$sites"; }
 plant_std_code_unlisted() { sed -i 's/any(|ident| mentions(&function.name, ident));/any(|ident| home(\&function.name) == ident);/' "$ir"; }
-plant_calls_not_followed() { sed -i 's/&& reached.insert(symbol)$/\&\& reached.insert("")/' "$ir"; }
-plant_own_code_passed_through() { sed -i 's/!is_own(&called.name))/!is_own(\&format!("a::{}", called.name)))/' "$ir"; }
+plant_calls_not_followed() { sed -i 's/&& reached.insert(call.callee) {/\&\& reached.insert("") {/' "$ir"; }
+plant_outermost_function_named() { sed -i 's/frames.iter().position(|name| is_own(name, own))/frames.iter().rposition(|name| is_own(name, own))/' "$ir"; }
 plant_reached_code_listed_twice() { sed -i 's/if listed \&\& !reached.contains(symbol) {/if listed \&\& !reached.contains("a b") {/' "$ir"; }
-plant_holder_recorded() { sed -i 's/insert(format!("{label}: {function} -> {entry}"), shown)/insert(format!("{label}: {function} -> {entry}{shown}"), shown)/' "$sites"; }
+plant_through_left_out() { sed -i 's/format!(" (through {name})")/name.repeat(0)/' "$sites"; }
+plant_called_function_unnamed() { sed -i 's/add(entry, Some(through.clone()));/add(entry, Some(through.clone()).filter(String::is_empty));/' "$ir"; }
+plant_invoke_location_unread() { sed -i 's/frames(second.unwrap_or(line), /frames(second.map_or(line, |_| line), /' "$ir"; }
+plant_generic_arguments_kept() { sed -i 's/^        if depth == 0 {$/        if depth < 99 {/' "$ir"; }
+plant_missing_debug_accepted() { sed -i 's/^    if debug.is_empty() {$/    if debug.contains_key("") {/' "$ir"; }
 plant_unlisted_ignored() { sed -i 's/if !unlisted.contains(entry.as_str()) {/if !unlisted.contains(label.as_str()) {/' "$sites"; }
 plant_features_dropped() { sed -i 's/build.args(\["--features", features\]);/build.args(["--jobs", features.get(..0).map_or("1", |_| "2")]);/' "$sites"; }
 plant_empty_build_accepted() { sed -i 's/if !module.has(&ident) {/if module.has("a b") {/' "$sites"; }
