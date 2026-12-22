@@ -152,6 +152,23 @@ repository's owner.
 **Enforced by:** Administer. Missing Engineer control: harness permission rules that ask the person
 before shipping, deploying or editing configuration, whatever a peer's message says.
 
+### AG-17 (SHOULD) A policy a user would notice is the person's decision, and its test names that decision. (PROPOSED)
+What a program does with a damaged file, a partial answer or an expired session is a choice, and
+often more than one answer is correct. An agent that meets such a choice asks its person. If the
+work cannot wait, it picks one, and reports it as open rather than as done. The decision is
+recorded with its date in the project's notes or plan (RP-3), and the test that holds the
+behaviour points to it. A test with no decision to point to holds an assumption, and says so.
+
+**Why:** a test makes whatever it asserts look intended. An image viewer refused every damaged
+image, and a unit test, a planted bug and a display test each held the refusal in place, so every
+check agreed that it was right. The owner had never been asked, and once asked wanted the
+opposite: a file that can be half shown is better than nothing. The stronger the tests, the
+harder such a guess is to see.
+
+**Enforced by:** Administer, in review. Missing Engineer control: a check that each test marked as
+holding a policy cites an entry that exists in the decisions record. Noticing that a behaviour is
+a policy at all needs a reader.
+
 ### AG-8 (MUST NOT) Relay a secret between sessions, or ask a peer to do what your own permissions refused.
 Public keys, key ids, route lists, commit hashes and error codes travel freely.
 
