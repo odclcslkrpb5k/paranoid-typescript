@@ -107,11 +107,19 @@ it replaced, while by wall time it was 17 to 28 ms slower, because the old one s
 threads of its own; pinned to one core (`taskset`), wall time agreed with the counts. A comparison
 reports both, or names the one it gates on and why.
 
+A step that fails from load again and again can measure the load's effect instead: time a fixed
+piece of work just before and just after each sample, divide the sample by how much slower than its
+reference that work ran, and measure again before believing a failure. The threshold stays as it
+was, and a planted slowdown must still fail with the host loaded (CP-3). The reference time holds
+for one machine, so it is recorded with the machine it was taken on.
+
 **Why:** of the reporting rules, this is the one that most often separated a real result from a
-plausible one. A browser gate that fails on any task over 50 ms failed three runs on tasks of 52
-to 66 ms, in tests the change never touched, while another project's mutation run held the load
+plausible one. A browser gate that fails on any task over 50 ms failed three runs on tasks of 52 to
+66 ms, in tests the change never touched, while another project's mutation run held the load
 average near 28 on 12 cores. The same tree passed once the host was quiet. Read without the load,
-those failures would have been reported as the code's.
+those failures would have been reported as the code's. Another project's timed test failed twice
+from load alone. Corrected as above, it reads as normal with 16 busy loops on 8 threads, and its
+planted bug still fails by a factor of 17 or more, as that project reports it.
 
 **Enforced by:** Administer. Missing Engineer control: the ship tool prints the report's list of
 checks from the gate's record (SH-10), so it is not written from memory, and a timed step records
