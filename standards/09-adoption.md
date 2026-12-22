@@ -149,10 +149,14 @@ crash, not a review; this rule asks for the look before the crash.
 
 **Enforced by:** Engineer for the pin: a tool is installed at a full commit and vendored files
 record theirs (TC-3, RP-4), so no change arrives until the project moves the pin. Administer for
-the review. Missing Engineer control: a check that refuses a moved pin unless the same change
-commits a review record naming the old and new commits, what was run and what was found. Whether
-the review was a careful one still needs a reader.
+the review itself: whether it was a careful one needs a reader. Engineer for its record, where
+built: a check refuses a pinned commit with no committed review that names it, the commit before
+it, what was run and what was found, so a moved pin fails the gate until its review comes with it.
+Missing Engineer control elsewhere: that check.
 
 **Prior art:** Linus's law, "given enough eyeballs, all bugs are shallow" (Eric S. Raymond, *The
 Cathedral and the Bazaar*, 1999); it holds only for eyes that look, which is what this rule asks.
 `cargo vet` and `cargo crev` record such reviews for third-party Rust crates.
+
+**Example:** [`rust-checks tool-reviews`](../tools/rust/rust-checks/README.md), for any file that
+holds a pin.

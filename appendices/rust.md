@@ -219,7 +219,10 @@ same decoder in safe Rust panics instead. In ladder order:
   `const` or `static` set from a numeric, string or byte literal, other than `0`, `1` and `""`,
   outside `#[cfg(test)]` modules, with no comment above it; attributes between the comment and the
   constant are skipped, and a comment above a run of consecutive constants covers the run. Its
-  plant is a `pub const` set to `12_345` with no comment.
+  plant is a `pub const` set to `12_345` with no comment. The shared
+  [`rust-checks constants`](../tools/rust/rust-checks/README.md) does the same with a lexer of its
+  own, and passes over prose strings. The same program checks hidden characters (CD-7), the
+  workspace's lints (LN-1), test floors (TS-8) and the review of a moved tool pin (AD-7).
 
 ## Testing (chapter 07)
 

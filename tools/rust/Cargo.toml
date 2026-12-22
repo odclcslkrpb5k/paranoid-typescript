@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["panic-sites", "prove-checks", "support"]
+members = ["panic-sites", "prove-checks", "rust-checks", "support"]
 
 [workspace.package]
 edition = "2024"

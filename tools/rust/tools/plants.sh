@@ -92,3 +92,21 @@ plant_unlisted_ignored() { sed -i 's/if !unlisted.contains(entry.as_str()) {/if 
 plant_features_dropped() { sed -i 's/build.args(\["--features", features\]);/build.args(["--jobs", features.get(..0).map_or("1", |_| "2")]);/' "$sites"; }
 plant_empty_build_accepted() { sed -i 's/if !module.has(&ident) {/if module.has("a b") {/' "$sites"; }
 plant_failed_build_accepted() { sed -i 's/    if status.success() {/    if status.code().is_some() {/' "$sites"; }
+
+# --- the small checks ------------------------------------------------------------------------
+checks=rust-checks/src
+plant_uncommented_constant_accepted() { sed -i 's/if item.has_literal && !covered && !beside {/if item.has_literal \&\& !covered \&\& !beside \&\& run.is_none() {/' "$checks/constants.rs"; }
+plant_planted_test_code_read() { sed -i 's/sources.retain(|(path, _)| !tests.contains(path));/sources.retain(|(path, _)| !tests.contains(\&path.join("x")));/' "$checks/main.rs"; }
+plant_hidden_character_accepted() { sed -i 's/(0xfe00, 0xfe0f)/(0xfe00, 0xfe0e)/' "$checks/hidden.rs"; }
+plant_latin_text_accepted() { sed -i 's/if bytes.contains(&0) {/if bytes.contains(\&0) || bytes.contains(\&0xff) {/' "$checks/hidden.rs"; }
+plant_new_files_unread() { sed -i 's/"--cached", "--others", "--exclude-standard"/"--cached", "--exclude-standard"/' "$checks/tree.rs"; }
+plant_links_followed() { sed -i 's/fs::symlink_metadata(path)/fs::metadata(path)/' "$checks/tree.rs"; }
+plant_any_workspace_key_accepted() { sed -i 's/(table == "lints" \&\& line/(!table.is_empty() \&\& line/' "$checks/manifests.rs"; }
+plant_member_profile_accepted() { sed -i 's/if has_profile \&\& !is_root {/if has_profile \&\& is_root {/' "$checks/manifests.rs"; }
+plant_floor_not_enforced() { sed -i 's/Ok(floor) if count < floor =>/Ok(floor) if count == 0 \&\& floor > 0 =>/' "$checks/floor.rs"; }
+plant_unfloored_binary_accepted() { sed -i 's/counts.keys().chain(floors.keys())/floors.keys().chain(floors.keys())/' "$checks/floor.rs"; }
+plant_zero_floor_accepted() { sed -i 's/Err(_) | Ok(0) =>/Err(_) =>/' "$checks/floor.rs"; }
+plant_empty_test_list_accepted() { sed -i 's/if !output.status.success() || floor::counts(&listed).is_empty() {/if !output.status.success() \&\& floor::counts(\&listed).is_empty() {/' "$checks/main.rs"; }
+plant_short_pin_accepted() { sed -i 's/\[40, 64\].contains(&word.len()) \&\& //' "$checks/reviews.rs"; }
+plant_empty_review_accepted() { sed -i 's/is_some_and(|said| !said.is_empty())/is_some_and(|said| said.len() < 99)/' "$checks/reviews.rs"; }
+plant_absent_pin_accepted() { sed -i 's/if pins.is_empty() {/if pins.len() > 9 {/' "$checks/main.rs"; }

@@ -14,9 +14,10 @@ ENV CARGO_HOME=/opt/cargo
 COPY Cargo.toml Cargo.lock /tmp/fetch/
 COPY panic-sites/Cargo.toml /tmp/fetch/panic-sites/
 COPY prove-checks/Cargo.toml /tmp/fetch/prove-checks/
+COPY rust-checks/Cargo.toml /tmp/fetch/rust-checks/
 COPY support/Cargo.toml /tmp/fetch/support/
 RUN cd /tmp/fetch \
- && for crate in panic-sites prove-checks support; do mkdir $crate/src && touch $crate/src/lib.rs; done \
+ && for crate in panic-sites prove-checks rust-checks support; do mkdir $crate/src && touch $crate/src/lib.rs; done \
  && cargo fetch --locked \
  && rm -rf /tmp/fetch && chmod -R a+rwX /opt/cargo
 

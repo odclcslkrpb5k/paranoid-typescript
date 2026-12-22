@@ -1,0 +1,15 @@
+[package]
+name = "rust-checks"
+version = "0.1.0"
+description = "Small checks of a Rust tree that no compiler or lint makes"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+support.workspace = true
+
+[lints]
+workspace = true

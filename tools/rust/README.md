@@ -8,6 +8,7 @@ MIT licensed (`LICENSE`), one dependency
 | --- | --- |
 | [`prove-checks`](prove-checks/README.md) | TS-5, CP-3: every check in the gate still catches the bug it is there for |
 | [`panic-sites`](panic-sites/README.md) | AD-2: every panic a release build keeps in a crate that reads outside data is in a reviewed list |
+| [`rust-checks`](rust-checks/README.md) | CD-9, CD-7, LN-1, TS-8, AD-7: unexplained constants, hidden characters, members outside the workspace's lints, lost tests, and a tool adopted without a review |
 
 ## Installing one
 
