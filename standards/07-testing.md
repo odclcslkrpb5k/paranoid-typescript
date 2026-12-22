@@ -205,6 +205,11 @@ caller restores the old call, or skips the helper. A helper whose own tests kill
 nothing about whether its callers use it. A caller whose old call no longer compiles in place is
 not thereby tested; write the mutant so that it compiles.
 
+A bug planted to prove one step of a gate counts only when the gate stops at that step, for that
+step's reason. A gate that fails somewhere earlier has said nothing about the step. The steps
+before it change, so the whole set is run again on a schedule and whenever the gate changes, not
+only when a plant is written.
+
 A tolerance (a window, a margin, a slack, an epsilon) is a guard, and its mutant is the tolerance
 widened, not only removed. Cases that all sit well inside it, or need none, kill the removal and
 let a tolerance a hundred times wider survive, so a test keeps a case just outside it.
@@ -235,7 +240,10 @@ with another within a 50 ms window; widened to 1.2 seconds, the window survived 
 of which paired failures in the same instant or had none to pair. A data tool's integrity check
 after a bulk delete had two filter mutants recorded as equivalent, since no run of the tool could
 break a key outside the filter; a reviewer killed both with rows a restore had left unchecked, and
-the next two reviews each found a state the fix had not considered.
+the next two reviews each found a state the fix had not considered. Three projects ran their whole
+sets of planted bugs again under a runner that checks the step: in each, some had come to fail at
+an earlier step than their own, six of 112 in one, and in another nothing had proved the shell
+linter since its scripts were wrapped.
 
 **Enforced by:** Engineer for the mechanics (the tool); Administer that it is run, in the ship
 cycle. Missing Engineer control: the ship tool refuses to commit a new regression or checker test
@@ -247,7 +255,8 @@ rather than across the whole codebase. Boundary-value analysis, for a case just 
 tolerance.
 
 **Example:** [`tools/ship/mutate`](../examples/tools/ship/mutate),
-[`tools/ship/mutants`](../examples/tools/ship/mutants).
+[`tools/ship/mutants`](../examples/tools/ship/mutants); for the steps of a gate,
+[`prove-checks`](../tools/rust/prove-checks/README.md).
 
 ### TS-6 (SHOULD) A check that selects its own subject asserts which subject it selected.
 Name the tables, routes or files it found and compare them with the set it claims to cover, in both
