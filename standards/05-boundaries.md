@@ -288,6 +288,11 @@ limit on its area, and is still looped over row by row. Count each side as at le
 a working buffer by its own size, not the output's. What one part of an input leaves in memory for
 later parts is charged too: one function stores it, and counts it before storing.
 
+A meter counts only the work of the code that holds it. Where a metered library calls back into the
+product (to find a font, load a resource, resolve a name), the work done in the callback has a
+bound of its own, over the whole input and not only per call, and a class of input that calls it as
+often as it can.
+
 **Why:** code that cannot crash can still be made to work forever. Two reviews of an image
 decoder that was clean under every lint and fuzzer found four ways to spend without limit:
 thousands of tiny progressive scans, each revisiting every block; floods of table segments; a
@@ -310,6 +315,11 @@ decoder then allocated working rows of that width; a fuzzer found it within a mi
 found the same product charging nothing for a grid of no columns and four billion rows. Fuzzing
 had not found that each 29 bytes of its input could leave 64 KiB in memory, uncounted; reviewing a
 new line in its panic inventory did, by raising the question of what a segment keeps.
+
+A renderer that metered all its own work asked the product's code to find a font for each
+character. A 9 kB file with 3,000 characters that no font had made that code search all 659
+installed fonts each time, and was stopped by hand after 55 seconds; with the search bounded it
+took 1.3.
 
 **Enforced by:** Engineer — the meter, its hard limit, and the test of each class's cost per unit.
 Missing Engineer control: finding the classes. The test holds only the ones someone thought of,
