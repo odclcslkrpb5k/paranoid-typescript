@@ -41,6 +41,12 @@ until something has checked it. Casting it is lying to the compiler about it.
   refusing the record would break every open client on the deploy that adds the value. This is
   SV-23's expand and contract seen from a client that cannot be deployed: the variant is the expand
   step it ships in advance. Clients deployed with their server still refuse.
+- **A dependency's flag is parsed into named variants.** For a boolean that arrives from a library
+  or a service, list every way it can be false, and turn it, with whatever else the answer says,
+  into a union with one variant for each case the caller treats differently. A renderer's
+  `complete: false` meant "the file is damaged, or something was left out"; the caller read it as
+  "damaged", and would have refused sound files. Variants for whole, damaged and left out removed
+  the misreading (Eliminate).
 - **Bound the depth of anything walked by recursion.** `JSON.parse` does not recurse, so it accepts
   a body nested 100,000 deep; a hand-written decoder, copier or brand parse function that then
   recurses overflows the stack at about 5,000 levels (Deno 2.9), and the `RangeError` escapes a
