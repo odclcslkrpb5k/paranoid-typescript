@@ -107,6 +107,12 @@ it replaced, while by wall time it was 17 to 28 ms slower, because the old one s
 threads of its own; pinned to one core (`taskset`), wall time agreed with the counts. A comparison
 reports both, or names the one it gates on and why.
 
+A benchmark of a faster path (a cache, a second instance handing over to the first) proves in the
+measured run itself that the path was taken: a counter, a log line, a trace. That it was taken when
+started by hand says nothing about the harness, which starts it in another environment. A time
+taken in a container is a time for that container, so a claim about a user's desktop is measured on
+one.
+
 A step that fails from load again and again can measure the load's effect instead: time a fixed
 piece of work just before and just after each sample, and divide the sample by how much slower than
 its reference that work ran. Use the faster of the two runs, so that a hiccup in one cannot excuse
@@ -135,6 +141,11 @@ test of the ratio between two costs failed three times in two days on a busy mac
 clock the ratio had read 22; by running time it read 4.6 beside 24 busy loops and 4.8 alone. In a
 trial for this rule, work of 0.31 ms read as 0.02 ms from `schedstat` without the yield, and as
 0.31 ms with it; beside 24 busy loops on 12 processors the same work's running time doubled.
+
+One project's times after a change matched those from before it, because its cache was never hit.
+The benchmark was a Python script, the cache's key covered the environment, and Python adds
+`LC_CTYPE=C.UTF-8` to its own environment, and so to its children's, when the locale is C, unset or
+not installed (3.14.4). A system-call trace had shown the fast path working, started from a shell.
 
 **Enforced by:** Administer. Missing Engineer control: the ship tool prints the report's list of
 checks from the gate's record (SH-10), so it is not written from memory, and a timed step records
