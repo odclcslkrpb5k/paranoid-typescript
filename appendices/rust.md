@@ -277,6 +277,10 @@ same decoder in safe Rust panics instead. In ladder order:
   of 71 mutants. Property tests that compared whole values never called a getter. Two methods were
   never used and were deleted. Neither size limit was tested at its boundary. `Display` was never
   checked.
+- **One of cargo-mutants' changes is often no change (TS-5).** Joining flags that share no bit, `|`
+  and `^` give the same value, so `replace | with ^` survives any test: 9 of 24 survivors in one
+  project. Record it as equivalent for the lines that only join such flags. `--exclude-re 'replace
+  \| with \^'` leaves out every one, including those where the bits overlap and the change is real.
 - **Peak memory needs a process per test (TS-6).** `VmHWM` is the whole process's high-water mark,
   and `cargo test` runs every test of a binary in one process: on cargo 1.99.1 two tests printed
   the same process id. Read that way, one project measured 22 to 31 bytes per pixel where the truth
