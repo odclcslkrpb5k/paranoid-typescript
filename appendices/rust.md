@@ -65,6 +65,12 @@ same decoder in safe Rust panics instead. In ladder order:
   test (TS-5). Change a value with arithmetic the lints accept (on clippy 0.1.99,
   `x.saturating_mul(1 << 20)`, `x >> 20` and `!x` passed where `x * y` was refused), keep every
   binding used and every line short, and prove a new plant on its own before the full gate.
+- **The lints accept arithmetic that is safe and wrong (ER-7).** `arithmetic_side_effects` pushes
+  towards `saturating_*`, which is right only where stopping at the limit is the answer meant.
+  `3_u32.saturating_sub(5).saturating_add(4)` is 4, not 2: where a step may go below zero and come
+  back, use a wider signed type. `|` for `+` is as quiet: `14 | 2` is 14. Clippy 0.1.99 said
+  nothing of either. In one decoder the first left one file of a conformance suite wrong, and with
+  the second, files with little data still decoded exactly.
 - **Engineer** overflow into a panic in the release build too (ER-7). A release build wraps
   integer overflow by default: `200u8 + 100` gave 44 and exit 0. With `overflow-checks = true` in
   the root manifest's `[profile.release]` the same build panicked with exit 101, inside a
@@ -245,6 +251,11 @@ same decoder in safe Rust panics instead. In ladder order:
   [`rust-checks constants`](../tools/rust/rust-checks/README.md) does the same with a lexer of its
   own, and passes over prose strings. The same program checks hidden characters (CD-7), the
   workspace's lints (LN-1), test floors (TS-6) and the review of a moved tool pin (AD-7).
+- **A float constant keeps its value when shortened (CD-9).** For `excessive_precision`, take the
+  number clippy prints. For `0.443_506_852_043_971_f32` clippy 0.1.99 gives `0.443_506_87`, the
+  same float; cut by hand to `0.443_506_8` it is two floats away. One decoder had two of six
+  constants off by one float this way, seen only as pixels one level out in some images. A test
+  that parses the published digits and compares the bits holds it.
 
 ## Testing (chapter 07)
 
@@ -273,6 +284,13 @@ same decoder in safe Rust panics instead. In ladder order:
   corpus in each of three runs, and while the saved corpus loaded. Replay the corpus as an ordinary
   test on the stable toolchain, and assert how many inputs it decoded, not how many files it read
   (TS-6): in that project only 3 of 42 decoded to a message.
+- **Neither fuzzing nor conformance files show an unguarded bound (TS-5).** Conformance files are
+  well formed, and a fuzz target with nothing to compare against sees panics, not wrong colours.
+  One project removed the bound that keeps a bitmap's palette from running into its pixels, and the
+  whole gate passed, with 65 conformance files and 40 seconds of fuzzing. Plant the loss of each
+  bound the decoder relies on. Of eight new plants there, four first stopped at the formatter,
+  clippy or the panic inventory. Edits that kept the length (`== 0` to `== 9`), swapped two
+  branches or passed an empty list reached the test; `&& false` and a smaller constant did not.
 - **Plant the bugs with a shared runner (TS-5, CP-3).**
   [`prove-checks`](../tools/rust/prove-checks/README.md) plants one bug per gate step or test in a
   copy of the tree and requires that step to fail for a named reason. It reads only the failing
@@ -312,6 +330,12 @@ same decoder in safe Rust panics instead. In ladder order:
   slow read, give it a FIFO that nothing has opened to write: it blocks until the test writes,
   with no sleep to tune. One project checks painting by counting the pixels of the expected colours
   from another X client, which needs no reference image.
+- **Drawing, quitting and shared files (TS-24, TS-11).** An event loop can go to sleep with a
+  change still undrawn: a test that draws 20 frames, each asked for by the one before, hangs when
+  it does. A program that quits just after a dialog closes can lose what the dialog led it to save,
+  so one test does that. A file other programs also read, such as the desktop's list of recent
+  files, is read in a test by the library they use, and what that library writes is read back; for
+  GLib it took one project about 20 lines.
 
 ## What it does not replace
 
