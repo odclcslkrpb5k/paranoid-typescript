@@ -252,6 +252,12 @@ same decoder in safe Rust panics instead. In ladder order:
     `timeout` stopped it at 25 seconds, while `-max_total_time=3` ended in about four. A script
     that takes the time as a setting refuses 0.
 
+  Name the crate with `--fuzz-dir`, and have the script require the run's own count of inputs in
+  its log (`Done 1000 runs`) and the path of the binary it started (TS-6). Without the option,
+  `cargo fuzz run` started inside a copy of a fuzz crate, kept in a project with a `fuzz/` of its
+  own, ran the project's target instead, and exited 0 with an ordinary count. With `--jobs 2` no
+  `Done` line is printed; the count is in `fuzzed for N iterations`.
+
   Planted against a copy of the decoder with its lints removed, an inner length trusted the way
   CVE-2026-41476's was (`payload[start..start + len]`) was found in under 2.1 seconds from an empty
   corpus in each of three runs, and while the saved corpus loaded. Replay the corpus as an ordinary
