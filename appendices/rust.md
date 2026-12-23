@@ -227,6 +227,15 @@ same decoder in safe Rust panics instead. In ladder order:
     the tree keeps links as links: GNU `cp` copied a link named on its command line as a plain
     file, while `cp -r` kept it. The lint canary that proves `disallowed_types` fires (TS-5) is
     linted with the decoder file too.
+- **A new option does not compile until something decides on it (LN-3).** The function that takes
+  an options struct takes it apart with every field named and no `..`: `let Options { width, theme
+  } = options;`. A field added later is then refused there (E0027 on rustc 1.99.1), as a new
+  variant is by an exhaustive `match`. One project had been accepting options and ignoring them.
+  `..Default::default()` where the struct is built, and `..` in the pattern, both give this up.
+- **A test of one variant needs no wildcard (LN-3).** `wildcard_enum_match_arm` applies in tests
+  too, and clippy 0.1.99 has no setting to exempt them. `let Shape::Circle(r) = shape else {
+  panic!("{shape:?}") };` and `matches!` pass it, so there is no need to allow the lint or to
+  compare `Debug` text.
 - **A literal constant's comment is checked (CD-9).** One project's structure step flags each
   `const` or `static` set from a numeric, string or byte literal, other than `0`, `1` and `""`,
   outside `#[cfg(test)]` modules, with no comment above it; attributes between the comment and the
