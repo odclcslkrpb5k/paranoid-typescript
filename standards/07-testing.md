@@ -688,6 +688,11 @@ the fix and 0 in 12 after, and had already shown an earlier attempt at the fix t
 same project's first fix for another failure passed a forced test and was still wrong, because the
 test forced what its author believed was happening; the next full run failed as before.
 
+An occasional failure can be the product's. In one project's interface tests, one came from
+background threads that saved settings out of order, so an old state could overwrite a new one.
+Another was the tests' own: folders named after a process number were left behind, and 3 runs in
+400 failed once the numbers came round again.
+
 **Enforced by:** Administer, in review: the report names the force and gives both results. No
 practical Engineer control for whether the forced failure is the reported one; the forced case
 itself stays in the suite as an Engineer control against its return (TS-4).
