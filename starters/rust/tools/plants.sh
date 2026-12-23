@@ -26,7 +26,8 @@ plant_manifest_warning() { sed -i 's/^publish.workspace = true/&\nplanted = true
 plant_refused_licence() { sed -i 's/^allow = \["MIT", /allow = [/' deny.toml; }
 plant_dev_dependencies_unseen() { sed -i '/dev-dependencies\\\]/d' tools/deny; }
 plant_debug_only() { printf '\n#[cfg(not(debug_assertions))]\ncompile_error!("planted: not in release");\n' >> "$frame"; }
-plant_new_panic() { sed -i 's/^    let (text, rest) = rest.split_at_checked(len).*/    let (text, rest) = rest.split_at(len);/' "$frame"; }
+# In the release build alone, which is the one panic-sites reads: the tests would catch it first.
+plant_new_panic() { sed -i 's/^    let (text, rest) = rest.split_at_checked(len)/    #[cfg(not(debug_assertions))]\n    let _ = rest.split_at(len);\n&/' "$frame"; }
 plant_limit_off_by_one() { sed -i 's/if len > MAX_LEN {/if len >= MAX_LEN {/' "$frame"; }
 plant_trailing_bytes_lost() { sed -i 's/Ok((text, rest))/Ok((text, rest.get(1..).unwrap_or(rest)))/' "$frame"; }
 plant_endless_loop() { sed -i 's/^    let mut bytes = len.to_be_bytes().to_vec();/    while std::hint::black_box(!text.is_empty()) {\n        std::hint::spin_loop();\n    }\n&/' "$frame"; }

@@ -46,12 +46,12 @@ Then `git add` it and run the gate again.
 | constants | a constant with no comment saying why it has that value (CD-9) |
 | secrets | anything shaped like a credential (SH-12) |
 | shell scripts | what ShellCheck reports, and a script that is not executable (SH-14) |
-| plants still apply | a planted bug whose pattern no longer matches the code (TS-5) |
+| plants still apply | a planted bug that no longer matches the code, or names a test that is gone (TS-5) |
 | format, clippy | unformatted code, any lint in `Cargo.toml`, any warning |
 | dependencies | a licence or a source nobody has allowed, tests' dependencies included (TC-11) |
 | release build | code that builds only for development |
-| panic sites | a new way for a release build to panic (AD-2) |
 | tests, test floor | a failing test, one that runs for a minute, or not as many tests as last recorded (TS-6) |
+| panic sites | a new way for a release build to panic (AD-2) |
 
 The gate has no network. A pass is recorded for the exact tree, and the `pre-push` hook, which the
 gate switches on, refuses a commit whose tree has no such record. The other services are listed at

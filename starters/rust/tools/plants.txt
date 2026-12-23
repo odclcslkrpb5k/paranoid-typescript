@@ -1,6 +1,8 @@
 # One planted bug per check, and what must catch it: `name|gate step|reason` (TS-5). A new check in
 # the gate gets a line here and a function in tools/plants.sh.
 ceiling-seconds: 600
+quick-step: format > cargo fmt --all --check
+named-in: tests > *.rs
 
 unreviewed_tool|tool reviews|docs/tool-reviews.md has no "## 0{40}"
 inexact_pin|structure|not an exact pin: proptest
