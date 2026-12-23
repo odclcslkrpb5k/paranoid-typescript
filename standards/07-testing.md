@@ -286,6 +286,10 @@ collection under a record that does not exist can answer empty too), only under 
 filter, and only as of the source's freshness (a replica lags); a consumer that acts on "none"
 checks all three.
 
+A comparison that leaves parts out (masked pixels, ignored fields, skipped rows) reports how much
+it compared, and fails below a set share of the whole. The bug planted to prove it makes the mask
+cover almost everything.
+
 **Why:** zero findings over zero subjects is the same green as zero findings over all of them. A
 floor passed twice while three of four statements went unchecked. A floor nobody raises stops
 protecting: one project's test count was held to a floor of 3 with 9 tests present, so six could
@@ -308,6 +312,10 @@ missed three of the client's own answers: status 0 when the service was unreacha
 after retries, a 429 after its retries ran out, and a proxy's page in place of the body. In the
 same client, a route's "open" meant one status only, so its empty answer said nothing about records
 in the others.
+
+A comparison of two renderers masked the pixels near an edge. On small images at low resolution
+that was nearly every pixel, so it reported 0.0 difference for pages that plainly differed, one of
+them in over 70% of its pixels. It was noticed because the same file failed at a higher resolution.
 
 **Enforced by:** Administer, in review; Engineer where the gate compares a tool's report with the
 build's file list, or the tests in each binary with a committed count (for Rust, [`rust-checks
