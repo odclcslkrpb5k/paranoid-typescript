@@ -1,5 +1,6 @@
 # One planted bug per control: `name|gate step|reason`. prove-checks/README.md says how it is read.
 ceiling-seconds: 300
+quick-step: format > cargo fmt --all --check
 
 unquoted_variable|shell scripts|SC2086
 script_not_executable|shell scripts|tools/prove-checks: not committed executable
@@ -19,6 +20,9 @@ printed_reasons_accepted|tests|a_reason_the_passing_gate_prints_is_refused
 red_tree_accepted|tests|a_tree_whose_own_gate_fails_proves_nothing
 unchanged_accepted|tests|a_plant_that_changes_nothing_or_fails_is_reported
 failed_plant_accepted|tests|a_plant_that_changes_nothing_or_fails_is_reported
+quick_step_ignored|tests|a_plant_that_a_quick_step_stops_is_reported_without_a_gate
+quick_baseline_ignored|tests|a_plant_that_a_quick_step_stops_is_reported_without_a_gate
+quick_steps_nested|tests|a_plant_that_a_quick_step_stops_is_reported_without_a_gate
 unpaired_accepted|tests|plants_and_functions_must_pair_up
 no_ceiling|tests|a_gate_that_hangs_is_ended_with_everything_it_started
 children_survive|tests|a_gate_that_hangs_is_ended_with_everything_it_started

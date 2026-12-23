@@ -180,6 +180,32 @@ printf '== all checks passed\n'
     }
 
     #[test]
+    fn a_plant_that_a_quick_step_stops_is_reported_without_a_gate() {
+        let table = "quick-step: first > ./quick\n\
+                     a|first|a is wrong\nb|second|b is wrong\n";
+        let plants = "plant_a() { echo bad > a.txt; }\n\
+                      plant_b() { echo bad > a.txt; echo bad > b.txt; }\n";
+        let project = Project::new("quick", table, plants);
+        project.write("quick", "#!/bin/sh\necho looked at a.txt\n! grep bad a.txt\n");
+        fs::set_permissions(project.0.join("quick"), fs::Permissions::from_mode(0o755)).unwrap();
+        project.git(&["add", "--all"]);
+        let result = project.run(&["--applies-only"]);
+        expect(&result, 1, &["FAIL  b ", "fails at \"first\", wanted \"second\"", "looked at"]);
+        expect(&result, 1, &["1 of 2 plants still apply"]);
+        assert!(!result.1.contains("FAIL  a "), "a is for that step: {}", result.1);
+
+        // The gate of a planted copy leaves them out.
+        let planted =
+            project.command(&["--applies-only"]).env("PROVE_CHECKS_PLANTED", "a").output().unwrap();
+        expect(&said(&planted), 0, &["1 of 1 plants still apply"]);
+
+        // One that fails with nothing planted says nothing about any plant.
+        project.write("a.txt", "bad\n");
+        let result = project.run(&["--applies-only"]);
+        expect(&result, 1, &["\"first\" must pass with nothing planted", "no plant was run"]);
+    }
+
+    #[test]
     fn plants_and_functions_must_pair_up() {
         let project = Project::new("pairs", "a|first|a is\nc|first|c is\n", TWO_SH);
         let result = project.run(&["--applies-only"]);

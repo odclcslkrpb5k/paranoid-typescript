@@ -23,6 +23,8 @@ expression (`grep -E`) and may hold further bars. A line starting with `#` is a 
 # Optional settings, with their defaults:
 gate: ./check
 ceiling-seconds: 1200
+# No default:
+quick-step: format > cargo fmt --all --check
 
 unwrap_in_parser|clippy|used `unwrap\(\)` on
 length_unchecked|tests|a_length_past_the_end_is_refused
@@ -46,9 +48,16 @@ time.
 finds the plant whose pattern stopped matching in the change that broke it. The full run belongs in
 CI, in shards if it is long (`--shard 1/4`), and by name while a plant is being written.
 
+`quick-step: <gate step> > <command>` has `--applies-only` run that command on every planted tree
+too, and report a plant that fails it and is meant for another step. The formatter is the one to
+name: a plant that makes a line too long stops there, and the step it is for goes unproved. The
+command is split at spaces and run without a shell, and must pass with nothing planted. The runner
+does not know the gate's order, so a plant for a step before that one has to pass it as well.
+`cargo fmt --all --check` took 0.09 seconds on these tools, about 7 seconds for their 81 plants.
+
 Schedule the full run as well, or run it whenever the gate changes. `--applies-only` cannot see a
-plant that still applies and now fails at an earlier step than the one it is for, which leaves
-that step unproved. One project's full run found six of those among 112.
+plant that still applies and now fails at any other earlier step than the one it is for, which
+leaves that step unproved. One project's full run found six of those among 112.
 
 ## How a plant is judged
 

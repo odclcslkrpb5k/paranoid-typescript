@@ -3,13 +3,13 @@
 use std::fs::{self, File};
 use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
-use std::process::{Child, ExitStatus, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use crate::copy::command;
 use crate::grep;
-use crate::table::{Plant, Table};
+use crate::table::{Plant, QuickStep, Table};
 use support::Stop;
 
 /// Names the plant in place, so that the gate's own `--applies-only` step can pass over it.
@@ -55,6 +55,37 @@ pub(crate) struct Run {
     output: PathBuf,
 }
 
+/// A command of the project's, to be run in `copy`.
+fn project_command(words: &[String], copy: &Path) -> Result<Command, Stop> {
+    let Some((program, args)) = words.split_first() else {
+        return Err(Stop::new("the gate has no command"));
+    };
+    let program = if program.contains('/') { copy.join(program) } else { PathBuf::from(program) };
+    let mut command = command(&program, copy);
+    command
+        .args(args)
+        // The copy builds into its own directory, never one inherited from the tree (TS-8).
+        .env("CARGO_TARGET_DIR", copy.join(".cache/target"))
+        // Colour codes would sit between the words a reason looks for.
+        .env("CARGO_TERM_COLOR", "never")
+        .env_remove(PLANTED);
+    Ok(command)
+}
+
+/// Runs one quick step in `copy`. Returns what it printed if it failed.
+pub(crate) fn try_quick_step(quick: &QuickStep, copy: &Path) -> Result<Option<String>, Stop> {
+    let output = project_command(&quick.command, copy)?
+        .output()
+        .map_err(|error| Stop::new(format!("could not start {quick:?}: {error}")))?;
+    if output.status.success() {
+        return Ok(None);
+    }
+    let printed = [output.stdout, output.stderr].concat();
+    let printed = String::from_utf8_lossy(&printed);
+    let lines: Vec<&str> = printed.lines().filter(|line| !line.trim().is_empty()).take(8).collect();
+    Ok(Some(lines.join("\n      ")))
+}
+
 /// Runs the gate in `copy`, its output to `log`. What the last step printed goes beside the log,
 /// less the lines that report something passing.
 pub(crate) fn run(
@@ -63,21 +94,11 @@ pub(crate) fn run(
     planted: Option<&str>,
     log: &Path,
 ) -> Result<Run, Stop> {
-    let Some((program, args)) = table.gate.split_first() else {
-        return Err(Stop::new("the gate has no command"));
-    };
     let out = File::create(log).map_err(Stop::io("creating", log))?;
     let err = out.try_clone().map_err(Stop::io("opening", log))?;
-    let program = if program.contains('/') { copy.join(program) } else { PathBuf::from(program) };
-    let mut gate = command(&program, copy);
-    gate.args(args)
-        .stdout(out)
+    let mut gate = project_command(&table.gate, copy)?;
+    gate.stdout(out)
         .stderr(err)
-        // The copy builds into its own directory, never one inherited from the tree (TS-8).
-        .env("CARGO_TARGET_DIR", copy.join(".cache/target"))
-        // Colour codes would sit between the words a reason looks for.
-        .env("CARGO_TERM_COLOR", "never")
-        .env_remove(PLANTED)
         // A group of its own, so that everything the gate started can be ended with it.
         .process_group(0);
     if let Some(name) = planted {

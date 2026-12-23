@@ -18,12 +18,20 @@ pub(crate) struct Plant {
     pub(crate) reason: String,
 }
 
+/// A gate step quick enough to try on every planted tree without running the gate.
+#[derive(Debug)]
+pub(crate) struct QuickStep {
+    pub(crate) step: String,
+    pub(crate) command: Vec<String>,
+}
+
 #[derive(Debug)]
 pub(crate) struct Table {
     pub(crate) gate: Vec<String>,
     pub(crate) ceiling: Duration,
     /// Lines that report something passing, beyond those every Rust project prints.
     pub(crate) passing: Vec<String>,
+    pub(crate) quick_steps: Vec<QuickStep>,
     /// (the plant in place, a plant it leaves nothing to match)
     strands: Vec<(String, String)>,
     pub(crate) plants: Vec<Plant>,
@@ -35,6 +43,7 @@ impl Table {
             gate: vec!["./check".to_owned()],
             ceiling: DEFAULT_CEILING,
             passing: Vec::new(),
+            quick_steps: Vec::new(),
             strands: Vec::new(),
             plants: Vec::new(),
         };
@@ -87,6 +96,14 @@ impl Table {
                 };
             }
             "passing" => self.passing.push(value.to_owned()),
+            "quick-step" => {
+                let (step, command) = value.split_once(" > ").unwrap_or_default();
+                let command: Vec<String> = command.split_whitespace().map(str::to_owned).collect();
+                if step.is_empty() || command.is_empty() {
+                    return Err(Stop::new("a quick step is `quick-step: gate step > command`"));
+                }
+                self.quick_steps.push(QuickStep { step: step.to_owned(), command });
+            }
             "strand" => {
                 let Some((planted, stranded)) = value.split_once(" > ") else {
                     return Err(Stop::new("a strand is `strand: planted > stranded`"));
@@ -148,11 +165,13 @@ mod tests {
     #[test]
     fn settings_are_read() {
         let text = "gate: ./go --all\nceiling-seconds: 7\npassing: ^fine: \n\
-                    strand: a > b\na|s|r\nb|s|r\n";
+                    quick-step: a (b) > c --d\nstrand: a > b\na|s|r\nb|s|r\n";
         let table = Table::parse(text).unwrap();
         assert_eq!(table.gate, ["./go", "--all"]);
         assert_eq!(table.ceiling, Duration::from_secs(7));
         assert_eq!(table.passing, ["^fine: "]);
+        assert_eq!(table.quick_steps[0].step, "a (b)");
+        assert_eq!(table.quick_steps[0].command, ["c", "--d"]);
         assert!(table.displaced("a", "b") && table.displaced("a", "a"));
         assert!(!table.displaced("b", "a"), "a strand runs one way");
     }
@@ -166,6 +185,8 @@ mod tests {
         assert!(refusal("cieling-seconds: 5").contains("no such setting"));
         assert!(refusal("ceiling-seconds: 0").contains("above 0"));
         assert!(refusal("ceiling-seconds: soon").contains("above 0"));
+        assert!(refusal("quick-step: format").contains("gate step > command"));
+        assert!(refusal("quick-step: format > ").contains("gate step > command"));
         assert!(refusal("strand: a b").contains("planted > stranded"));
     }
 

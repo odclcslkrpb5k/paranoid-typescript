@@ -17,12 +17,13 @@ use std::time::Instant;
 use copy::Copy;
 use plants::Plants;
 use support::{Stop, remove_file, say};
-use table::{Plant, Table};
+use table::{Plant, QuickStep, Table};
 
 const USAGE: &str = "\
 usage: prove-checks [--applies-only] [--shard K/N] [plant...]
   Run it where tools/plants.txt and tools/plants.sh are. With no plant named, every one runs.
-  --applies-only  only check that each plant still changes the code (seconds, for the gate)
+  --applies-only  only check that each plant still changes the code (seconds, for the gate),
+                  and passes the table's quick steps
   --shard K/N     run every Nth plant, starting with the Kth
 exit status: 0 every plant was caught, 1 one was not, 2 the run could not finish";
 
@@ -91,6 +92,8 @@ struct Runner<'t> {
     copy: Copy,
     work: PathBuf,
     applies_only: bool,
+    /// Tried on each planted tree when no gate is run.
+    quick_steps: &'t [QuickStep],
 }
 
 impl Runner<'_> {
@@ -121,6 +124,33 @@ impl Runner<'_> {
         gate::refuse_passing_reasons(self.table, selected, &log, &self.work.join("sample"))
     }
 
+    /// Tries the quick steps on the tree with nothing planted. Returns those that fail there.
+    fn quick_baseline(&self) -> Result<Vec<String>, Stop> {
+        let mut wrong = Vec::new();
+        for quick in self.quick_steps {
+            if let Some(printed) = gate::try_quick_step(quick, self.copy.dir())? {
+                wrong.push(format!(
+                    "the quick step \"{}\" must pass with nothing planted\n      {printed}",
+                    quick.step
+                ));
+            }
+        }
+        Ok(wrong)
+    }
+
+    /// Why the planted tree would stop at a quick step instead of the plant's own, if it would.
+    fn stopped_early(&self, plant: &Plant) -> Result<Option<String>, Stop> {
+        for quick in self.quick_steps.iter().filter(|quick| quick.step != plant.step) {
+            if let Some(printed) = gate::try_quick_step(quick, self.copy.dir())? {
+                return Ok(Some(format!(
+                    "fails at \"{}\", wanted \"{}\"\n      {printed}",
+                    quick.step, plant.step
+                )));
+            }
+        }
+        Ok(None)
+    }
+
     /// Plants one bug. Returns why its control is not proved, or nothing if it is.
     fn prove(&self, plant: &Plant) -> Result<Option<String>, Stop> {
         self.copy.restore()?;
@@ -132,7 +162,7 @@ impl Runner<'_> {
             return Ok(Some(message.to_owned()));
         }
         if self.applies_only {
-            return Ok(None);
+            return self.stopped_early(plant);
         }
         let log = self.work.join(format!("{}.log", plant.name));
         let run = gate::run(self.table, self.copy.dir(), Some(&plant.name), &log)?;
@@ -177,11 +207,15 @@ fn run(options: &Options) -> Result<bool, Stop> {
     }
 
     // The gate of a planted copy runs this too, on a tree where that plant cannot apply again.
+    // Nor are the quick steps tried there: the unplanted tree's gate has, and every plant of a full
+    // run would pay for every other.
     let asked = selected.len();
+    let mut quick_steps: &[QuickStep] = &table.quick_steps;
     if options.applies_only
         && let Ok(planted) = env::var(gate::PLANTED)
     {
         selected.retain(|plant| !table.displaced(&planted, &plant.name));
+        quick_steps = &[];
     }
     if asked == 0 {
         return Err(Stop::new("no plants to run"));
@@ -197,13 +231,19 @@ fn run(options: &Options) -> Result<bool, Stop> {
     }
 
     let copy = Copy::record(&root, work.join("tree"))?;
-    let runner = Runner { table: &table, plants, copy, work, applies_only: options.applies_only };
+    let runner = Runner {
+        table: &table,
+        plants,
+        copy,
+        work,
+        applies_only: options.applies_only,
+        quick_steps,
+    };
     runner.copy.restore()?;
-    if !options.applies_only {
-        let wrong = runner.baseline(&selected)?;
-        if !wrong.is_empty() {
-            return report(&wrong);
-        }
+    let wrong =
+        if options.applies_only { runner.quick_baseline()? } else { runner.baseline(&selected)? };
+    if !wrong.is_empty() {
+        return report(&wrong);
     }
 
     let mut missed = 0_usize;

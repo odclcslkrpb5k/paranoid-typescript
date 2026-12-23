@@ -38,15 +38,15 @@ plant_passing_tests_searched() { sed -i 's/(PASS|FLAKY|/(FLAKY|/' "$gate"; }
 plant_vacuous_reasons_accepted() {
   sed -i 's/^    sample.push_str(BOILERPLATE);/    sample.truncate(BOILERPLATE.len().min(1));/' "$gate"
 }
-plant_printed_reasons_accepted() {
-  sed -i 's/^        let wrong = runner.baseline(&selected)?;/        let wrong = runner.baseline(\&[])?;/' \
-    "$main"
-}
+plant_printed_reasons_accepted() { sed -i 's/runner.baseline(&selected)?/runner.baseline(\&[])?/' "$main"; }
 plant_red_tree_accepted() { sed -i 's/if !run.passed() {/if !run.passed() \&\& run.step.is_empty() {/' "$main"; }
 plant_unchanged_accepted() { sed -i 's/^        Ok(now != self.tree)/        Ok(!now.is_empty())/' "$copy"; }
 plant_failed_plant_accepted() {
   sed -i 's/if output.status.success() {/if output.status.code().is_some() {/' prove-checks/src/plants.rs
 }
+plant_quick_step_ignored() { sed -i 's/return self.stopped_early(plant);/return self.stopped_early(plant).map(|_| None);/' "$main"; }
+plant_quick_baseline_ignored() { sed -i 's/^        Ok(wrong)$/        Ok(wrong.split_off(wrong.len()))/' "$main"; }
+plant_quick_steps_nested() { sed -i 's/quick_steps = &\[\];/quick_steps = \&table.quick_steps;/' "$main"; }
 plant_unpaired_accepted() { sed -i 's/^    if !wrong.is_empty() {/    if wrong.len() > 9 {/' "$main"; }
 
 # --- how it runs the gate --------------------------------------------------------------------
