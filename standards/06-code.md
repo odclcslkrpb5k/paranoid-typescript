@@ -152,10 +152,17 @@ records are `as const`. `readonly` is shallow: a `readonly` field holding a muta
 the reference, not the object, so nested types are declared readonly too. Where a library demands a
 mutable array, copy at that boundary rather than cast (a cast is a finding under BD-2).
 
+State that is replaced together is one value, built whole by one function. Loading another
+document, switching account or starting again assigns a new one, and never resets the old one field
+by field: a field added later is then new as well, with nobody having to remember it.
+
 **Why:** JavaScript has no data races, but it does interleave at every `await`. A value edited in
 place by one task while another holds it, or edited inside a retry loop so the second attempt sends
 what the first changed, is a defect no type checker sees unless the type says the value cannot
 change.
+
+A viewer's reload reset its state field by field and forgot some, and three separate bugs came of
+it. Everything that belongs to a document became one struct, made only by its constructor.
 
 **Enforced by:** Engineer for declared types — `readonly` refuses an assignment at compile time;
 LN-7's `prefer-readonly` covers class fields. Missing Engineer control: typescript-eslint's
