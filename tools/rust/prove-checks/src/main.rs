@@ -94,6 +94,8 @@ struct Runner<'t> {
     applies_only: bool,
     /// Tried on each planted tree when no gate is run.
     quick_steps: &'t [QuickStep],
+    /// The gate of a planted copy started this run.
+    nested: bool,
 }
 
 impl Runner<'_> {
@@ -122,6 +124,27 @@ impl Runner<'_> {
             say(&format!("ok    it passes ({} s)", started.elapsed().as_secs()))?;
         }
         gate::refuse_passing_reasons(self.table, selected, &log, &self.work.join("sample"))
+    }
+
+    /// The reasons that name what the project no longer has, such as a test since renamed: each
+    /// word with an underscore must be in the files the table gives for that step.
+    fn lost_names(&self) -> Result<Vec<String>, Stop> {
+        let mut wrong = Vec::new();
+        for named in &self.table.named_in {
+            for plant in self.table.plants.iter().filter(|plant| plant.step == named.step) {
+                let words = plant.reason.split(|c: char| !c.is_ascii_alphanumeric() && c != '_');
+                for word in words.filter(|word| word.trim_matches('_').contains('_')) {
+                    if !self.copy.holds(word, &named.files)? {
+                        wrong.push(format!(
+                            "{}: its reason names {word}, which is nowhere in {}",
+                            plant.name,
+                            named.files.join(" ")
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(wrong)
     }
 
     /// Tries the quick steps on the tree with nothing planted. Returns those that fail there.
@@ -160,6 +183,15 @@ impl Runner<'_> {
         if !self.copy.changed()? {
             let message = "the plant changed nothing: its pattern no longer matches the code";
             return Ok(Some(message.to_owned()));
+        }
+        // Another plant already in place may add to what this one matches.
+        let (places, wanted) = (self.copy.places()?, self.table.places(&plant.name));
+        if places != wanted && !self.nested {
+            return Ok(Some(format!(
+                "the plant changed {places} place(s), wanted {wanted}: a pattern of it matches \
+                 more or less than it did, or tools/plants.txt needs `places: {} > {places}`",
+                plant.name
+            )));
         }
         if self.applies_only {
             return self.stopped_early(plant);
@@ -211,11 +243,13 @@ fn run(options: &Options) -> Result<bool, Stop> {
     // run would pay for every other.
     let asked = selected.len();
     let mut quick_steps: &[QuickStep] = &table.quick_steps;
+    let mut nested = false;
     if options.applies_only
         && let Ok(planted) = env::var(gate::PLANTED)
     {
         selected.retain(|plant| !table.displaced(&planted, &plant.name));
         quick_steps = &[];
+        nested = true;
     }
     if asked == 0 {
         return Err(Stop::new("no plants to run"));
@@ -238,7 +272,14 @@ fn run(options: &Options) -> Result<bool, Stop> {
         work,
         applies_only: options.applies_only,
         quick_steps,
+        nested,
     };
+    if !nested {
+        let lost = runner.lost_names()?;
+        if !lost.is_empty() {
+            return report(&lost);
+        }
+    }
     runner.copy.restore()?;
     let wrong =
         if options.applies_only { runner.quick_baseline()? } else { runner.baseline(&selected)? };

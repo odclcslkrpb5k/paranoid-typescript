@@ -129,6 +129,48 @@ impl Copy {
         let now = one_line(&run(command("git", &self.dir).arg("write-tree"))?);
         Ok(now != self.tree)
     }
+
+    /// How many separate places the staged change touches: runs of changed lines, and one for a
+    /// file that changed with no line to show, such as its mode.
+    pub(crate) fn places(&self) -> Result<usize, Stop> {
+        let diff = run(command("git", &self.dir)
+            // Each option that shapes the output is given, so that no one's settings move the count.
+            .args(["diff", "--cached", "--unified=0", "--inter-hunk-context=0", "--no-renames"])
+            .args(["--no-color", "--no-ext-diff", "--no-textconv", "--diff-algorithm=myers"])
+            .arg(&self.tree))?;
+        let (mut places, mut in_file) = (0_usize, 0_usize);
+        for line in diff.split(|&byte| byte == b'\n') {
+            // A line of a file's own starts with `+`, `-` or a space, so these are git's.
+            if line.starts_with(b"diff --git ") {
+                places = places.saturating_add(1);
+                in_file = 0;
+            } else if line.starts_with(b"@@ ") {
+                in_file = in_file.saturating_add(1);
+                if in_file > 1 {
+                    places = places.saturating_add(1);
+                }
+            }
+        }
+        Ok(places)
+    }
+
+    /// Whether a recorded file that `files` (git pathspecs) selects holds `word`.
+    pub(crate) fn holds(&self, word: &str, files: &[String]) -> Result<bool, Stop> {
+        let mut git = command("git", &self.dir);
+        git.args(["grep", "--quiet", "--text", "--fixed-strings", "-e", word, &self.tree, "--"]);
+        let output = git
+            .args(files)
+            .output()
+            .map_err(|error| Stop::new(format!("could not run git: {error}")))?;
+        match output.status.code() {
+            Some(0) => Ok(true),
+            Some(1) => Ok(false),
+            _ => Err(Stop::new(format!(
+                "git grep {word}: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            ))),
+        }
+    }
 }
 
 /// The paths git tracks at or below `root`, relative to it.

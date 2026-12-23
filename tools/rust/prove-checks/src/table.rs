@@ -1,6 +1,6 @@
 //! `tools/plants.txt`: which plants there are, and what the gate must say to each.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use support::Stop;
@@ -25,6 +25,14 @@ pub(crate) struct QuickStep {
     pub(crate) command: Vec<String>,
 }
 
+/// Where what the reasons of one step's plants name is to be found.
+#[derive(Debug)]
+pub(crate) struct NamedIn {
+    pub(crate) step: String,
+    /// git pathspecs.
+    pub(crate) files: Vec<String>,
+}
+
 #[derive(Debug)]
 pub(crate) struct Table {
     pub(crate) gate: Vec<String>,
@@ -32,6 +40,9 @@ pub(crate) struct Table {
     /// Lines that report something passing, beyond those every Rust project prints.
     pub(crate) passing: Vec<String>,
     pub(crate) quick_steps: Vec<QuickStep>,
+    pub(crate) named_in: Vec<NamedIn>,
+    /// How many places a plant changes, where that is not one.
+    places: BTreeMap<String, usize>,
     /// (the plant in place, a plant it leaves nothing to match)
     strands: Vec<(String, String)>,
     pub(crate) plants: Vec<Plant>,
@@ -44,6 +55,8 @@ impl Table {
             ceiling: DEFAULT_CEILING,
             passing: Vec::new(),
             quick_steps: Vec::new(),
+            named_in: Vec::new(),
+            places: BTreeMap::new(),
             strands: Vec::new(),
             plants: Vec::new(),
         };
@@ -104,6 +117,23 @@ impl Table {
                 }
                 self.quick_steps.push(QuickStep { step: step.to_owned(), command });
             }
+            "named-in" => {
+                let (step, files) = value.split_once(" > ").unwrap_or_default();
+                let files: Vec<String> = files.split_whitespace().map(str::to_owned).collect();
+                if step.is_empty() || files.is_empty() {
+                    return Err(Stop::new("where names are is `named-in: gate step > files`"));
+                }
+                self.named_in.push(NamedIn { step: step.to_owned(), files });
+            }
+            "places" => {
+                let (name, count) = value.split_once(" > ").unwrap_or_default();
+                let Ok(count @ 1..) = count.parse() else {
+                    return Err(Stop::new("a plant's places are `places: plant > whole number`"));
+                };
+                if self.places.insert(name.to_owned(), count).is_some() {
+                    return Err(Stop::new(format!("a second count of places for {name}")));
+                }
+            }
             "strand" => {
                 let Some((planted, stranded)) = value.split_once(" > ") else {
                     return Err(Stop::new("a strand is `strand: planted > stranded`"));
@@ -130,7 +160,20 @@ impl Table {
                 return Err(Stop::new(format!("tools/plants.txt: strand of no plant: {name}")));
             }
         }
+        if let Some(name) = self.places.keys().find(|name| !names.contains(name.as_str())) {
+            return Err(Stop::new(format!("tools/plants.txt: places of no plant: {name}")));
+        }
+        for NamedIn { step, .. } in &self.named_in {
+            if !self.plants.iter().any(|plant| plant.step == *step) {
+                return Err(Stop::new(format!("tools/plants.txt: no plant is for \"{step}\"")));
+            }
+        }
         Ok(())
+    }
+
+    /// How many places the plant is to change.
+    pub(crate) fn places(&self, name: &str) -> usize {
+        self.places.get(name).copied().unwrap_or(1)
     }
 
     /// Whether `name` cannot be planted while `planted` is in place: it is the same plant, or
@@ -165,13 +208,17 @@ mod tests {
     #[test]
     fn settings_are_read() {
         let text = "gate: ./go --all\nceiling-seconds: 7\npassing: ^fine: \n\
-                    quick-step: a (b) > c --d\nstrand: a > b\na|s|r\nb|s|r\n";
+                    quick-step: a (b) > c --d\nstrand: a > b\n\
+                    named-in: s > *.rs x/*.sh\nplaces: b > 3\na|s|r\nb|s|r\n";
         let table = Table::parse(text).unwrap();
         assert_eq!(table.gate, ["./go", "--all"]);
         assert_eq!(table.ceiling, Duration::from_secs(7));
         assert_eq!(table.passing, ["^fine: "]);
         assert_eq!(table.quick_steps[0].step, "a (b)");
         assert_eq!(table.quick_steps[0].command, ["c", "--d"]);
+        assert_eq!(table.named_in[0].step, "s");
+        assert_eq!(table.named_in[0].files, ["*.rs", "x/*.sh"]);
+        assert_eq!((table.places("a"), table.places("b")), (1, 3));
         assert!(table.displaced("a", "b") && table.displaced("a", "a"));
         assert!(!table.displaced("b", "a"), "a strand runs one way");
     }
@@ -187,6 +234,11 @@ mod tests {
         assert!(refusal("ceiling-seconds: soon").contains("above 0"));
         assert!(refusal("quick-step: format").contains("gate step > command"));
         assert!(refusal("quick-step: format > ").contains("gate step > command"));
+        assert!(refusal("named-in: tests").contains("gate step > files"));
+        assert!(refusal("named-in: tests > ").contains("gate step > files"));
+        assert!(refusal("places: a > 0").contains("whole number"));
+        assert!(refusal("places: a").contains("whole number"));
+        assert!(refusal("places: a > 2\nplaces: a > 3").contains("second count"));
         assert!(refusal("strand: a b").contains("planted > stranded"));
     }
 
@@ -194,5 +246,7 @@ mod tests {
     fn names_are_unique_and_strands_name_plants() {
         assert!(refusal("a|s|r\na|s|q").contains("two plants named a"));
         assert!(refusal("strand: a > b\na|s|r").contains("no plant: b"));
+        assert!(refusal("places: b > 2\na|s|r").contains("no plant: b"));
+        assert!(refusal("named-in: t > *.rs\na|s|r").contains("no plant is for \"t\""));
     }
 }

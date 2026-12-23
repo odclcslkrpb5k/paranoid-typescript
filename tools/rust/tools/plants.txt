@@ -1,6 +1,8 @@
 # One planted bug per control: `name|gate step|reason`. prove-checks/README.md says how it is read.
 ceiling-seconds: 300
 quick-step: format > cargo fmt --all --check
+named-in: tests > *.rs
+places: unpaired_accepted > 2
 
 unquoted_variable|shell scripts|SC2086
 script_not_executable|shell scripts|tools/prove-checks: not committed executable
@@ -23,6 +25,10 @@ failed_plant_accepted|tests|a_plant_that_changes_nothing_or_fails_is_reported
 quick_step_ignored|tests|a_plant_that_a_quick_step_stops_is_reported_without_a_gate
 quick_baseline_ignored|tests|a_plant_that_a_quick_step_stops_is_reported_without_a_gate
 quick_steps_nested|tests|a_plant_that_a_quick_step_stops_is_reported_without_a_gate
+lost_place_accepted|tests|a_plant_that_loses_one_of_its_places_is_reported
+places_counted_nested|tests|a_plant_that_loses_one_of_its_places_is_reported
+lost_name_accepted|tests|a_reason_that_names_a_lost_test_is_refused
+names_checked_nested|tests|a_reason_that_names_a_lost_test_is_refused
 unpaired_accepted|tests|plants_and_functions_must_pair_up
 no_ceiling|tests|a_gate_that_hangs_is_ended_with_everything_it_started
 children_survive|tests|a_gate_that_hangs_is_ended_with_everything_it_started

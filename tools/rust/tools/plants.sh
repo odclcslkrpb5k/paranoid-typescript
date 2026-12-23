@@ -45,7 +45,11 @@ plant_failed_plant_accepted() {
   sed -i 's/if output.status.success() {/if output.status.code().is_some() {/' prove-checks/src/plants.rs
 }
 plant_quick_step_ignored() { sed -i 's/return self.stopped_early(plant);/return self.stopped_early(plant).map(|_| None);/' "$main"; }
-plant_quick_baseline_ignored() { sed -i 's/^        Ok(wrong)$/        Ok(wrong.split_off(wrong.len()))/' "$main"; }
+plant_quick_baseline_ignored() { sed -i '/fn quick_baseline/,/^    }/s/^        Ok(wrong)$/        Ok(wrong.split_off(wrong.len()))/' "$main"; }
+plant_lost_place_accepted() { sed -i 's/if places != wanted /if places == 0 /' "$main"; }
+plant_places_counted_nested() { sed -i 's/ && !self.nested {/ \&\& (!self.nested || wanted > 0) {/' "$main"; }
+plant_lost_name_accepted() { sed -i 's/^        if !lost.is_empty() {/        if lost.len() > 99 {/' "$main"; }
+plant_names_checked_nested() { sed -i 's/^    if !nested {/    if !nested || asked > 0 {/' "$main"; }
 plant_quick_steps_nested() { sed -i 's/quick_steps = &\[\];/quick_steps = \&table.quick_steps;/' "$main"; }
 plant_unpaired_accepted() { sed -i 's/^    if !wrong.is_empty() {/    if wrong.len() > 9 {/' "$main"; }
 

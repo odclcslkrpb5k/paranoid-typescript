@@ -25,6 +25,8 @@ gate: ./check
 ceiling-seconds: 1200
 # No default:
 quick-step: format > cargo fmt --all --check
+named-in: tests > *.rs
+places: length_unchecked > 2
 
 unwrap_in_parser|clippy|used `unwrap\(\)` on
 length_unchecked|tests|a_length_past_the_end_is_refused
@@ -46,7 +48,19 @@ time.
 
 **A step in the gate** that runs `prove-checks --applies-only`. It takes seconds, runs no gate, and
 finds the plant whose pattern stopped matching in the change that broke it. The full run belongs in
-CI, in shards if it is long (`--shard 1/4`), and by name while a plant is being written.
+CI, in shards if it is long (`--shard 1/4`), and by name while a plant is being written. Two full
+runs in one checkout refuse each other, so each shard needs a checkout of its own.
+
+A plant must change one place, a run of neighbouring lines in one file, or as many as `places:
+<plant> > <n>` says. Without that, a plant that broke two lines still applies when one of them is
+reworded, and may no longer break anything. A project's full run found one such, whose test had
+stopped failing; on these tools the count's first run found a plant that had begun to change a
+second function. Two edits to neighbouring lines are one place, so losing one of those is not seen.
+
+`named-in: <gate step> > <files>` looks up what that step's reasons name. Each word in a reason
+with an underscore in it, such as a test's name, must be somewhere in the tracked files given (git
+pathspecs, split at spaces). A project renamed a test, and only the full run, 50 minutes in, said
+the plant's reason named the old one. Leave out a step whose reasons quote a tool's own words.
 
 `quick-step: <gate step> > <command>` has `--applies-only` run that command on every planted tree
 too, and report a plant that fails it and is meant for another step. The formatter is the one to
@@ -71,10 +85,11 @@ Refused before any plant runs:
 - a reason that would match any failure (`error`, `.`, `FAILED`, `panicked at`);
 - a reason the gate already prints in that step with nothing planted;
 - a tree whose gate fails with nothing planted. That gate runs once for each state of the tree;
+- a reason that names what the files of its `named-in:` do not hold;
 - a plant with no function, a function with no plant, a name used twice.
 
-Reported as not caught: a plant that changed nothing, one that itself failed, and a gate that ran
-past its ceiling or was killed, which is inconclusive.
+Reported as not caught: a plant that changed nothing or an unexpected number of places, one that
+itself failed, and a gate that ran past its ceiling or was killed, which is inconclusive.
 
 ## Plants that get in each other's way
 
@@ -94,6 +109,10 @@ Where the two steps look at different builds, put the bug only in the build its 
 With `cfg!(debug_assertions) &&` in its condition the release build is as it was, so a check of
 that build passes and the tests, which run the development build, get their turn.
 `!cfg!(debug_assertions)` does the reverse, for a step that checks the release build.
+
+A check that almost any edit disturbs, such as an inventory of the panics the compiler left in, is
+best run after the tests: the same plants then reach the test they are for. In two projects plants
+stopped at that inventory because they changed what was inlined or removed a panic.
 
 ## The copy
 

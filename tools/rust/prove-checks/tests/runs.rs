@@ -181,7 +181,7 @@ printf '== all checks passed\n'
 
     #[test]
     fn a_plant_that_a_quick_step_stops_is_reported_without_a_gate() {
-        let table = "quick-step: first > ./quick\n\
+        let table = "quick-step: first > ./quick\nplaces: b > 2\n\
                      a|first|a is wrong\nb|second|b is wrong\n";
         let plants = "plant_a() { echo bad > a.txt; }\n\
                       plant_b() { echo bad > a.txt; echo bad > b.txt; }\n";
@@ -203,6 +203,47 @@ printf '== all checks passed\n'
         project.write("a.txt", "bad\n");
         let result = project.run(&["--applies-only"]);
         expect(&result, 1, &["\"first\" must pass with nothing planted", "no plant was run"]);
+    }
+
+    #[test]
+    fn a_plant_that_loses_one_of_its_places_is_reported() {
+        let plants = "plant_a() { sed -i 's/^x$/bad/' a.txt; }\n\
+                      plant_b() { echo bad > b.txt; chmod +x a.txt; }\n";
+        let project = Project::new("places", TWO, plants);
+        project.write("a.txt", "x\n1\nx\n");
+        let result = project.run(&["--applies-only"]);
+        expect(&result, 1, &["changed 2 place(s), wanted 1", "`places: a > 2`"]);
+        expect(&result, 1, &["`places: b > 2`"]);
+
+        project.write("tools/plants.txt", &format!("places: a > 2\nplaces: b > 2\n{TWO}"));
+        expect(&project.run(&["--applies-only"]), 0, &["2 of 2 plants still apply"]);
+        project.write("a.txt", "x\n1\nreworded\n");
+        let result = project.run(&["--applies-only"]);
+        expect(&result, 1, &["FAIL  a ", "changed 1 place(s), wanted 2"]);
+
+        // In a planted copy the plant in place may have added to what another matches.
+        let planted =
+            project.command(&["--applies-only"]).env("PROVE_CHECKS_PLANTED", "b").output().unwrap();
+        expect(&said(&planted), 0, &["1 of 1 plants still apply"]);
+    }
+
+    #[test]
+    fn a_reason_that_names_a_lost_test_is_refused() {
+        let table = "named-in: first > *.rs\n\
+                     a|first|TIMEOUT .*an_old_name\nb|second|b is wrong_here\n";
+        let project = Project::new("names", table, TWO_SH);
+        project.write("t.rs", "fn an_old_name() {}\n");
+        project.git(&["add", "--all"]);
+        expect(&project.run(&["--applies-only"]), 0, &["2 of 2 plants still apply"]);
+        project.write("t.rs", "fn a_new_name() {}\n");
+        for args in [&["--applies-only"][..], &[]] {
+            let result = project.run(args);
+            expect(&result, 1, &["a: its reason names an_old_name, which is nowhere in *.rs"]);
+            expect(&result, 1, &["no plant was run"]);
+        }
+        let planted =
+            project.command(&["--applies-only"]).env("PROVE_CHECKS_PLANTED", "b").output().unwrap();
+        expect(&said(&planted), 0, &["1 of 1 plants still apply"]);
     }
 
     #[test]
@@ -279,7 +320,7 @@ printf '== all checks passed\n'
 
     #[test]
     fn modes_links_edits_and_deletions_reach_the_copy_and_return_to_it() {
-        let table = "a|first|a is wrong\n";
+        let table = "places: a > 5\na|first|a is wrong\n";
         let plants = "plant_a() { echo bad > a.txt; rm link; chmod -x run.sh; mkdir -p new/deep; \
                       echo > new/deep/f; echo ignored > .gitignore; \
                       echo > ignored; }";
