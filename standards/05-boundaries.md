@@ -272,16 +272,17 @@ authority is an unforgeable reference; ECMAScript's ergonomic brand checks (`#x 
 ### BD-10 (SHOULD) A parser of untrusted input bounds the work and memory one input can cost, and checks each bound before spending. (PROPOSED)
 Work is counted in units roughly proportional to time and charged before the work it pays for,
 against a hard limit; a parse that fails still reports what it spent, so work done before a late
-refusal is charged. Every size that decides an allocation is checked against a limit first, and
-sized by what the caller asked for (a scaled-down image, a page of rows), not by what the input
-claims. A test feeds each costly class of input and requires its cost per unit to stay within a
-fixed factor of an ordinary input's (one project uses 16), so the unit keeps meaning time as code
-changes. Compare with an ordinary input, not the cheapest per unit: a class charged more than it
-costs is harmless and would fail the test, while one charged too little is the danger.
-Time it in an optimised build. For each class, remove the charge it is there to hold and see the
-test fail (TS-5): the input can spend its allowance, or its time, on something that comes before
-the code it was written for, and the test then passes without having run that code. The charge
-removed must not move the ordinary input's cost too, or the ratio hides it.
+refusal is charged, and one class of test input is large and ends in an error. Every size that
+decides an allocation is checked against a limit first, and sized by what the caller asked for (a
+scaled-down image, a page of rows), not by what the input claims. A test feeds each costly class of
+input and requires its cost per unit to stay within a fixed factor of an ordinary input's (one
+project uses 16), so the unit keeps meaning time as code changes. Compare with an ordinary input,
+not the cheapest per unit: a class charged more than it costs is harmless and would fail the test,
+while one charged too little is the danger. Time it in an optimised build. For each class, remove
+the charge it is there to hold and see the test fail (TS-5): the input can spend its allowance, or
+its time, on something that comes before the code it was written for, and the test then passes
+without having run that code. The charge removed must not move the ordinary input's cost too, or
+the ratio hides it.
 
 A product of sizes hides a side of 0: a grid 0 wide and four billion high has no cells, passes any
 limit on its area, and is still looped over row by row. Count each side as at least 1, and charge
@@ -309,6 +310,9 @@ some 50 times an ordinary byte, though its cost grew in step with its length. Th
 in a project that calls such a decoder, removing the charges showed that two first-draft tests
 could not fail, and a later class of its own spent its time clearing a buffer until the area
 drawn was made small.
+
+An icon file listing 65,535 empty entries was refused with no work reported at all. The test of
+cost per unit showed it as an infinite cost.
 
 In a third project's decoder, a region 2.4 billion wide and 0 high passed the pixel limit, and the
 decoder then allocated working rows of that width; a fuzzer found it within a minute. Reading
