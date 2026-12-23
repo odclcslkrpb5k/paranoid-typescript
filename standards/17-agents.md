@@ -63,6 +63,9 @@ was told it, needs the session that made it.
 
 ### AG-5 (MUST) Compare a diff's size with the edit you meant before staging.
 
+A script that edits by replacing text requires each anchor to match exactly once, and stops
+otherwise. Python's `str.replace` and `sed` both succeed when nothing matched.
+
 **Why:** a formatter run on a named file can override its include list and reflow the whole file; a
 38-line addition to a notes file became an 1,800-line diff. A formatter run from the root can
 descend into vendored code and rewrite it (RP-4).
