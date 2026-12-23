@@ -228,14 +228,15 @@ same decoder in safe Rust panics instead. In ladder order:
     file, while `cp -r` kept it. The lint canary that proves `disallowed_types` fires (TS-5) is
     linted with the decoder file too.
 - **A new option does not compile until something decides on it (LN-3).** The function that takes
-  an options struct takes it apart with every field named and no `..`: `let Options { width, theme
-  } = options;`. A field added later is then refused there (E0027 on rustc 1.99.1), as a new
-  variant is by an exhaustive `match`. One project had been accepting options and ignoring them.
-  `..Default::default()` where the struct is built, and `..` in the pattern, both give this up.
+  an options struct takes it apart with every field named and no `..`:
+
+        let Options { width, theme } = options;
+
+  A field added later is then refused there (E0027 on rustc 1.99.1), as a new variant is by an
+  exhaustive `match`. One project had been accepting options and ignoring them.
 - **A test of one variant needs no wildcard (LN-3).** `wildcard_enum_match_arm` applies in tests
-  too, and clippy 0.1.99 has no setting to exempt them. `let Shape::Circle(r) = shape else {
-  panic!("{shape:?}") };` and `matches!` pass it, so there is no need to allow the lint or to
-  compare `Debug` text.
+  too. `let Shape::Circle(r) = shape else { panic!("{shape:?}") };` and `matches!` pass it on
+  clippy 0.1.99, so there is no need to allow the lint or to compare `Debug` text.
 - **A literal constant's comment is checked (CD-9).** One project's structure step flags each
   `const` or `static` set from a numeric, string or byte literal, other than `0`, `1` and `""`,
   outside `#[cfg(test)]` modules, with no comment above it; attributes between the comment and the
@@ -288,8 +289,9 @@ same decoder in safe Rust panics instead. In ladder order:
   checked.
 - **One of cargo-mutants' changes is often no change (TS-5).** Joining flags that share no bit, `|`
   and `^` give the same value, so `replace | with ^` survives any test: 9 of 24 survivors in one
-  project. Record it as equivalent for the lines that only join such flags. `--exclude-re 'replace
-  \| with \^'` leaves out every one, including those where the bits overlap and the change is real.
+  project. Record it as equivalent for the lines that only join such flags. Leaving out every one
+  with `--exclude-re 'replace \| with \^'` also drops those whose bits overlap, where the change
+  is real.
 - **Peak memory needs a process per test (TS-6).** `VmHWM` is the whole process's high-water mark,
   and `cargo test` runs every test of a binary in one process: on cargo 1.99.1 two tests printed
   the same process id. Read that way, one project measured 22 to 31 bytes per pixel where the truth
@@ -299,16 +301,15 @@ same decoder in safe Rust panics instead. In ladder order:
   the tree from the gate, never in the image, and unset it for cargo-mutants, whose copies would
   all inherit the one path. A shared directory lets one copy's test binary run for another, and the
   verdicts are then wrong both ways: on cargo-mutants 27.1.0 with `-j4`, a crate with 6 of 17
-  mutants uncaught was reported in three runs as 5, 9 and 9. One of those called caught cannot be
-  caught at all, and one's log showed another mutant's value failing the test. With `-j1` the count
-  was right. One project's shared directory gave 226 of 300 as missed; its script now unsets the
-  variable, and refuses a run in which a mutant known to be caught is not.
-
+  mutants uncaught was reported in three runs as 5, 9 and 9. Another such run called caught a
+  mutant that no test can catch, and one mutant's log showed another's value failing the test. With
+  `-j1` the count was right. One project's shared directory gave 226 of 300 as missed; its script
+  now unsets the variable, and refuses a run in which a mutant known to be caught is not.
 - **The interface (TS-15, TS-24).** `xdotool key F3` can press more than F3: under Xvfb, xdotool
   3.20160805.1 sent it with Alt held, having found the key's symbol on a level that needs Alt. A
   handler that ignores modifiers passes such a test and a correct one fails it. `xdotool key 69`,
   the keycode, sent F3 alone; `xev` shows what arrives. To show that a window does not wait for a
-  slow read, open a FIFO that nothing has written to yet: the read blocks until the test writes,
+  slow read, give it a FIFO that nothing has opened to write: it blocks until the test writes,
   with no sleep to tune. One project checks painting by counting the pixels of the expected colours
   from another X client, which needs no reference image.
 
