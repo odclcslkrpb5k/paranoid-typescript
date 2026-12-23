@@ -283,8 +283,13 @@ same decoder in safe Rust panics instead. In ladder order:
   was 3 to 7. Run such tests one process each (cargo-nextest's model), and refuse them under any
   other runner.
 - **A copy of the tree builds into its own target directory (TS-8).** Set `CARGO_TARGET_DIR` inside
-  the tree from the gate, never in the image: cargo-mutants and a plant runner copy the tree, and a
-  shared directory let one copy's test binary run for another.
+  the tree from the gate, never in the image, and unset it for cargo-mutants, whose copies would
+  all inherit the one path. A shared directory lets one copy's test binary run for another, and the
+  verdicts are then wrong both ways: on cargo-mutants 27.1.0 with `-j4`, a crate with 6 of 17
+  mutants uncaught was reported in three runs as 5, 9 and 9. One of those called caught cannot be
+  caught at all, and one's log showed another mutant's value failing the test. With `-j1` the count
+  was right. One project's shared directory gave 226 of 300 as missed; its script now unsets the
+  variable, and refuses a run in which a mutant known to be caught is not.
 
 ## What it does not replace
 
