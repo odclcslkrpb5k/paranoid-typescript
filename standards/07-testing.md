@@ -493,10 +493,22 @@ never throws and always returns a `Result` (ER-1); everything a generator of val
 is accepted; and where there is a serializer, parsing what it wrote gives back the same value. Keep
 each failing case the tool finds as an ordinary fixture.
 
+Where a format can write one value in many ways, keep a suite that writes the same value through
+each of its features: any file that decodes differently is wrong, with no reference decoder needed.
+Check the licence of a published suite before committing it, since one may allow conformance
+testing and nothing else (TC-11). Where a reference program is the judge and disagrees, compare
+both with the original input before believing it.
+
 **Why:** a fixture written by hand covers the cases its author thought of, and an agent thinks of
 the same ones each time. Recorded fixtures (TS-11) cover what real systems send; mutation testing
 (TS-5) measures whether the tests catch bugs. Generated inputs cover what neither does: the input
 nobody imagined.
+
+One image decoder's subtraction stopped at 0 where it should have gone below, and only one file of
+the format's conformance suite showed it. The same project found suites of the one-picture kind for
+two image formats published under a permissive licence, while the standard body's own allowed
+conformance testing only. In another, a reference program misread icons that it had written itself,
+wherever a row needed padding.
 
 **Enforced by:** Engineer — the property tests, with a fixed seed in CI and a varying one in a
 scheduled run that records its seed, so any failure reproduces. Missing Engineer control: a test
