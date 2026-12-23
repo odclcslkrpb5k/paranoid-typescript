@@ -22,6 +22,8 @@ pub(crate) struct Plant {
 #[derive(Debug)]
 pub(crate) struct QuickStep {
     pub(crate) step: String,
+    /// git pathspecs: only a plant that changes one of these files is tried. Empty for all.
+    pub(crate) files: Vec<String>,
     pub(crate) command: Vec<String>,
 }
 
@@ -41,6 +43,8 @@ pub(crate) struct Table {
     pub(crate) passing: Vec<String>,
     pub(crate) quick_steps: Vec<QuickStep>,
     pub(crate) named_in: Vec<NamedIn>,
+    /// git pathspecs of the files whose changes are not counted as places.
+    pub(crate) uncounted: Vec<String>,
     /// How many places a plant changes, where that is not one.
     places: BTreeMap<String, usize>,
     /// (the plant in place, a plant it leaves nothing to match)
@@ -56,6 +60,7 @@ impl Table {
             passing: Vec::new(),
             quick_steps: Vec::new(),
             named_in: Vec::new(),
+            uncounted: Vec::new(),
             places: BTreeMap::new(),
             strands: Vec::new(),
             plants: Vec::new(),
@@ -110,12 +115,27 @@ impl Table {
             }
             "passing" => self.passing.push(value.to_owned()),
             "quick-step" => {
-                let (step, command) = value.split_once(" > ").unwrap_or_default();
-                let command: Vec<String> = command.split_whitespace().map(str::to_owned).collect();
-                if step.is_empty() || command.is_empty() {
-                    return Err(Stop::new("a quick step is `quick-step: gate step > command`"));
+                let words =
+                    |text: &str| text.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
+                let (step, rest) = value.split_once(" > ").unwrap_or_default();
+                let (files, command) = match rest.split_once(" > ") {
+                    Some((files, command)) => (Some(words(files)), words(command)),
+                    None => (None, words(rest)),
+                };
+                if step.is_empty()
+                    || command.is_empty()
+                    || files.as_ref().is_some_and(Vec::is_empty)
+                {
+                    return Err(Stop::new(
+                        "a quick step is `quick-step: gate step > command`, \
+                         or `gate step > files > command`",
+                    ));
                 }
-                self.quick_steps.push(QuickStep { step: step.to_owned(), command });
+                self.quick_steps.push(QuickStep {
+                    step: step.to_owned(),
+                    files: files.unwrap_or_default(),
+                    command,
+                });
             }
             "named-in" => {
                 let (step, files) = value.split_once(" > ").unwrap_or_default();
@@ -127,12 +147,15 @@ impl Table {
             }
             "places" => {
                 let (name, count) = value.split_once(" > ").unwrap_or_default();
-                let Ok(count @ 1..) = count.parse() else {
+                let Ok(count) = count.parse() else {
                     return Err(Stop::new("a plant's places are `places: plant > whole number`"));
                 };
                 if self.places.insert(name.to_owned(), count).is_some() {
                     return Err(Stop::new(format!("a second count of places for {name}")));
                 }
+            }
+            "uncounted" => {
+                self.uncounted.extend(value.split_whitespace().map(str::to_owned));
             }
             "strand" => {
                 let Some((planted, stranded)) = value.split_once(" > ") else {
@@ -209,6 +232,7 @@ mod tests {
     fn settings_are_read() {
         let text = "gate: ./go --all\nceiling-seconds: 7\npassing: ^fine: \n\
                     quick-step: a (b) > c --d\nstrand: a > b\n\
+                    quick-step: f > *.rs x.toml > g -h\nuncounted: Cargo.lock corpus/*\n\
                     named-in: s > *.rs x/*.sh\nplaces: b > 3\na|s|r\nb|s|r\n";
         let table = Table::parse(text).unwrap();
         assert_eq!(table.gate, ["./go", "--all"]);
@@ -216,6 +240,10 @@ mod tests {
         assert_eq!(table.passing, ["^fine: "]);
         assert_eq!(table.quick_steps[0].step, "a (b)");
         assert_eq!(table.quick_steps[0].command, ["c", "--d"]);
+        assert_eq!(table.quick_steps[0].files, Vec::<String>::new());
+        assert_eq!(table.quick_steps[1].files, ["*.rs", "x.toml"]);
+        assert_eq!(table.quick_steps[1].command, ["g", "-h"]);
+        assert_eq!(table.uncounted, ["Cargo.lock", "corpus/*"]);
         assert_eq!(table.named_in[0].step, "s");
         assert_eq!(table.named_in[0].files, ["*.rs", "x/*.sh"]);
         assert_eq!((table.places("a"), table.places("b")), (1, 3));
@@ -236,7 +264,8 @@ mod tests {
         assert!(refusal("quick-step: format > ").contains("gate step > command"));
         assert!(refusal("named-in: tests").contains("gate step > files"));
         assert!(refusal("named-in: tests > ").contains("gate step > files"));
-        assert!(refusal("places: a > 0").contains("whole number"));
+        assert!(refusal("quick-step: format >  > c").contains("gate step > command"));
+        assert!(refusal("places: a > -1").contains("whole number"));
         assert!(refusal("places: a").contains("whole number"));
         assert!(refusal("places: a > 2\nplaces: a > 3").contains("second count"));
         assert!(refusal("strand: a b").contains("planted > stranded"));

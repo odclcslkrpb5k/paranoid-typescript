@@ -24,7 +24,8 @@ expression (`grep -E`) and may hold further bars. A line starting with `#` is a 
 gate: ./check
 ceiling-seconds: 1200
 # No default:
-quick-step: format > cargo fmt --all --check
+quick-step: format > *.rs rustfmt.toml > cargo fmt --all --check
+uncounted: Cargo.lock
 named-in: tests > *.rs
 places: length_unchecked > 2
 
@@ -57,17 +58,23 @@ reworded, and may no longer break anything. A project's full run found one such,
 stopped failing; on these tools the count's first run found a plant that had begun to change a
 second function. Two edits to neighbouring lines are one place, so losing one of those is not seen.
 
+Changes to the files `uncounted:` names are left out of that count. Name what a command writes,
+such as a lockfile, whose changes vary with things the plant has no part in. A plant that changes
+such files alone says `places: <plant> > 0`; it must still change something.
+
 `named-in: <gate step> > <files>` looks up what that step's reasons name. Each word in a reason
 with an underscore in it, such as a test's name, must be somewhere in the tracked files given (git
 pathspecs, split at spaces). A project renamed a test, and only the full run, 50 minutes in, said
 the plant's reason named the old one. Leave out a step whose reasons quote a tool's own words.
 
-`quick-step: <gate step> > <command>` has `--applies-only` run that command on every planted tree
-too, and report a plant that fails it and is meant for another step. The formatter is the one to
-name: a plant that makes a line too long stops there, and the step it is for goes unproved. The
+`quick-step: <gate step> > <files> > <command>` has `--applies-only` run that command on each
+planted tree that changes one of those files (git pathspecs, split at spaces; leave out `<files> >`
+for all), and report a plant that fails it and is meant for another step. The formatter is the one
+to name: a plant that makes a line too long stops there, and the step it is for goes unproved. The
 command is split at spaces and run without a shell, and must pass with nothing planted. The runner
-does not know the gate's order, so a plant for a step before that one has to pass it as well.
-`cargo fmt --all --check` took 0.09 seconds on these tools, about 7 seconds for their 81 plants.
+does not know the gate's order, and gives the command no ceiling, so a plant for a step before that
+one has to pass it as well. `cargo fmt --all --check` took 0.09 seconds on these tools, about 7
+seconds for their 81 plants.
 
 Schedule the full run as well, or run it whenever the gate changes. `--applies-only` cannot see a
 plant that still applies and now fails at any other earlier step than the one it is for, which

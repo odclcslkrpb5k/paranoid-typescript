@@ -164,6 +164,9 @@ impl Runner<'_> {
     /// Why the planted tree would stop at a quick step instead of the plant's own, if it would.
     fn stopped_early(&self, plant: &Plant) -> Result<Option<String>, Stop> {
         for quick in self.quick_steps.iter().filter(|quick| quick.step != plant.step) {
+            if !quick.files.is_empty() && !self.copy.touches(&quick.files)? {
+                continue;
+            }
             if let Some(printed) = gate::try_quick_step(quick, self.copy.dir())? {
                 return Ok(Some(format!(
                     "fails at \"{}\", wanted \"{}\"\n      {printed}",
@@ -185,7 +188,8 @@ impl Runner<'_> {
             return Ok(Some(message.to_owned()));
         }
         // Another plant already in place may add to what this one matches.
-        let (places, wanted) = (self.copy.places()?, self.table.places(&plant.name));
+        let (places, wanted) =
+            (self.copy.places(&self.table.uncounted)?, self.table.places(&plant.name));
         if places != wanted && !self.nested {
             return Ok(Some(format!(
                 "the plant changed {places} place(s), wanted {wanted}: a pattern of it matches \

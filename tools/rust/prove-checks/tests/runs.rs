@@ -228,6 +228,42 @@ printf '== all checks passed\n'
     }
 
     #[test]
+    fn places_in_files_a_tool_writes_are_not_counted() {
+        let table = format!("uncounted: made.lock seeds/*\nplaces: b > 0\n{TWO}");
+        let plants = "plant_a() { echo bad > a.txt; sed -i 's/^x$/y/' made.lock; }\n\
+                      plant_b() { rm seeds/*; }\n";
+        let project = Project::new("uncounted", &table, plants);
+        project.write("made.lock", "x\n1\nx\n");
+        fs::create_dir(project.0.join("seeds")).unwrap();
+        for seed in ["seeds/1", "seeds/2", "seeds/3"] {
+            project.write(seed, "s");
+        }
+        project.git(&["add", "--all"]);
+        expect(&project.run(&["--applies-only"]), 0, &["2 of 2 plants still apply"]);
+
+        // The hand-made edit is lost, and the file the tool writes still changes.
+        project.write("a.txt", "bad\n");
+        let result = project.run(&["--applies-only"]);
+        expect(&result, 1, &["FAIL  a ", "changed 0 place(s), wanted 1"]);
+    }
+
+    #[test]
+    fn a_quick_step_passes_over_a_plant_that_changes_none_of_its_files() {
+        let plants = "plant_a() { echo bad > a.txt; }\nplant_b() { echo bad > b.txt; }\n";
+        let table = |files: &str| format!("quick-step: third > {files}./quick\n{TWO}");
+        let project = Project::new("quick_files", &table("b.* > "), plants);
+        // Fails on any plant, so that a plant it was tried on shows.
+        project.write("quick", "#!/bin/sh\n! grep bad a.txt b.txt\n");
+        fs::set_permissions(project.0.join("quick"), fs::Permissions::from_mode(0o755)).unwrap();
+        project.git(&["add", "--all"]);
+        let result = project.run(&["--applies-only"]);
+        expect(&result, 1, &["FAIL  b ", "fails at \"third\"", "1 of 2 plants still apply"]);
+        assert!(!result.1.contains("FAIL  a "), "a changes none of them: {}", result.1);
+        project.write("tools/plants.txt", &table(""));
+        expect(&project.run(&["--applies-only"]), 1, &["FAIL  a ", "0 of 2 plants"]);
+    }
+
+    #[test]
     fn a_reason_that_names_a_lost_test_is_refused() {
         let table = "named-in: first > *.rs\n\
                      a|first|TIMEOUT .*an_old_name\nb|second|b is wrong_here\n";

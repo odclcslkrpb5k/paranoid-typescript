@@ -131,13 +131,15 @@ impl Copy {
     }
 
     /// How many separate places the staged change touches: runs of changed lines, and one for a
-    /// file that changed with no line to show, such as its mode.
-    pub(crate) fn places(&self) -> Result<usize, Stop> {
+    /// file that changed with no line to show, such as its mode. Files that `uncounted` (git
+    /// pathspecs) selects are left out.
+    pub(crate) fn places(&self, uncounted: &[String]) -> Result<usize, Stop> {
         let diff = run(command("git", &self.dir)
             // Each option that shapes the output is given, so that no one's settings move the count.
             .args(["diff", "--cached", "--unified=0", "--inter-hunk-context=0", "--no-renames"])
             .args(["--no-color", "--no-ext-diff", "--no-textconv", "--diff-algorithm=myers"])
-            .arg(&self.tree))?;
+            .args([&self.tree, "--", "."])
+            .args(uncounted.iter().map(|files| format!(":(exclude){files}"))))?;
         let (mut places, mut in_file) = (0_usize, 0_usize);
         for line in diff.split(|&byte| byte == b'\n') {
             // A line of a file's own starts with `+`, `-` or a space, so these are git's.
@@ -152,6 +154,14 @@ impl Copy {
             }
         }
         Ok(places)
+    }
+
+    /// Whether the staged change touches a file that `files` (git pathspecs) selects.
+    pub(crate) fn touches(&self, files: &[String]) -> Result<bool, Stop> {
+        let names = run(command("git", &self.dir)
+            .args(["diff", "--cached", "--name-only", "--no-renames", &self.tree, "--"])
+            .args(files))?;
+        Ok(!names.is_empty())
     }
 
     /// Whether a recorded file that `files` (git pathspecs) selects holds `word`.

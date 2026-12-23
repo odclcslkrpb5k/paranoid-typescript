@@ -1,6 +1,6 @@
 # One planted bug per control: `name|gate step|reason`. prove-checks/README.md says how it is read.
 ceiling-seconds: 300
-quick-step: format > cargo fmt --all --check
+quick-step: format > *.rs rustfmt.toml > cargo fmt --all --check
 named-in: tests > *.rs
 places: unpaired_accepted > 2
 
@@ -27,6 +27,8 @@ quick_baseline_ignored|tests|a_plant_that_a_quick_step_stops_is_reported_without
 quick_steps_nested|tests|a_plant_that_a_quick_step_stops_is_reported_without_a_gate
 lost_place_accepted|tests|a_plant_that_loses_one_of_its_places_is_reported
 places_counted_nested|tests|a_plant_that_loses_one_of_its_places_is_reported
+uncounted_counted|tests|places_in_files_a_tool_writes_are_not_counted
+quick_files_ignored|tests|a_quick_step_passes_over_a_plant_that_changes_none
 lost_name_accepted|tests|a_reason_that_names_a_lost_test_is_refused
 names_checked_nested|tests|a_reason_that_names_a_lost_test_is_refused
 unpaired_accepted|tests|plants_and_functions_must_pair_up
