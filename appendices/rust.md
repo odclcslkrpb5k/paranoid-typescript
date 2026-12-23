@@ -304,6 +304,14 @@ same decoder in safe Rust panics instead. In ladder order:
   was right. One project's shared directory gave 226 of 300 as missed; its script now unsets the
   variable, and refuses a run in which a mutant known to be caught is not.
 
+- **The interface (TS-15, TS-24).** `xdotool key F3` can press more than F3: under Xvfb, xdotool
+  3.20160805.1 sent it with Alt held, having found the key's symbol on a level that needs Alt. A
+  handler that ignores modifiers passes such a test and a correct one fails it. `xdotool key 69`,
+  the keycode, sent F3 alone; `xev` shows what arrives. To show that a window does not wait for a
+  slow read, open a FIFO that nothing has written to yet: the read blocks until the test writes,
+  with no sleep to tune. One project checks painting by counting the pixels of the expected colours
+  from another X client, which needs no reference image.
+
 ## What it does not replace
 
 The lints refuse a panic a decoder could reach, and fuzzing looks for the inputs that reach one
