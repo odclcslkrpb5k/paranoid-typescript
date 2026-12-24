@@ -251,6 +251,17 @@ same decoder in safe Rust panics instead. In ladder order:
   [`rust-checks constants`](../tools/rust/rust-checks/README.md) does the same with a lexer of its
   own, and passes over prose strings. The same program checks hidden characters (CD-7), the
   workspace's lints (LN-1), test floors (TS-6) and the review of a moved tool pin (AD-7).
+- **Dropping a `File` hides a failed close (ER-6).** Some network file systems report a failed
+  write only when the file is closed. `Drop` ignores that: with `close` made to fail with `EIO`, a
+  program that wrote a file and dropped it had only `Ok(())` to report (rustc 1.99.1). Call
+  `sync_all` before a written file is dropped or renamed, and return its error. In a port from C, a
+  checked `close` is otherwise lost without a trace.
+- **A lock is released by name, not by closing.** `File::lock` lasts until every copy of the
+  descriptor is closed, and a child process that another thread has just forked holds a copy until
+  it runs its program, close-on-exec or not. With such a child waiting, dropping the locked `File`
+  left the lock held, and calling `unlock` first freed it (rustc 1.99.1, Linux). A type that holds
+  a lock unlocks it in its own `Drop`. One project's tests found a lock held by nobody in about one
+  run in three, and in none of twelve after the change.
 - **A float constant keeps its value when shortened (CD-9).** For `excessive_precision`, take the
   number clippy prints. For `0.443_506_852_043_971_f32` clippy 0.1.99 gives `0.443_506_87`, the
   same float; cut by hand to `0.443_506_8` it is two floats away. One decoder had two of six
@@ -330,6 +341,13 @@ same decoder in safe Rust panics instead. In ladder order:
   slow read, give it a FIFO that nothing has opened to write: it blocks until the test writes,
   with no sleep to tune. One project checks painting by counting the pixels of the expected colours
   from another X client, which needs no reference image.
+- **Test the failure paths inside the sandbox (TS-5).** A system-call filter applies to a program's
+  own error handling too. The default panic message calls `gettid` (rustc 1.99.1, seen with
+  `strace`), so under a filter that kills on it, a `catch_unwind` never gets to catch: the process
+  is dead first. One project's fallback for a failing renderer was unreachable in this way, with
+  every test of the normal path green. Panic, run out of memory and report an error under the
+  filter. Its test that a filter was on also passed with the filter removed, since `Seccomp: 2` in
+  `/proc/self/status` was the container's own. Compare `Seccomp_filters` with the count before.
 - **Drawing, quitting and shared files (TS-24, TS-11).** An event loop can go to sleep with a
   change still undrawn: a test that draws 20 frames, each asked for by the one before, hangs when
   it does. A program that quits just after a dialog closes can lose what the dialog led it to save,
