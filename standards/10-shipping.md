@@ -394,9 +394,10 @@ were each met in a real script.
   return 1`. One project set the option after finding the first form, and its release script used
   the second: with the install test failing, the function still returned the build as good to
   publish. ShellCheck's optional `check-set-e-suppressed` reports the second form (SC2310), and
-  each deliberate test of a function with it. Its report of the first (SC2311) is silent on
-  ShellCheck 0.11.0 when the options are set as `set -euo pipefail` on one line, so do not wait for
-  it.
+  each deliberate test of a function with it. `# shellcheck enable=check-set-e-suppressed` at the
+  top of one script turns it on there alone, so start with the scripts that release or deploy. Its
+  report of the first (SC2311) is silent on ShellCheck 0.11.0 when the options are set as `set -euo
+  pipefail` on one line, so do not wait for it.
 - Never test membership by joining an array into a string. With `IFS=$'\n\t'`, a common strict
   setting, `" ${names[*]} "` joins with newlines, so `[[ $s == *" two "* ]]` is false for a name
   that is there (bash 5.3): a runner given two plants by name ran none and exited 0. Loop over the
