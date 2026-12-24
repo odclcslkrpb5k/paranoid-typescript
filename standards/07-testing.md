@@ -372,6 +372,9 @@ A table of numbers copied from a reference is such a pair. A script compares eac
 reference's own source, and is proved with one wrong digit planted (TS-5). Passing tests do not
 stand in for it.
 
+A file path named in a comment is another: a check looks for each one in the tree, leaving out
+those inside a URL.
+
 **Why:** tests run with every permission, so they never see one the production command lacks. An
 image once had no read permission for its own key; every test and the release check passed, and
 only review caught it.
