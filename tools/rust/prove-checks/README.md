@@ -73,8 +73,18 @@ for all), and report a plant that fails it and is meant for another step. The fo
 to name: a plant that makes a line too long stops there, and the step it is for goes unproved. The
 command is split at spaces and run without a shell, and must pass with nothing planted. The runner
 does not know the gate's order, and gives the command no ceiling, so a plant for a step before that
-one has to pass it as well. `cargo fmt --all --check` took 0.09 seconds on these tools, about 7
-seconds for their 81 plants.
+one has to pass it as well.
+
+`{changed}` in the command stands for the files the plant changed, of those the line names, so the
+step costs what the plant touched and not what the project holds: `quick-step: format > *.rs >
+rustfmt --check {changed}`. A file the plant deleted is left out, and with none left the step is
+passed over. With nothing planted it stands for every tracked file the line names, and finding none
+is a failure. rustfmt run this way takes its edition from `rustfmt.toml` or `--edition`, not from
+Cargo.toml. A file it skips only because the `mod` line above it says `#[rustfmt::skip]` is no
+longer skipped: leave it out by name (`*.rs :!src/tables.rs`). In a project of 749 files and 207
+plants, `cargo fmt --all --check` for every plant took `--applies-only` 267 seconds, and this 25. A
+change to `rustfmt.toml` can unformat any file, so it keeps a line of its own: `quick-step: format
+> rustfmt.toml > cargo fmt --all --check`.
 
 The line may be repeated, and the commands are tried in order. That covers clippy, which stops a
 plant just as the formatter does, one line for each crate: `quick-step: clippy > parser > cargo

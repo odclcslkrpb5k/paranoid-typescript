@@ -49,7 +49,10 @@ plant_quick_baseline_ignored() { sed -i '/fn quick_baseline/,/^    }/s/^        
 plant_lost_place_accepted() { sed -i 's/if places != wanted /if places == 0 /' "$main"; }
 plant_places_counted_nested() { sed -i 's/ && !self.nested {/ \&\& (!self.nested || wanted > 0) {/' "$main"; }
 plant_uncounted_counted() { sed -i 's/":(exclude){files}"/":(exclude)none\/{files}"/' "$copy"; }
-plant_quick_files_ignored() { sed -i 's/if !quick.files.is_empty() && !self/if quick.files.len() > 99 \&\& !self/' "$main"; }
+plant_quick_files_ignored() { sed -i 's/if touched.is_empty() {/if touched.len() > 99 {/' "$main"; }
+plant_quick_all_files_given() { sed -i 's/quick.words(&touched)/quick.words(\&self.copy.staged(\&quick.files)?)/' "$main"; }
+plant_quick_deleted_file_given() { sed -i 's/touched.retain(|path| .*/touched.retain(|path| path.starts_with("."));/' "$main"; }
+plant_quick_no_files_accepted() { sed -i '/fn quick_baseline/,/^    }/s/^                continue;$/                wrong.pop();\n                continue;/' "$main"; }
 plant_lost_name_accepted() { sed -i 's/wrong.extend(runner.lost_names()?);/wrong.extend(runner.lost_names()?.into_iter().skip(99));/' "$main"; }
 plant_quick_run_stops() { sed -i 's/ && !options.applies_only {/ \&\& asked > 0 {/' "$main"; }
 plant_full_run_goes_on() { sed -i 's/ && !options.applies_only {/ \&\& !options.applies_only \&\& nested {/' "$main"; }

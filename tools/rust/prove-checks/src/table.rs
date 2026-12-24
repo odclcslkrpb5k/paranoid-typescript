@@ -1,6 +1,8 @@
 //! `tools/plants.txt`: which plants there are, and what the gate must say to each.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsString;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use support::Stop;
@@ -8,6 +10,9 @@ use support::Stop;
 /// Long enough for a cold build and a full gate, short enough that a plant which makes the gate
 /// hang costs minutes and not the night. A project sets its own with `ceiling-seconds:`.
 const DEFAULT_CEILING: Duration = Duration::from_mins(20);
+
+/// In a quick step's command, the place of the files it is to look at.
+const CHANGED: &str = "{changed}";
 
 #[derive(Debug)]
 pub(crate) struct Plant {
@@ -25,6 +30,24 @@ pub(crate) struct QuickStep {
     /// git pathspecs: only a plant that changes one of these files is tried. Empty for all.
     pub(crate) files: Vec<String>,
     pub(crate) command: Vec<String>,
+}
+
+impl QuickStep {
+    /// The command with `files` where it says `{changed}`, or nothing if it wants files and there
+    /// are none.
+    pub(crate) fn words(&self, files: &[PathBuf]) -> Option<Vec<OsString>> {
+        let mut words = Vec::new();
+        for word in &self.command {
+            if word != CHANGED {
+                words.push(word.into());
+            } else if files.is_empty() {
+                return None;
+            } else {
+                words.extend(files.iter().map(OsString::from));
+            }
+        }
+        Some(words)
+    }
 }
 
 /// Where what the reasons of one step's plants name is to be found.
@@ -123,7 +146,7 @@ impl Table {
                     None => (None, words(rest)),
                 };
                 if step.is_empty()
-                    || command.is_empty()
+                    || command.first().is_none_or(|program| program == CHANGED)
                     || files.as_ref().is_some_and(Vec::is_empty)
                 {
                     return Err(Stop::new(
@@ -261,6 +284,7 @@ mod tests {
         assert!(refusal("ceiling-seconds: 0").contains("above 0"));
         assert!(refusal("ceiling-seconds: soon").contains("above 0"));
         assert!(refusal("quick-step: format").contains("gate step > command"));
+        assert!(refusal("quick-step: a > {changed} b").contains("gate step > command"));
         assert!(refusal("quick-step: format > ").contains("gate step > command"));
         assert!(refusal("named-in: tests").contains("gate step > files"));
         assert!(refusal("named-in: tests > ").contains("gate step > files"));

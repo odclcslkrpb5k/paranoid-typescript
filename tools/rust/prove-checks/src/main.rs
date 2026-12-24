@@ -151,7 +151,15 @@ impl Runner<'_> {
     fn quick_baseline(&self) -> Result<Vec<String>, Stop> {
         let mut wrong = Vec::new();
         for quick in self.quick_steps {
-            if let Some(printed) = gate::try_quick_step(quick, self.copy.dir())? {
+            let Some(words) = quick.words(&self.copy.staged(&quick.files)?) else {
+                wrong.push(format!(
+                    "the quick step \"{}\" has no file to look at: nothing matches {}",
+                    quick.step,
+                    quick.files.join(" ")
+                ));
+                continue;
+            };
+            if let Some(printed) = gate::try_quick_step(&words, self.copy.dir())? {
                 wrong.push(format!(
                     "the quick step \"{}\" must pass with nothing planted\n      {printed}",
                     quick.step
@@ -164,10 +172,14 @@ impl Runner<'_> {
     /// Why the planted tree would stop at a quick step instead of the plant's own, if it would.
     fn stopped_early(&self, plant: &Plant) -> Result<Option<String>, Stop> {
         for quick in self.quick_steps.iter().filter(|quick| quick.step != plant.step) {
-            if !quick.files.is_empty() && !self.copy.touches(&quick.files)? {
+            let mut touched = self.copy.touched(&quick.files)?;
+            if touched.is_empty() {
                 continue;
             }
-            if let Some(printed) = gate::try_quick_step(quick, self.copy.dir())? {
+            // A file the plant deleted can be the reason to look, and cannot be looked at.
+            touched.retain(|path| self.copy.dir().join(path).symlink_metadata().is_ok());
+            let Some(words) = quick.words(&touched) else { continue };
+            if let Some(printed) = gate::try_quick_step(&words, self.copy.dir())? {
                 return Ok(Some(format!(
                     "fails at \"{}\", wanted \"{}\"\n      {printed}",
                     quick.step, plant.step

@@ -206,6 +206,26 @@ printf '== all checks passed\n'
     }
 
     #[test]
+    fn a_quick_step_is_given_the_files_a_plant_changed() {
+        let quick = "quick-step: other > ?.txt > ./quick {changed} end\n";
+        let table = format!("{quick}places: a > 2\n{TWO}");
+        let plants = "plant_a() { echo bad > a.txt; rm c.txt; }\nplant_b() { rm b.txt; }\n";
+        let project = Project::new("changed", &table, plants);
+        project.write("c.txt", "good\n");
+        // Passes only when it is given all three, as it is with nothing planted.
+        project.write("quick", "#!/bin/sh\necho \"given: $*\"\n[ $# = 4 ]\n");
+        fs::set_permissions(project.0.join("quick"), fs::Permissions::from_mode(0o755)).unwrap();
+        project.git(&["add", "--all"]);
+        let result = project.run(&["--applies-only"]);
+        expect(&result, 1, &["FAIL  a ", "given: ./a.txt end\n", "1 of 2 plants still apply"]);
+        assert!(!result.1.contains("FAIL  b "), "b leaves no file to look at: {}", result.1);
+
+        project.write("tools/plants.txt", &table.replace("?.txt", "?.text"));
+        let result = project.run(&["--applies-only"]);
+        expect(&result, 1, &["nothing matches ?.text", "no plant was run"]);
+    }
+
+    #[test]
     fn a_plant_that_loses_one_of_its_places_is_reported() {
         let plants = "plant_a() { sed -i 's/^x$/bad/' a.txt; }\n\
                       plant_b() { echo bad > b.txt; chmod +x a.txt; }\n";

@@ -156,12 +156,18 @@ impl Copy {
         Ok(places)
     }
 
-    /// Whether the staged change touches a file that `files` (git pathspecs) selects.
-    pub(crate) fn touches(&self, files: &[String]) -> Result<bool, Stop> {
+    /// The files that `files` (git pathspecs) selects and the staged change touches, deleted ones
+    /// included.
+    pub(crate) fn touched(&self, files: &[String]) -> Result<Vec<PathBuf>, Stop> {
         let names = run(command("git", &self.dir)
-            .args(["diff", "--cached", "--name-only", "--no-renames", &self.tree, "--"])
+            .args(["diff", "--cached", "--name-only", "-z", "--no-renames", &self.tree, "--"])
             .args(files))?;
-        Ok(!names.is_empty())
+        Ok(paths(&names))
+    }
+
+    /// Every staged file that `files` (git pathspecs) selects.
+    pub(crate) fn staged(&self, files: &[String]) -> Result<Vec<PathBuf>, Stop> {
+        Ok(paths(&run(command("git", &self.dir).args(["ls-files", "-z", "--"]).args(files))?))
     }
 
     /// Whether a recorded file that `files` (git pathspecs) selects holds `word`.
@@ -181,6 +187,16 @@ impl Copy {
             ))),
         }
     }
+}
+
+/// The paths in a listing of git's that ends each with a NUL. The `./` keeps a name that starts
+/// with a dash from being read as an option.
+fn paths(listing: &[u8]) -> Vec<PathBuf> {
+    listing
+        .split(|&byte| byte == 0)
+        .filter(|path| !path.is_empty())
+        .map(|path| Path::new(".").join(OsStr::from_bytes(path)))
+        .collect()
 }
 
 /// The paths git tracks at or below `root`, relative to it.

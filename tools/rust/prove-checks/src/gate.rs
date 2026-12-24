@@ -1,6 +1,8 @@
 //! Runs the gate in the copy and reads what it said.
 
+use std::ffi::OsString;
 use std::fs::{self, File};
+use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -9,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use crate::copy::command;
 use crate::grep;
-use crate::table::{Plant, QuickStep, Table};
+use crate::table::{Plant, Table};
 use support::Stop;
 
 /// Names the plant in place, so that the gate's own `--applies-only` step can pass over it.
@@ -56,11 +58,15 @@ pub(crate) struct Run {
 }
 
 /// A command of the project's, to be run in `copy`.
-fn project_command(words: &[String], copy: &Path) -> Result<Command, Stop> {
+fn project_command(words: &[OsString], copy: &Path) -> Result<Command, Stop> {
     let Some((program, args)) = words.split_first() else {
         return Err(Stop::new("the gate has no command"));
     };
-    let program = if program.contains('/') { copy.join(program) } else { PathBuf::from(program) };
+    let program = if program.as_bytes().contains(&b'/') {
+        copy.join(program)
+    } else {
+        PathBuf::from(program)
+    };
     let mut command = command(&program, copy);
     command
         .args(args)
@@ -72,11 +78,11 @@ fn project_command(words: &[String], copy: &Path) -> Result<Command, Stop> {
     Ok(command)
 }
 
-/// Runs one quick step in `copy`. Returns what it printed if it failed.
-pub(crate) fn try_quick_step(quick: &QuickStep, copy: &Path) -> Result<Option<String>, Stop> {
-    let output = project_command(&quick.command, copy)?
+/// Runs the command of one quick step in `copy`. Returns what it printed if it failed.
+pub(crate) fn try_quick_step(words: &[OsString], copy: &Path) -> Result<Option<String>, Stop> {
+    let output = project_command(words, copy)?
         .output()
-        .map_err(|error| Stop::new(format!("could not start {quick:?}: {error}")))?;
+        .map_err(|error| Stop::new(format!("could not start {words:?}: {error}")))?;
     if output.status.success() {
         return Ok(None);
     }
@@ -96,7 +102,8 @@ pub(crate) fn run(
 ) -> Result<Run, Stop> {
     let out = File::create(log).map_err(Stop::io("creating", log))?;
     let err = out.try_clone().map_err(Stop::io("opening", log))?;
-    let mut gate = project_command(&table.gate, copy)?;
+    let words: Vec<OsString> = table.gate.iter().map(OsString::from).collect();
+    let mut gate = project_command(&words, copy)?;
     gate.stdout(out)
         .stderr(err)
         // A group of its own, so that everything the gate started can be ended with it.

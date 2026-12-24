@@ -1,6 +1,7 @@
 # One planted bug per control: `name|gate step|reason`. prove-checks/README.md says how it is read.
 ceiling-seconds: 300
-quick-step: format > *.rs rustfmt.toml > cargo fmt --all --check
+quick-step: format > *.rs > rustfmt --check {changed}
+quick-step: format > rustfmt.toml > cargo fmt --all --check
 named-in: tests > *.rs
 strand: quick_run_stops > full_run_goes_on
 strand: full_run_goes_on > quick_run_stops
@@ -30,6 +31,9 @@ lost_place_accepted|tests|a_plant_that_loses_one_of_its_places_is_reported
 places_counted_nested|tests|a_plant_that_loses_one_of_its_places_is_reported
 uncounted_counted|tests|places_in_files_a_tool_writes_are_not_counted
 quick_files_ignored|tests|a_quick_step_passes_over_a_plant_that_changes_none
+quick_all_files_given|tests|a_quick_step_is_given_the_files_a_plant_changed
+quick_deleted_file_given|tests|a_quick_step_is_given_the_files_a_plant_changed
+quick_no_files_accepted|tests|a_quick_step_is_given_the_files_a_plant_changed
 lost_name_accepted|tests|a_reason_that_names_a_lost_test_is_refused
 names_checked_nested|tests|a_reason_that_names_a_lost_test_is_refused
 quick_run_stops|tests|a_reason_that_names_a_lost_test_is_refused
