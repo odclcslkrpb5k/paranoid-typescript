@@ -319,6 +319,10 @@ pattern. A static analyzer given a
 directory where it expected a project file checked nothing and exited 0; another exited 0 with
 findings whenever it was asked for machine-readable output; a template checker given `--strict`
 before its file pattern took the pattern as the flag's value and checked its default directory
+A case that compared nothing, or skipped part of its work, has an outcome word of its own and never
+prints "ok". The total that calls a run good requires the expected number of cases, none skipped
+and none failed; it is not a count of the lines that say "ok".
+
 instead, which held none of the project's files, and exited 0 (lit-analyzer 2.0.3), while the
 findings its strict mode adds were warnings that exited 0 unless `--maxWarnings 0` was passed; a
 package index update that failed to download exited 0, and the install went ahead from stale
@@ -348,6 +352,10 @@ no tests; whether the claimed set is the right one needs review.
 ### TS-7 (MUST) Something fails when two files that have to agree stop agreeing.
 Production permissions against the paths the container mounts; the environment variables the code
 reads against `.env.example` and the README (RP-1, RP-2); SQL against the schema catalog; a
+A decoder's comparison printed "ok: 0 frames compared, 60 not" for a file whose frames were all of
+a kind it did not support yet. Counting the "ok" lines gave 80 of 80, and 22 of those had compared
+nothing.
+
 deploy's grace period against the longest unit of work a client's retries allow (DE-3). Write the
 check.
 
