@@ -368,9 +368,16 @@ reads against `.env.example` and the README (RP-1, RP-2); SQL against the schema
 deploy's grace period against the longest unit of work a client's retries allow (DE-3). Write the
 check.
 
+A table of numbers copied from a reference is such a pair. A script compares each number with the
+reference's own source, and is proved with one wrong digit planted (TS-5). Passing tests do not
+stand in for it.
+
 **Why:** tests run with every permission, so they never see one the production command lacks. An
 image once had no read permission for its own key; every test and the release check passed, and
 only review caught it.
+
+A decoder's tables held 1,085 numbers copied from a reference. Every conformance test passed, and a
+script that compared them with the reference's source found one that was wrong in its last bit.
 
 **Enforced by:** Engineer — a contract test per pair.
 
