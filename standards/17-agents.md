@@ -48,6 +48,9 @@ no rule for `T`.
 
 **Enforced by:** Engineer — the gate script judges exit statuses, so the agent never has to; and
 Eliminate for background checks, where nothing stands between the check and its status.
+A gate that also records its own pass against the tree, in a record the push requires (SH-10),
+makes a misread status harmless: an agent ran `./check > log; tail log` in the background, was told
+0 for a gate that had failed, and could not have pushed on it.
 
 ### AG-3 (MUST) Report what was checked, and correct the record when wrong.
 See SH-7. When a claim made to a person or another session turns out wrong, tell everyone who was
