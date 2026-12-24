@@ -333,6 +333,31 @@ and review is what found them.
 the "decompression bomb"); gas metering in smart-contract virtual machines charges each operation
 before it runs, the same shape.
 
+### BD-11 (SHOULD) Looking at something untrusted runs nothing and opens nothing that it names. (PROPOSED)
+
+A folder, a repository or a document can name programs to run and files to open, and a tool or
+library asked only to describe it may obey. Before pointing one at a stranger's data, read what its
+configuration and its default options can start or open, and switch each off in the call: by
+command line, environment or an explicit option, never by trusting what the data says.
+
+For `git status`, that means at least the file system monitor (`-c core.fsmonitor=false`), every
+filter the repository's own configuration names, and its submodules, whose configuration names
+filters of their own. An SVG renderer's default may be to read any local file the picture names.
+
+**Why:** a file manager ran `git status` to colour a folder. A repository unpacked from an archive
+could then run a program by being looked at. It was in the old version and in its rewrite, and 122
+random comparisons of the two could not show it. On git 2.47.3, `git status` ran a program named by
+`core.fsmonitor`, by a filter's `clean` or `process`, and by a filter in a submodule's own
+configuration. `--no-optional-locks` stopped none of them. Setting `core.fsmonitor=false` stopped
+the first, an empty `filter.<name>.clean` the second, and `--ignore-submodules=dirty` the last.
+
+**Enforced by:** Engineer — a test in which every program the data can name leaves a mark if it
+runs, and which finds no mark. The same test without the overrides must find each one (TS-5), since
+git runs a filter only on a file it believes may have changed.
+
+**Prior art:** git's `safe.directory`, which refuses a repository owned by someone else. It does
+not help here: whoever unpacks an archive owns what was in it.
+
 ## Open questions
 
 - **Schema library:** zod or valibot (or the owner's generated decoders). Choose on how well the
