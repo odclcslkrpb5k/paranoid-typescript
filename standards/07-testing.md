@@ -319,6 +319,10 @@ it compared, and fails below a set share of the whole. The bug planted to prove 
 cover almost everything. Beside it, a coarser measure leaves nothing out (for pictures, the mean
 colour of each 8-pixel box), and a second planted bug lies wholly inside the masked part.
 
+A case that compared nothing, or skipped part of its work, has an outcome word of its own and never
+prints "ok". The total that calls a run good requires the expected number of cases, none skipped
+and none failed; it is not a count of the lines that say "ok".
+
 **Why:** zero findings over zero subjects is the same green as zero findings over all of them. A
 floor passed twice while three of four statements went unchecked. A floor nobody raises stops
 protecting: one project's test count was held to a floor of 3 with 9 tests present, so six could
@@ -328,10 +332,6 @@ pattern. A static analyzer given a
 directory where it expected a project file checked nothing and exited 0; another exited 0 with
 findings whenever it was asked for machine-readable output; a template checker given `--strict`
 before its file pattern took the pattern as the flag's value and checked its default directory
-A case that compared nothing, or skipped part of its work, has an outcome word of its own and never
-prints "ok". The total that calls a run good requires the expected number of cases, none skipped
-and none failed; it is not a count of the lines that say "ok".
-
 instead, which held none of the project's files, and exited 0 (lit-analyzer 2.0.3), while the
 findings its strict mode adds were warnings that exited 0 unless `--maxWarnings 0` was passed; a
 package index update that failed to download exited 0, and the install went ahead from stale
@@ -352,6 +352,10 @@ them in over 70% of its pixels. It was noticed because the same file failed at a
 Small text is all edges too: a page of it in the wrong colour passed such a check with a perfect
 score, until the mean colours were compared as well.
 
+A decoder's comparison printed "ok: 0 frames compared, 60 not" for a file whose frames were all of
+a kind it did not support yet. Counting the "ok" lines gave 80 of 80, and 22 of those had compared
+nothing.
+
 **Enforced by:** Administer, in review; Engineer where the gate compares a tool's report with the
 build's file list, or the tests in each binary with a committed count (for Rust, [`rust-checks
 test-floor`](../tools/rust/rust-checks/README.md)). Missing Engineer control: a lint rule refusing
@@ -361,10 +365,6 @@ no tests; whether the claimed set is the right one needs review.
 ### TS-7 (MUST) Something fails when two files that have to agree stop agreeing.
 Production permissions against the paths the container mounts; the environment variables the code
 reads against `.env.example` and the README (RP-1, RP-2); SQL against the schema catalog; a
-A decoder's comparison printed "ok: 0 frames compared, 60 not" for a file whose frames were all of
-a kind it did not support yet. Counting the "ok" lines gave 80 of 80, and 22 of those had compared
-nothing.
-
 deploy's grace period against the longest unit of work a client's retries allow (DE-3). Write the
 check.
 
@@ -390,6 +390,10 @@ image built earlier. A suite that drives a long-running service recreates it in 
   checkout) builds into a cache inside itself, and the gate sets that location rather than
   inheriting one from the environment: a cache that names its outputs by a relative path and judges
   them fresh by modification time takes a copy's output for the tree's own.
+- **A script that builds and then runs** cannot run what the build did not just confirm. Let one
+  command do both (`cargo run`), which leaves no old program to reach. Where they must be two, keep
+  the build's output in a file, test the build's own exit status, and stop there if it failed
+  (SH-14).
 
 **Why:** a stale image passes with the same count, colour and duration as a real run. Three green
 suites in one ship ran a tree that was already red. One change that moved a frontend's compiler
@@ -407,16 +411,17 @@ settings into the transformer's own configuration file found four instances of t
 Review found all four; no check could have.
 
 A project whose plant runner copied the tree for each planted bug shared one Rust build directory,
-- **A script that builds and then runs** cannot run what the build did not just confirm. Let one
-  command do both (`cargo run`), which leaves no old program to reach. Where they must be two, keep
-  the build's output in a file, test the build's own exit status, and stop there if it failed
-  (SH-14).
 set by its image, between the copies and the tree. Cargo names a workspace member's outputs by its
 path within the workspace, the same in every copy, and the tree's own test run reused a test binary
 built from a plant: on cargo 1.99.1, with `CARGO_TARGET_DIR` shared, the tree's `cargo test` failed
 on the copy's planted assertion, and passed with a directory of its own. The other direction, a
 tree passing on a stale passing binary, is the one that ships. A mutation tool that copied the tree
 inherited the same setting.
+
+A wrapper ran `cargo build 2>&1 | grep '^error' | head`, then the program. The build failed, and
+the program from the build before it printed 80 results, most of them "ok". Tried again on cargo
+1.99.1, the old program ran and the script exited 0. `set -euo pipefail` is no repair: it stops the
+failed build, and the clean one too, since `grep` exits 1 when it finds no error.
 
 **Enforced by:** Engineer — the test command includes the rebuild; the enumeration test and the
 planted change for caches and filters.
@@ -435,11 +440,6 @@ job's own limit. A broken stream that must deliver part of a body and then fail 
 stream's `pull()`; erroring in `start()` delivers nothing.
 
 **Why:** a fake of the transport leaves the transport untested. A renamed header, a dropped timeout
-A wrapper ran `cargo build 2>&1 | grep '^error' | head`, then the program. The build failed, and
-the program from the build before it printed 80 results, most of them "ok". Tried again on cargo
-1.99.1, the old program ran and the script exited 0. `set -euo pipefail` is no repair: it stops the
-failed build, and the clean one too, since `grep` exits 1 when it finds no error.
-
 and a widened URL pattern all passed until the client had a loopback test. In another project's
 tests, a port from a range at 48300 was found free, then lost to a socket bound to port 0 before
 the test bound it, so the test failed now and then with `AddrInUse`.
