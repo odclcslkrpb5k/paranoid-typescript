@@ -137,6 +137,9 @@ same decoder in safe Rust panics instead. In ladder order:
     `push` with no reservation. A test that decodes in a child process under `ulimit -v`, raised
     in 256 KiB steps from too little to enough, and requires success or an out-of-memory error at
     every step, covers part of it (BD-10).
+    Its failure prints the child's stdout and stderr beside the exit status (SH-14): one such test
+    gave the status alone, and a child that could not read its own input looked like a bug in the
+    decoder.
   - Build every feature set the crate ships. An inventory built without one project's optional
     `threads` feature missed `thread::Scope::spawn`, which panics when no thread can be had;
     `thread::Builder::spawn_scoped` returns the error.
