@@ -719,6 +719,25 @@ itself stays in the suite as an Engineer control against its return (TS-4).
 **Prior art:** fault injection, and deterministic schedulers for concurrent code (loom for Rust,
 CHESS); the "rule of three" in statistics, for the 3n.
 
+### TS-25 (SHOULD) Code that writes what a user cannot get back is tested with each of its system calls failing once. (PROPOSED)
+
+Count the system calls an operation makes, then run it once for each, with that call failing, and
+once more with the process killed there. After every run the same things hold: nothing is lost,
+nothing is half there under its final name, and no failure goes unreported. `strace` does this to
+any program, with no hooks in it: `-e inject=getdents64:error=EIO:when=2` fails the second listing
+call, and `signal=KILL` in place of `error=EIO` kills the process there. The same trace shows what
+no result does, such as `fsync` before `rename`.
+
+**Why:** a disk or a network share fails in the middle, and a test of the normal path never sees
+it. One project ran 1,400 such faults in 18 seconds. They showed that its file manager took a
+folder listing that failed half way for a complete one, and reported a copy with files missing as
+done. That program had passed sanitizers, fuzzing and a review.
+
+**Enforced by:** Engineer — the script, in the gate, which fails when it injected no fault (TS-6).
+
+**Prior art:** SQLite's I/O error and crash tests, which fail the Nth operation for each N;
+`strace`'s own fault injection.
+
 ## Open questions
 
 - **Test runner:** `node:test` or Vitest. Either needs TS-3's leak check added. The examples use
