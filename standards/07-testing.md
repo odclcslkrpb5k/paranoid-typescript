@@ -30,10 +30,18 @@ always runs; never as tests that quietly skip when a variable is unset (TS-10). 
 suite runs uses that engine: a fork is another engine, and so is the same engine at another major
 version.
 
+Keep a throwaway database's files in memory (`--tmpfs /var/lib/mysql` for MariaDB). Its image
+declares that folder a volume, so otherwise every run makes one, and `docker rm -f` leaves it
+behind; `docker rm -fv` removes it, but not after a run that was killed.
+
 **Why:** a 64-bit id that rounded to a different record (BD-4) was found in review; only a test
 against the real engine could pin the fix. One application ran MySQL on developers' machines and
 MariaDB in CI, and wrote `CAST(... AS JSON)`, which MySQL accepts and MariaDB refuses as a syntax
 error (MariaDB 11.8).
+
+One project's test script left a volume of about 200 MB on each run. When the disk was full there
+were 256 of them, 50 GB in all. With the files in memory, neither a finished run nor one killed
+with `kill -9` left any (MariaDB 10.5.23).
 
 **Enforced by:** Engineer — the test command starts the database, and a test compares the
 version the server reports with the production version pinned in the repository (TS-7).
