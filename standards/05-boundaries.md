@@ -284,6 +284,11 @@ its time, on something that comes before the code it was written for, and the te
 without having run that code. The charge removed must not move the ordinary input's cost too, or
 the ratio hides it.
 
+Beside the timing test, test each charge exactly: count the work for n operations and for n and k
+more, and judge the difference, never a total. The subtraction takes the setup out, and no clock is
+involved. In the timing test, keep a class's setup a small part of its allowance, so that the
+operation it is named for spends the rest.
+
 A product of sizes hides a side of 0: a grid 0 wide and four billion high has no cells, passes any
 limit on its area, and is still looped over row by row. Count each side as at least 1, and charge
 a working buffer by its own size, not the output's. What one part of an input leaves in memory for
@@ -311,6 +316,13 @@ in a project that calls such a decoder, removing the charges showed that two fir
 could not fail, and a later class of its own spent its time clearing a buffer until the area
 drawn was made small.
 
+The setup can take the allowance even when it is charged honestly. In a third project, a page-size
+layer cost about 970,000 of the 1,048,576 units a class was given, which left two classes of
+blending about 80,000 to blend with. A planted bug that dropped the charge for blending each layer
+passed the whole gate. Now the groups are small, and a test subtracts the work for 1 operation from
+the work for 101, under one layer and under eleven, and wants the second difference to be over 3
+times the first. It catches that bug.
+
 An icon file listing 65,535 empty entries was refused with no work reported at all. The test of
 cost per unit showed it as an infinite cost.
 
@@ -325,7 +337,8 @@ character. A 9 kB file with 3,000 characters that no font had made that code sea
 installed fonts each time, and was stopped by hand after 55 seconds; with the search bounded it
 took 1.3.
 
-**Enforced by:** Engineer — the meter, its hard limit, and the test of each class's cost per unit.
+**Enforced by:** Engineer — the meter, its hard limit, the test of each class's cost per unit, and
+the exact test of each charge.
 Missing Engineer control: finding the classes. The test holds only the ones someone thought of,
 and review is what found them.
 
