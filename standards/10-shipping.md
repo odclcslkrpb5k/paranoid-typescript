@@ -186,6 +186,9 @@ those final runs. Requirements the tool must meet, each learned from a hole a re
   with a copy of the real index: git trusts a copied entry's size and modification time, so a
   same-size edit made in the same second hashes as the old content. Never export the scratch
   `GIT_INDEX_FILE` to anything else.
+- Let one gate run at a time in a working copy: its entry point takes a lock on the output folder
+  and refuses a second run. Two at once judge each other's half-built files, and either may pass.
+  An agent that took a background run for finished started the next one beside it.
 - Name the remote ref in full (`refs/remotes/origin/main`): a local branch called `origin/main`
   resolves first.
 - Run under `LC_ALL=C`, and read file names with `-z`: under a UTF-8 locale a `grep -z` over file
