@@ -411,6 +411,10 @@ were each met in a real script.
 - A time limit around a tool that has a limit of its own is the longer of the two, and the script
   prints the exit status. `timeout 60` around a tool that waits 60 seconds for something it needs
   ends it before it can say what was missing, and all that is left is status 124.
+- A command kept quiet writes its output to a file, and the script prints the file when it fails.
+  It does not run the command again, louder, to show why: the second run can pass, or fail for a
+  reason of its own. One script built its image again with `--progress=plain`, which Docker's old
+  builder refuses as an unknown flag, so that message would have stood in place of the real one.
 - Never test membership by joining an array into a string. With `IFS=$'\n\t'`, a common strict
   setting, `" ${names[*]} "` joins with newlines, so `[[ $s == *" two "* ]]` is false for a name
   that is there (bash 5.3): a runner given two plants by name ran none and exited 0. Loop over the
