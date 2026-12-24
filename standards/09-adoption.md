@@ -166,3 +166,55 @@ Cathedral and the Bazaar*, 1999); it holds only for eyes that look, which is wha
 
 **Example:** [`rust-checks tool-reviews`](../tools/rust/rust-checks/README.md), for any file that
 holds a pin.
+
+### AD-8 (SHOULD) A program that replaces another is compared with it on generated input, and is not judged by that alone. (PROPOSED)
+
+While both exist, run both on copies of the same made-up input and compare all they do: what they
+answer, what they report, and what is left on the disk (TS-12). Build the input from the pieces the
+rules are about, then damage some of it. A difference is a bug in one of them, or a change made on
+purpose, which the comparison lists with its reason. After the second difference nobody can
+explain, read the old code or library instead of adjusting the new one until it agrees.
+
+The old tests judge the new program only where they run it. A test linked to the old code passes
+whatever the new program does, so convert it to run the program, and see it pass on the old one,
+before porting.
+
+Agreement cannot show a bug that both have. Before the switch, the code that can lose data or be
+attacked is reviewed by a reader who has seen neither the old code's reasons nor the new one's
+(SH-4).
+
+**Why:** a file manager was being rewritten in another language. About 1,500 random file
+operations, run through both in 75 seconds, found a silent corruption in the released version that
+sanitizers, fuzzing, 17 unit tests and a review had missed. Later, 122 runs of file operations
+agreed throughout, and a review then found three faults that were in both: a repository that ran a
+program when looked at (BD-11), a file destroyed by replacing it with a link to itself, and a hard
+link made to a file that had since been replaced. Of that program's 17 old tests of file
+operations, none ran the program.
+
+**Enforced by:** Engineer — the comparison, run in the gate for as long as both exist. Administer
+for the review. No practical Engineer control for it: a bug that both share looks like agreement.
+
+**Prior art:** differential testing (William McKeeman, "Differential Testing for Software", 1998);
+back-to-back testing.
+
+### AD-9 (SHOULD) What the old program did is a list, and each line names a test of the whole new one. (PROPOSED)
+
+Before planning a rewrite, list what the old program does, and what it gets from its toolkit or
+framework besides the obvious: for a desktop toolkit, default applications, the icon theme,
+removable drives and password prompts. Then follow the old code for each job through the interface
+that is to replace it. Reading a proposed interface finds what is wrong in it; walking the old code
+through it finds what is missing.
+
+Each line names a test that runs the program a user would run. A test of the library underneath
+does not count. Before a release, the plan's own promises are read against the same list.
+
+**Why:** a gate shows that what was written works, never that something was forgotten. In one
+rewrite, icons and names for a kind of application were found, cached and tested in a library that
+the window never called; the list had the line, with the library's tests as its proof. The old
+program made 63 different calls to its toolkit that had nothing to do with drawing, and the first
+two drafts of the plan mentioned none of the services behind them. A server was published without a
+check for old kernels that its plan had promised, with every check green.
+
+**Enforced by:** Engineer, where built: a script that fails on a line with no test, or with a test
+that does not run the program. Administer for whether the list is complete. Missing Engineer
+control elsewhere: that script.
