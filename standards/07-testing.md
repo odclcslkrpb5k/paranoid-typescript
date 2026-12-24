@@ -390,6 +390,10 @@ settings into the transformer's own configuration file found four instances of t
 Review found all four; no check could have.
 
 A project whose plant runner copied the tree for each planted bug shared one Rust build directory,
+- **A script that builds and then runs** cannot run what the build did not just confirm. Let one
+  command do both (`cargo run`), which leaves no old program to reach. Where they must be two, keep
+  the build's output in a file, test the build's own exit status, and stop there if it failed
+  (SH-14).
 set by its image, between the copies and the tree. Cargo names a workspace member's outputs by its
 path within the workspace, the same in every copy, and the tree's own test run reused a test binary
 built from a plant: on cargo 1.99.1, with `CARGO_TARGET_DIR` shared, the tree's `cargo test` failed
@@ -414,6 +418,11 @@ job's own limit. A broken stream that must deliver part of a body and then fail 
 stream's `pull()`; erroring in `start()` delivers nothing.
 
 **Why:** a fake of the transport leaves the transport untested. A renamed header, a dropped timeout
+A wrapper ran `cargo build 2>&1 | grep '^error' | head`, then the program. The build failed, and
+the program from the build before it printed 80 results, most of them "ok". Tried again on cargo
+1.99.1, the old program ran and the script exited 0. `set -euo pipefail` is no repair: it stops the
+failed build, and the clean one too, since `grep` exits 1 when it finds no error.
+
 and a widened URL pattern all passed until the client had a loopback test. In another project's
 tests, a port from a range at 48300 was found free, then lost to a socket bound to port 0 before
 the test bound it, so the test failed now and then with `AddrInUse`.
