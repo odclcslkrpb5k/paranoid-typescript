@@ -408,6 +408,9 @@ were each met in a real script.
   top of one script turns it on there alone, so start with the scripts that release or deploy. Its
   report of the first (SC2311) is silent on ShellCheck 0.11.0 when the options are set as `set -euo
   pipefail` on one line, so do not wait for it.
+- A time limit around a tool that has a limit of its own is the longer of the two, and the script
+  prints the exit status. `timeout 60` around a tool that waits 60 seconds for something it needs
+  ends it before it can say what was missing, and all that is left is status 124.
 - Never test membership by joining an array into a string. With `IFS=$'\n\t'`, a common strict
   setting, `" ${names[*]} "` joins with newlines, so `[[ $s == *" two "* ]]` is false for a name
   that is there (bash 5.3): a runner given two plants by name ran none and exited 0. Loop over the
