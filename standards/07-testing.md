@@ -307,7 +307,8 @@ checks all three.
 
 A comparison that leaves parts out (masked pixels, ignored fields, skipped rows) reports how much
 it compared, and fails below a set share of the whole. The bug planted to prove it makes the mask
-cover almost everything.
+cover almost everything. Beside it, a coarser measure leaves nothing out (for pictures, the mean
+colour of each 8-pixel box), and a second planted bug lies wholly inside the masked part.
 
 **Why:** zero findings over zero subjects is the same green as zero findings over all of them. A
 floor passed twice while three of four statements went unchecked. A floor nobody raises stops
@@ -335,6 +336,8 @@ in the others.
 A comparison of two renderers masked the pixels near an edge. On small images at low resolution
 that was nearly every pixel, so it reported 0.0 difference for pages that plainly differed, one of
 them in over 70% of its pixels. It was noticed because the same file failed at a higher resolution.
+Small text is all edges too: a page of it in the wrong colour passed such a check with a perfect
+score, until the mean colours were compared as well.
 
 **Enforced by:** Administer, in review; Engineer where the gate compares a tool's report with the
 build's file list, or the tests in each binary with a committed count (for Rust, [`rust-checks
