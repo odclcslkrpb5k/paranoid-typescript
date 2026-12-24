@@ -326,6 +326,13 @@ same decoder in safe Rust panics instead. In ladder order:
   project. Record it as equivalent for the lines that only join such flags. Leaving out every one
   with `--exclude-re 'replace \| with \^'` also drops those whose bits overlap, where the change
   is real.
+- **No library sets `test = false` (TS-6).** Under `[lib]`, it keeps the library's own unit tests
+  from running, and nothing says so. With one failing test in `src/`, `cargo test` and `cargo
+  nextest run` passed, and so did `cargo clippy --all-targets`, which compiles the test and does
+  not run it (cargo 1.99.1, nextest 0.9.146). `test-floor` lists only what nextest does, so it
+  missed it too. One project wrote six such tests in a crate whose tests were meant to live in
+  `tests/`. Leave the setting out: a library with no unit tests is then a binary with a floor of
+  `0`, and the first one added runs and fails the floor until it is counted.
 - **Peak memory needs a process per test (TS-6).** `VmHWM` is the whole process's high-water mark,
   and `cargo test` runs every test of a binary in one process: on cargo 1.99.1 two tests printed
   the same process id. Read that way, one project measured 22 to 31 bytes per pixel where the truth
