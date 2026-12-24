@@ -21,7 +21,7 @@ RUN cd /tmp \
 
 # The standard's own tools. Read each before adopting it, and each change before moving the commit:
 # the gate wants the review in docs/tool-reviews.md (AD-7).
-ARG PARANOID_TOOLS_REV=465162c272e82bea3792550a0972091193eecafc
+ARG PARANOID_TOOLS_REV=50a54288e888b48c9e231dd2885dc03eb6737409
 RUN cargo install --locked --root /usr/local \
       --git https://github.com/odclcslkrpb5k/paranoid-typescript --rev "$PARANOID_TOOLS_REV" \
       panic-sites prove-checks rust-checks

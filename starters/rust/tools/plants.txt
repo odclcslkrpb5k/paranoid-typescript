@@ -2,7 +2,8 @@
 # the gate gets a line here and a function in tools/plants.sh.
 ceiling-seconds: 600
 uncounted: Cargo.lock
-quick-step: format > *.rs rustfmt.toml > cargo fmt --all --check
+quick-step: format > *.rs > rustfmt --check {changed}
+quick-step: format > rustfmt.toml > cargo fmt --all --check
 named-in: tests > *.rs
 
 unreviewed_tool|tool reviews|docs/tool-reviews.md has no "## 0{40}"
