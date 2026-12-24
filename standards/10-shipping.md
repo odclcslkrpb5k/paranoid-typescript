@@ -128,7 +128,17 @@ that call is out of reach, the first field of Linux's `/proc/thread-self/schedst
 processor just before each reading of that file, since it is brought up to date only when the
 scheduler runs. Running time leaves out sleep, I/O and other threads' work, so it cannot stand for
 how long a user waits. Nor does it hold still under load, when threads share a core: a fixed limit
-still needs the correction above, and only the ratio of two costs does without it.
+still needs the correction above. The ratio of two costs does without it only when their samples
+are taken in turn.
+
+Where each input's best of N samples is compared with another's, take one sample of every input,
+then go round again, N times. Samples of one input taken back to back share the same busy moment.
+Ten identical inputs were timed, best of 5, beside a load that came and went on the other hardware
+thread of the same core. Back to back, the dearest came out over 1.3 times the cheapest in 160 of
+200 trials, by the wall clock and by the thread's running time alike; taken in turn, in 28 by the
+wall clock and 30 by running time. Taking turns lowers the odds and does not remove them: with the
+load on the same hardware thread it made no improvement (24 and 35 of 200 by the wall clock). So
+the limit keeps a wide margin over what a clean tree measures.
 
 **Why:** of the reporting rules, this is the one that most often separated a real result from a
 plausible one. A browser gate that fails on any task over 50 ms failed three runs on tasks of 52 to
