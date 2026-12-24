@@ -164,6 +164,11 @@ same decoder in safe Rust panics instead. In ladder order:
 - **Frozen install (TC-3).** Every cargo command in the gate passes `--locked`. A manifest's
   version requirement changed without the lockfile fails the first such command, on cargo 1.99.1
   with "cannot update the lock file ... because --locked was passed to prevent this" (exit 101).
+- **Check the age of every locked version, not only of what was asked for (TC-4).** Cargo resolves
+  what lies under a pinned crate to the newest version its requirements allow. In one project an
+  exact pin 15 days old brought in packages published 1, 3, 5 and 7 days before. The registry's
+  index gives each version's publish time as `pubtime` (`https://index.crates.io/se/rd/serde`), and
+  that project's gate refuses any version in `Cargo.lock` younger than its minimum.
 - **A git dependency is pinned by its full commit (TC-3, TC-11).** Cargo 1.99.1 accepted a
   seven-character `rev`, and a branch or tag moves, so the gate requires 40 hex digits. Nothing in
   cargo stops two revs of one crate in one build: two members pinning different revs built with
