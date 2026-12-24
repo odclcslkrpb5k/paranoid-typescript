@@ -227,6 +227,11 @@ A tolerance (a window, a margin, a slack, an epsilon) is a guard, and its mutant
 widened, not only removed. Cases that all sit well inside it, or need none, kill the removal and
 let a tolerance a hundred times wider survive, so a test keeps a case just outside it.
 
+A bug planted to push a measurement past a limit is caught by a margin, not only by a verdict.
+Record beside the limit what was measured with the bug and without it, and for the input meant to
+show the bug, not only the worst of them all. If that input's own figure hardly moves, it does not
+reach the planted code, and the plant was caught by chance: mend the input, not the limit.
+
 A concurrency test names why nothing but its guard makes the second session wait, and its mutant is
 the guard removed. Two administrators demoting each other was meant to test a lock on the tenant's
 row; with that lock removed the test still passed, because the audit row's foreign key to the
@@ -257,6 +262,12 @@ the next two reviews each found a state the fix had not considered. Three projec
 sets of planted bugs again under a runner that checks the step: in each, some had come to fail at
 an earlier step than their own, six of 112 in one, and in another nothing had proved the shell
 linter since its scripts were wrapped.
+
+A cost test allowed 6 times the ordinary cost for a unit of work. A bug planted in it was caught
+when it was written, and passed a day later on the same code. Measured again, it came to about 5.5
+times in one run and 2 in another, where the clean tree gave 1.6. The input meant to show it was
+malformed and never reached the work. A well-formed one gave 23 times, with the clean tree
+unchanged.
 
 One project's wait for a window manager searched `xprop`'s answer for "window". With none running
 the answer is "no such atom on any window", so the wait could not fail, and it hid that the window
