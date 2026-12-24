@@ -299,6 +299,11 @@ product (to find a font, load a resource, resolve a name), the work done in the 
 bound of its own, over the whole input and not only per call, and a class of input that calls it as
 often as it can.
 
+Starting a thread is work too, and a meter that counts bytes or pixels does not see it. The number
+started depends on how many threads were asked for, never on how many items the input claims: start
+that many once, and hand them the items. The test of cost per unit also runs the threaded entry
+point, by the wall clock, since a thread's own running time leaves out the others.
+
 **Why:** code that cannot crash can still be made to work forever. Two reviews of an image
 decoder that was clean under every lint and fuzzer found four ways to spend without limit:
 thousands of tiny progressive scans, each revisiting every block; floods of table segments; a
@@ -336,6 +341,12 @@ A renderer that metered all its own work asked the product's code to find a font
 character. A 9 kB file with 3,000 characters that no font had made that code search all 659
 installed fonts each time, and was stopped by hand after 55 seconds; with the search bounded it
 took 1.3.
+
+A 555-byte image that claimed 65,536 grid cells took 1.2 seconds on three threads and 1 ms on one,
+with the same work reported for both. The tests comparing threaded with single-threaded output
+passed, since the pictures were equal. A fuzzer found it by its timeout, once its target ran the
+threaded entry point as well. In a trial for this rule, on an idle machine (rustc 1.99.1), a start
+cost 20 to 35 microseconds, which makes 1.3 to 2.3 seconds for 65,536.
 
 **Enforced by:** Engineer — the meter, its hard limit, the test of each class's cost per unit, and
 the exact test of each charge.
