@@ -573,6 +573,10 @@ both with the original input before believing it.
 A published suite seldom says what it leaves out. Measure which branches of the parser no file in
 it reaches, make a file for each, and list in the README those that still have none.
 
+Where a format has options and kinds of input (a colour picture, a grey one, one with
+transparency), cross them: every pair of an option and a kind appears in at least one file. An
+option tried on one kind says nothing about the others.
+
 **Why:** a fixture written by hand covers the cases its author thought of, and an agent thinks of
 the same ones each time. Recorded fixtures (TS-11) cover what real systems send; mutation testing
 (TS-5) measures whether the tests catch bugs. Generated inputs cover what neither does: the input
@@ -587,6 +591,9 @@ wherever a row needed padding.
 A decoder read a count three times where the format has it once, in a feature few files use. All 40
 files of the format's official suite passed. Of about 173 files tried, one failed, and the project
 had made that one itself.
+
+The same decoder's tests tried one encoder option on RGB pictures only. It failed on RGB with
+transparency, which came to light by accident, in a test of something else.
 
 A protocol's fuzz target held a check that had not followed a new kind of request, and would have
 stopped on any valid one. In months of runs the fuzzer never made one; generated seeds met it at
