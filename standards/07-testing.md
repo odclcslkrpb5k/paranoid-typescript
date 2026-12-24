@@ -501,6 +501,11 @@ never throws and always returns a `Result` (ER-1); everything a generator of val
 is accepted; and where there is a serializer, parsing what it wrote gives back the same value. Keep
 each failing case the tool finds as an ordinary fixture.
 
+Give a fuzz target at least one accepted input of every kind it handles, made by a generator, and
+assert that each is accepted. Put each bad value in each place on purpose, beside the same input
+with a good value there, which must be accepted: otherwise it may be refused for another reason.
+Where a parser's output is handed on, the target also checks that the next step takes it.
+
 Where a format can write one value in many ways, keep a suite that writes the same value through
 each of its features: any file that decodes differently is wrong, with no reference decoder needed.
 Check the licence of a published suite before committing it, since one may allow conformance
@@ -517,6 +522,12 @@ the format's conformance suite showed it. The same project found suites of the o
 two image formats published under a permissive licence, while the standard body's own allowed
 conformance testing only. In another, a reference program misread icons that it had written itself,
 wherever a row needed padding.
+
+A protocol's fuzz target held a check that had not followed a new kind of request, and would have
+stopped on any valid one. In months of runs the fuzzer never made one; generated seeds met it at
+once. In the same project 1,062 random inputs held no message whose only fault was a file name of
+`..`, so a decoder that accepted that passed. Its check of the next step found, within seconds,
+that one file name too long to send would have cost a whole folder its answer.
 
 **Enforced by:** Engineer — the property tests, with a fixed seed in CI and a varying one in a
 scheduled run that records its seed, so any failure reproduces. Missing Engineer control: a test
