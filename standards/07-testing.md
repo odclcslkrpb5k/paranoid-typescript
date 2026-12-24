@@ -422,6 +422,9 @@ time, in what the real service reads: wherever it still answers, the client must
 answer. Nulling some member must also change the answer, or the fixture never reached what it was
 written for.
 
+A stand-in for a program or service refuses a question it does not know, and the test fails on that
+refusal. It never falls back to the answer to another question.
+
 **Why:** a fake that carries a field the service never sends passes every test while production
 reads nothing. One consumer's fakes still carried fields an upstream service had stopped sending;
 in production it would have flagged every record as missing data. A parser tested only on a
@@ -430,6 +433,11 @@ a typed client that the server sends as null, one of them null on most records, 
 client-against-server test still passed, since its fixture filled every member; production would
 have refused every such record. The nulling pass failed on each of five nullability mutants, and
 its guard caught a fixture deliberately routed to the wrong query.
+
+A comparison of two programs replaced `git` with a script that made up its answers. The programs
+began to ask a new kind of question, the script gave it the old kind of answer, and the test went
+on passing on most seeds while comparing nothing new. One seed, for which the two error texts
+differed, gave it away.
 
 **Enforced by:** Engineer — the shape check refuses a non-conforming fake. Higher, where possible:
 the service that owns the contract publishes the recorded shape with its client (RP-5).
