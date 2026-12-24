@@ -189,7 +189,13 @@ No `catch` that neither records nor returns the failure; no unawaited promise (L
 marks work done after it failed. Where a failure is tolerated on purpose — a best-effort cleanup —
 record it and say so in the code.
 
+An operation that can be done, skipped or stopped returns those three cases, never a boolean that
+means "carry on": some caller will read it as "it worked".
+
 **Why:** of every defect class seen across the projects behind this standard, this one recurs most.
+
+A file manager's copy returned true after an error the user had chosen to skip, and the move that
+called it then deleted the original.
 
 **Enforced by:** Engineer for the promise half (LN-4) and the `catch` placement (ER-3); Administer
 for the rest, in review. Missing Engineer control: a lint rule refusing a `catch` block or
