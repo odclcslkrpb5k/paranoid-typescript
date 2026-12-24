@@ -129,6 +129,10 @@ same decoder in safe Rust panics instead. In ladder order:
     rustc 1.99.1 no line was left for a `push`, an `extend_from_slice` or a new vector's `resize`
     straight after the reservation that covers it; one stayed where the compiler could not see
     that it does, as for `resize(v.len() + n, 0)`.
+    `Cow::to_mut` copies borrowed data with an allocation that cannot return an error, so a
+    `try_reserve` on the line after it comes too late, and a review that looks for a `push` without
+    a reservation passes it. On rustc 1.99.1 it left a `handle_error` line; matching on
+    `Cow::Borrowed` and copying into a `Vec` reserved with `try_reserve_exact` left none.
   - That limits the control: a function that already has such a line gets no second one for a
     `push` with no reservation. A test that decodes in a child process under `ulimit -v`, raised
     in 256 KiB steps from too little to enough, and requires success or an out-of-memory error at
