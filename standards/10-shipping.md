@@ -107,6 +107,10 @@ it replaced, while by wall time it was 17 to 28 ms slower, because the old one s
 threads of its own; pinned to one core (`taskset`), wall time agreed with the counts. A comparison
 reports both, or names the one it gates on and why.
 
+Before correcting a step that fails under load, read it uncorrected on a quiet host and compare it
+with its limit. If it nearly fails there too, load was only the last push: find what the time is
+spent on, and measure again any limit that was taken on another machine.
+
 A benchmark of a faster path (a cache, a second instance handing over to the first) proves in the
 measured run itself that the path was taken: a counter, a log line, a trace. That it was taken when
 started by hand says nothing about the harness, which starts it in another environment. A time
@@ -164,6 +168,10 @@ shared a core and the chain leaves most of a core idle. In a trial for this rule
 busy loop on the core's other thread), code that parsed numbers into a list took 2.0 times as long,
 a chain of multiplications 1.0, independent additions 1.6, and code that hashed words into a table
 2.0.
+
+The project with the chain then read its check on a quiet machine: 59.6 ns against a limit of 60,
+set on another machine. Of that, 43 ns went on a list that grew by doubling. Reserving its room
+once brought the check to 16.8 ns, with the limit unchanged and no correction needed.
 
 One project's times after a change matched those from before it, because its cache was never hit.
 The benchmark was a Python script, the cache's key covered the environment, and Python adds
