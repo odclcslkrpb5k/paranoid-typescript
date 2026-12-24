@@ -560,6 +560,9 @@ Check the licence of a published suite before committing it, since one may allow
 testing and nothing else (TC-11). Where a reference program is the judge and disagrees, compare
 both with the original input before believing it.
 
+A published suite seldom says what it leaves out. Measure which branches of the parser no file in
+it reaches, make a file for each, and list in the README those that still have none.
+
 **Why:** a fixture written by hand covers the cases its author thought of, and an agent thinks of
 the same ones each time. Recorded fixtures (TS-11) cover what real systems send; mutation testing
 (TS-5) measures whether the tests catch bugs. Generated inputs cover what neither does: the input
@@ -570,6 +573,10 @@ the format's conformance suite showed it. The same project found suites of the o
 two image formats published under a permissive licence, while the standard body's own allowed
 conformance testing only. In another, a reference program misread icons that it had written itself,
 wherever a row needed padding.
+
+A decoder read a count three times where the format has it once, in a feature few files use. All 40
+files of the format's official suite passed. Of about 173 files tried, one failed, and the project
+had made that one itself.
 
 A protocol's fuzz target held a check that had not followed a new kind of request, and would have
 stopped on any valid one. In months of runs the fuzzer never made one; generated seeds met it at
