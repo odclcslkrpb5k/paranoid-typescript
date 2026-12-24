@@ -122,6 +122,12 @@ and judge the lowest. The threshold stays as it was, and a planted slowdown must
 the host loaded (TS-5). The reference time holds for one machine, so it is recorded with the
 machine it was taken on.
 
+The fixed work must slow as the measured code does, so it is work of the same shape (the same mix
+of branches, memory and arithmetic) on other data and through other code. Show that it does: run
+both beside a busy loop pinned to the other hardware thread of their core, and compare how much
+each slowed. Cap the correction, since the lowest of several corrected samples is the one corrected
+the most; a sample that needs more than the cap is reported as contention, not as a pass.
+
 A test that compares two costs on one thread reads the thread's own running time, not the wall
 clock, so time spent waiting for a processor is not counted: `CLOCK_THREAD_CPUTIME_ID`, or where
 that call is out of reach, the first field of Linux's `/proc/thread-self/schedstat`. Yield the
@@ -151,6 +157,13 @@ test of the ratio between two costs failed three times in two days on a busy mac
 clock the ratio had read 22; by running time it read 4.6 beside 24 busy loops and 4.8 alone. In a
 trial for this rule, work of 0.31 ms read as 0.02 ms from `schedstat` without the yield, and as
 0.31 ms with it; beside 24 busy loops on 12 processors the same work's running time doubled.
+
+A project that tried the correction used a chain of multiplications as its fixed work. With every
+hardware thread busy the chain slowed by 6% and the measured code by 40 to 50%, because two threads
+shared a core and the chain leaves most of a core idle. In a trial for this rule (Xeon E-2186G, a
+busy loop on the core's other thread), code that parsed numbers into a list took 2.0 times as long,
+a chain of multiplications 1.0, independent additions 1.6, and code that hashed words into a table
+2.0.
 
 One project's times after a change matched those from before it, because its cache was never hit.
 The benchmark was a Python script, the cache's key covered the environment, and Python adds
