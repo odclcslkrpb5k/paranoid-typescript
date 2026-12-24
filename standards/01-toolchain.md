@@ -29,6 +29,11 @@ test runs through these files, on a workstation and in CI alike, with the same c
 README's prerequisites are Docker and nothing else. Development and test images get names of their
 own (DB-2), and a check rebuilds the image in the same command that runs it (TS-8).
 
+A build step that works through a list ends by comparing how many items it handled with how many
+there should be (TS-6), since a check made on each item says nothing when there are none. The list
+is a file copied in, or words of the command itself, not a heredoc in the `Dockerfile`: Docker's
+old builder drops a heredoc's lines without a word.
+
 **Why:** a project that leans on what the workstation happens to have runs differently on every
 workstation, and differently again in CI. The machine that wrote this standard's examples had a
 Node eight major versions behind the project; an agent's interactive shell ran a different `grep`
@@ -36,6 +41,12 @@ from the one its scripts ran (AG-6); and the examples' git-driven tools went unt
 as long as git was not part of their environment. The environment as a file also gives the rules
 that need one somewhere to live: the network cut off for tests (TS-1), the runtime pinned once
 (TC-1).
+
+A project moved to a machine whose Docker had no buildx, where `docker build` falls back to the old
+builder. Its image step read seven names and checksums from a heredoc, and downloaded and verified
+each. The loop ran no times, the step passed, and the image was tagged with the folder empty; only
+a test that reads those files noticed. The same happens with `DOCKER_BUILDKIT=0` on Docker 29.8.1:
+a loop over two lines wrote no file and exited 0, where BuildKit wrote both.
 
 **Enforced by:** Engineer — CI runs the compose service and nothing else, so a dependency the files
 do not declare fails there. Missing Engineer control: a check that the README, the CI workflow and
