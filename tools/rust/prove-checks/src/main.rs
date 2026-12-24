@@ -191,9 +191,14 @@ impl Runner<'_> {
         let (places, wanted) =
             (self.copy.places(&self.table.uncounted)?, self.table.places(&plant.name));
         if places != wanted && !self.nested {
+            let zero = if wanted == 0 {
+                " (0 is only for a plant that changes nothing but files named in `uncounted:`)"
+            } else {
+                ""
+            };
             return Ok(Some(format!(
                 "the plant changed {places} place(s), wanted {wanted}: a pattern of it matches \
-                 more or less than it did, or tools/plants.txt needs `places: {} > {places}`",
+                 more or less than it did, or tools/plants.txt needs `places: {} > {places}`{zero}",
                 plant.name
             )));
         }
@@ -264,9 +269,6 @@ fn run(options: &Options) -> Result<bool, Stop> {
     let plants = Plants::new(script_path);
     let mut wrong = plants.mismatches(&table, &root)?;
     wrong.extend(gate::refuse_empty_reasons(&table.plants, &work.join("sample"))?);
-    if !wrong.is_empty() {
-        return report(&wrong);
-    }
 
     let copy = Copy::record(&root, work.join("tree"))?;
     let runner = Runner {
@@ -279,16 +281,21 @@ fn run(options: &Options) -> Result<bool, Stop> {
         nested,
     };
     if !nested {
-        let lost = runner.lost_names()?;
-        if !lost.is_empty() {
-            return report(&lost);
-        }
+        wrong.extend(runner.lost_names()?);
+    }
+    // A full run takes hours, so it stops here. The quick one goes on, to show in one run
+    // everything there is to mend.
+    if !wrong.is_empty() && !options.applies_only {
+        return report(&wrong);
+    }
+    for line in &wrong {
+        say(&format!("FAIL  {line}"))?;
     }
     runner.copy.restore()?;
-    let wrong =
+    let unready =
         if options.applies_only { runner.quick_baseline()? } else { runner.baseline(&selected)? };
-    if !wrong.is_empty() {
-        return report(&wrong);
+    if !unready.is_empty() {
+        return report(&unready);
     }
 
     let mut missed = 0_usize;
@@ -307,8 +314,15 @@ fn run(options: &Options) -> Result<bool, Stop> {
     runner.copy.restore()?;
     let done = if options.applies_only { "still apply" } else { "were caught" };
     let caught = selected.len().saturating_sub(missed);
-    say(&format!("prove-checks finished: {caught} of {} plants {done}", selected.len()))?;
-    Ok(missed == 0)
+    let table_wrong = match wrong.len() {
+        0 => String::new(),
+        lines => format!(", and {lines} failure(s) in the table (above)"),
+    };
+    say(&format!(
+        "prove-checks finished: {caught} of {} plants {done}{table_wrong}",
+        selected.len()
+    ))?;
+    Ok(missed == 0 && wrong.is_empty())
 }
 
 fn report(wrong: &[String]) -> Result<bool, Stop> {

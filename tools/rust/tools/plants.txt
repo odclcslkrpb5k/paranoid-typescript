@@ -2,7 +2,8 @@
 ceiling-seconds: 300
 quick-step: format > *.rs rustfmt.toml > cargo fmt --all --check
 named-in: tests > *.rs
-places: unpaired_accepted > 2
+strand: quick_run_stops > full_run_goes_on
+strand: full_run_goes_on > quick_run_stops
 
 unquoted_variable|shell scripts|SC2086
 script_not_executable|shell scripts|tools/prove-checks: not committed executable
@@ -31,6 +32,9 @@ uncounted_counted|tests|places_in_files_a_tool_writes_are_not_counted
 quick_files_ignored|tests|a_quick_step_passes_over_a_plant_that_changes_none
 lost_name_accepted|tests|a_reason_that_names_a_lost_test_is_refused
 names_checked_nested|tests|a_reason_that_names_a_lost_test_is_refused
+quick_run_stops|tests|a_reason_that_names_a_lost_test_is_refused
+full_run_goes_on|tests|a_reason_that_names_a_lost_test_is_refused
+table_failures_forgotten|tests|a_reason_that_names_a_lost_test_is_refused
 unpaired_accepted|tests|plants_and_functions_must_pair_up
 no_ceiling|tests|a_gate_that_hangs_is_ended_with_everything_it_started
 children_survive|tests|a_gate_that_hangs_is_ended_with_everything_it_started

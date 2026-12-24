@@ -76,6 +76,13 @@ does not know the gate's order, and gives the command no ceiling, so a plant for
 one has to pass it as well. `cargo fmt --all --check` took 0.09 seconds on these tools, about 7
 seconds for their 81 plants.
 
+The line may be repeated, and the commands are tried in order. That covers clippy, which stops a
+plant just as the formatter does, one line for each crate: `quick-step: clippy > parser > cargo
+clippy -p parser --all-targets --locked --quiet -- -D warnings`. It does not see a crate broken by
+a change in one it depends on. For the four small crates here it took `--applies-only` from 12
+seconds to 23 for 90 plants, and to 34 the first time. Time it before keeping it: it is worth less
+than the full runs it saves only while it stays quick.
+
 Schedule the full run as well, or run it whenever the gate changes. `--applies-only` cannot see a
 plant that still applies and now fails at any other earlier step than the one it is for, which
 leaves that step unproved. One project's full run found six of those among 112.
@@ -87,7 +94,8 @@ line that step printed matches the reason. Lines that report a test passing are 
 `cargo nextest` and `cargo test` are known, and `passing: <regex>` adds a project's own. Without
 that, a plant whose own test passed would count as caught whenever some other test failed.
 
-Refused before any plant runs:
+Refused before any plant runs, except that `--applies-only` reports the reasons and names below
+and goes on, so that one run shows everything there is to mend:
 
 - a reason that would match any failure (`error`, `.`, `FAILED`, `panicked at`);
 - a reason the gate already prints in that step with nothing planted;

@@ -129,7 +129,7 @@ printf '== all checks passed\n'
             let project =
                 Project::new("vacuous", &format!("a|first|{reason}\nb|second|b is"), TWO_SH);
             let result = project.run(&["--applies-only"]);
-            expect(&result, 1, &["would match any failure", "no plant was run"]);
+            expect(&result, 1, &["would match any failure", "2 of 2 plants still apply, and 1 "]);
         }
         expect(&Project::new("vacuous", "a|first|(", TWO_SH).run(&[]), 2, &["grep"]);
     }
@@ -240,6 +240,10 @@ printf '== all checks passed\n'
         }
         project.git(&["add", "--all"]);
         expect(&project.run(&["--applies-only"]), 0, &["2 of 2 plants still apply"]);
+        project.write("tools/plants.txt", &format!("places: a > 0\n{table}"));
+        let result = project.run(&["--applies-only"]);
+        expect(&result, 1, &["changed 1 place(s), wanted 0", "0 is only for a plant that"]);
+        project.write("tools/plants.txt", &table);
 
         // The hand-made edit is lost, and the file the tool writes still changes.
         project.write("a.txt", "bad\n");
@@ -272,11 +276,13 @@ printf '== all checks passed\n'
         project.git(&["add", "--all"]);
         expect(&project.run(&["--applies-only"]), 0, &["2 of 2 plants still apply"]);
         project.write("t.rs", "fn a_new_name() {}\n");
-        for args in [&["--applies-only"][..], &[]] {
-            let result = project.run(args);
-            expect(&result, 1, &["a: its reason names an_old_name, which is nowhere in *.rs"]);
-            expect(&result, 1, &["no plant was run"]);
-        }
+        let lost = "a: its reason names an_old_name, which is nowhere in *.rs";
+        expect(&project.run(&[]), 1, &[lost, "no plant was run"]);
+        // The quick run shows everything there is to mend.
+        expect(&project.run(&["--applies-only"]), 1, &[lost, "2 of 2 plants still apply, and 1 "]);
+        project.write("b.txt", "bad\n");
+        let result = project.run(&["--applies-only"]);
+        expect(&result, 1, &[lost, "FAIL  b ", "changed nothing", "1 of 2 plants still apply"]);
         let planted =
             project.command(&["--applies-only"]).env("PROVE_CHECKS_PLANTED", "b").output().unwrap();
         expect(&said(&planted), 0, &["1 of 1 plants still apply"]);

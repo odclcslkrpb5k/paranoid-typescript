@@ -50,10 +50,13 @@ plant_lost_place_accepted() { sed -i 's/if places != wanted /if places == 0 /' "
 plant_places_counted_nested() { sed -i 's/ && !self.nested {/ \&\& (!self.nested || wanted > 0) {/' "$main"; }
 plant_uncounted_counted() { sed -i 's/":(exclude){files}"/":(exclude)none\/{files}"/' "$copy"; }
 plant_quick_files_ignored() { sed -i 's/if !quick.files.is_empty() && !self/if quick.files.len() > 99 \&\& !self/' "$main"; }
-plant_lost_name_accepted() { sed -i 's/^        if !lost.is_empty() {/        if lost.len() > 99 {/' "$main"; }
+plant_lost_name_accepted() { sed -i 's/wrong.extend(runner.lost_names()?);/wrong.extend(runner.lost_names()?.into_iter().skip(99));/' "$main"; }
+plant_quick_run_stops() { sed -i 's/ && !options.applies_only {/ \&\& asked > 0 {/' "$main"; }
+plant_full_run_goes_on() { sed -i 's/ && !options.applies_only {/ \&\& !options.applies_only \&\& nested {/' "$main"; }
+plant_table_failures_forgotten() { sed -i 's/Ok(missed == 0 && wrong.is_empty())/Ok(missed == 0)/' "$main"; }
 plant_names_checked_nested() { sed -i 's/^    if !nested {/    if !nested || asked > 0 {/' "$main"; }
 plant_quick_steps_nested() { sed -i 's/quick_steps = &\[\];/quick_steps = \&table.quick_steps;/' "$main"; }
-plant_unpaired_accepted() { sed -i 's/^    if !wrong.is_empty() {/    if wrong.len() > 9 {/' "$main"; }
+plant_unpaired_accepted() { sed -i 's/plants.mismatches(&table, &root)?;/plants.mismatches(\&table, \&root)?;\n    wrong.clear();/' "$main"; }
 
 # --- how it runs the gate --------------------------------------------------------------------
 plant_no_ceiling() {
