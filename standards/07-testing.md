@@ -227,6 +227,10 @@ A tolerance (a window, a margin, a slack, an epsilon) is a guard, and its mutant
 widened, not only removed. Cases that all sit well inside it, or need none, kill the removal and
 let a tolerance a hundred times wider survive, so a test keeps a case just outside it.
 
+A file that passes is evidence only about the decisions its data depends on. Before a set of sample
+files is trusted, plant a fault in each decision the code makes and see at least one file fail. A
+fault that no file notices needs a file whose data makes the wrong value matter.
+
 A bug planted to push a measurement past a limit is caught by a margin, not only by a verdict.
 Record beside the limit what was measured with the bug and without it, and for the input meant to
 show the bug, not only the worst of them all. If that input's own figure hardly moves, it does not
@@ -268,6 +272,11 @@ when it was written, and passed a day later on the same code. Measured again, it
 times in one run and 2 in another, where the clean tree gave 1.6. The input meant to show it was
 malformed and never reached the work. A well-formed one gave 23 times, with the clean tree
 unchanged.
+
+A decoder computed the width of a selector from the wrong count, and 18 of 26 sample files still
+passed. Each of those had one or two code tables, so a wrong selector landed on the same table as a
+right one; the files with 3 or more failed. Once all 80 of its results passed, three faults were
+planted before the figure was believed, and 24 results failed, some for each fault.
 
 One project's wait for a window manager searched `xprop`'s answer for "window". With none running
 the answer is "no such atom on any window", so the wait could not fail, and it hid that the window
