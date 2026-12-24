@@ -143,6 +143,11 @@ same decoder in safe Rust panics instead. In ladder order:
   - Build every feature set the crate ships. An inventory built without one project's optional
     `threads` feature missed `thread::Scope::spawn`, which panics when no thread can be had;
     `thread::Builder::spawn_scoped` returns the error.
+    The same holds for clippy, the tests and the fuzz targets: code behind a feature is not
+    compiled, so not checked, until a step turns the feature on. A structure test reads the
+    features from each `Cargo.toml` and fails when one is missing from the gate's list or the
+    inventory's (TS-6), with a planted bug to prove it, and each fuzz target also calls the entry
+    points a feature adds (BD-10).
 - **Protect** what the lints miss with `panic = "unwind"`, and decide at each boundary whether a
   panic costs one stranger's work (ER-5) or the process (ER-9). Measured in a release build:
   - A panic on a spawned thread ended only that thread. The process carried on and exited 0, and
