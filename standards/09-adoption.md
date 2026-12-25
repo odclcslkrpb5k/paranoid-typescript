@@ -27,6 +27,9 @@ for most of CP-1 (CP-1 gives the detail), while one agent-written codebase that 
   compiler needs no suppression comments that way.
 - **The gate compares against the committed baseline at origin**, not the working tree's copy, so a
   change cannot raise the baseline and add the violation in one commit.
+- **A command that writes a list of reviewed exceptions marks each entry it adds as unreviewed**,
+  and the gate fails while a mark is left. Writing the list again keeps the mark; whoever has read
+  the entry takes it away.
 - **New files are clean from their first commit**: the baseline covers only files that existed when
   it was taken.
 - **Key entries on rule, file and count, never on line positions**, which churn with every edit.
@@ -37,13 +40,22 @@ for most of CP-1 (CP-1 gives the detail), while one agent-written codebase that 
 **Why:** turning everything on at once means thousands of errors; one change fixing them all would
 be unreviewable, and an agent "fixing" them in bulk tends to add casts.
 
+A list that one command brings up to date can be accepted unread. An agent recorded 16 new ways for
+a program to end and staged them without a look; the gate would have passed. On review, 10 of the
+16 could be removed.
+
 **Enforced by:** Engineer — both baselines in the gate. Known hole: within one file, a fixed
 violation can be traded for a new one of the same rule, leaving the count unchanged. Review covers
 that; no Engineer control for it is known.
 
+Engineer for an entry nobody has marked as read. Administer for the reading itself, since a mark
+can be taken away unread. No practical Engineer control: a tool cannot tell whether an entry was
+read.
+
 **Prior art:** ESLint bulk suppressions (ESLint 9.24); betterer; the general "ratchet" technique.
 
-**Example:** [`tools/tsc-baseline.ts`](../examples/tools/tsc-baseline.ts).
+**Example:** [`tools/tsc-baseline.ts`](../examples/tools/tsc-baseline.ts), and
+[`panic-sites`](../tools/rust/panic-sites/README.md) for the marks.
 
 ### AD-3 (MUST) Compiler flags first; retake the lint baseline after every compiler change.
 Typed lint rules read the compiler's types, so a compiler flag changes what they report. Lint the
