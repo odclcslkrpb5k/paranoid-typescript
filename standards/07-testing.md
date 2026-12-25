@@ -589,6 +589,10 @@ assert that each is accepted. Put each bad value in each place on purpose, besid
 with a good value there, which must be accepted: otherwise it may be refused for another reason.
 Where a parser's output is handed on, the target also checks that the next step takes it.
 
+Where two functions answer about the same input (one reads the size, the other the whole picture),
+the target runs both: whenever the second succeeds, so does the first, and what both report is
+equal.
+
 Where a format can write one value in many ways, keep a suite that writes the same value through
 each of its features: any file that decodes differently is wrong, with no reference decoder needed.
 Check the licence of a published suite before committing it, since one may allow conformance
@@ -639,6 +643,9 @@ stopped on any valid one. In months of runs the fuzzer never made one; generated
 once. In the same project 1,062 random inputs held no message whose only fault was a file name of
 `..`, so a decoder that accepted that passed. Its check of the next step found, within seconds,
 that one file name too long to send would have cost a whole folder its answer.
+
+A video library's quick look at a file and its decoder disagreed about which frame came first when
+two time markers stood before a frame. A fuzz target that ran both found it within 75 seconds.
 
 **Enforced by:** Engineer — the property tests, with a fixed seed in CI and a varying one in a
 scheduled run that records its seed, so any failure reproduces. Missing Engineer control: a test
