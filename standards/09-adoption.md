@@ -42,7 +42,8 @@ be unreviewable, and an agent "fixing" them in bulk tends to add casts.
 
 A list that one command brings up to date can be accepted unread. An agent recorded 16 new ways for
 a program to end and staged them without a look; the gate would have passed. On review, 10 of the
-16 could be removed.
+16 could be removed. With the marks, that project's next such change stopped the gate with 54 new
+entries, and each was reviewed.
 
 **Enforced by:** Engineer — both baselines in the gate. Known hole: within one file, a fixed
 violation can be traded for a new one of the same rule, leaving the count unchanged. Review covers
