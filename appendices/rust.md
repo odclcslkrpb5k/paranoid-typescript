@@ -342,6 +342,12 @@ same decoder in safe Rust panics instead. In ladder order:
   project. Record it as equivalent for the lines that only join such flags. Leaving out every one
   with `--exclude-re 'replace \| with \^'` also drops those whose bits overlap, where the change
   is real.
+- **Testing one crate leaves out the tests of the crates that use it (TS-5).** On cargo-mutants
+  27.1.0 a function in a crate `low`, tested only from a crate that depends on it, had 5 of 5
+  mutants missed, and 5 of 5 caught with `--test-workspace=true`; by default only the mutated
+  crate's tests run. `cargo test -p low` exits 0 there with no test run (cargo 1.99.1), where
+  cargo-nextest 0.9.146 exits 4. For a quick run, `cargo nextest run --workspace -E 'rdeps(low)'`
+  takes `low` and all that depend on it.
 - **No library sets `test = false` (TS-6).** Under `[lib]`, it keeps the library's own unit tests
   from running, and nothing says so. With one failing test in `src/`, `cargo test` and `cargo
   nextest run` passed, and so did `cargo clippy --all-targets`, which compiles the test and does
