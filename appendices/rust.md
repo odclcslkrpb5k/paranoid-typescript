@@ -349,6 +349,11 @@ same decoder in safe Rust panics instead. In ladder order:
   missed it too. One project wrote six such tests in a crate whose tests were meant to live in
   `tests/`. Leave the setting out: a library with no unit tests is then a binary with a floor of
   `0`, and the first one added runs and fails the floor until it is counted.
+- **A count of failures from nextest is more than its "failed" (AG-2).** On cargo-nextest 0.9.146,
+  a run of four tests of which three fail ended with `1/4 tests run: 0 passed, 1 failed`, since it
+  stops at the first; `--no-fail-fast` gave `3 failed`. A test ended by `terminate-after` is
+  counted apart, as `1 timed out`, so a run with one of each read `1 failed`. A filter that matches
+  nothing exits 4, and 0 under `--no-tests=pass`.
 - **Peak memory needs a process per test (TS-6).** `VmHWM` is the whole process's high-water mark,
   and `cargo test` runs every test of a binary in one process: on cargo 1.99.1 two tests printed
   the same process id. Read that way, one project measured 22 to 31 bytes per pixel where the truth
