@@ -192,16 +192,28 @@ record it and say so in the code.
 An operation that can be done, skipped or stopped returns those three cases, never a boolean that
 means "carry on": some caller will read it as "it worked".
 
+State kept from one call to the next carries a failure with it. When one item of a stream is lost
+or damaged, everything held is marked as not whole, and so is each result built on it, until an
+item that depends on nothing held replaces it.
+
 **Why:** of every defect class seen across the projects behind this standard, this one recurs most.
 
 A file manager's copy returned true after an error the user had chosen to skip, and the move that
 called it then deleted the original.
+
+A video decoder that lost one frame decoded the next ones from the older frames it still held, with
+no error, and handed them over as sound. Reading the code found it. Fuzzing could not, since
+nothing crashed, nor could comparison with a reference decoder, which was only ever given sound
+files.
 
 **Enforced by:** Engineer for the promise half (LN-4) and the `catch` placement (ER-3); Administer
 for the rest, in review. Missing Engineer control: a lint rule refusing a `catch` block or
 rejection handler that neither returns a failure nor records one through the project's logger. No
 practical Engineer control for a path that marks failed work done: judging it needs to know what
 done means for that work.
+
+Missing Engineer control for kept state: a property test that drops each item of a sound stream in
+turn, and requires every later result either to equal the whole stream's or to be marked.
 
 ### ER-7 (MUST NOT) Answer an impossible case with a default.
 A regex group the pattern requires is checked, and a missing one is a `panic()` or the function's
