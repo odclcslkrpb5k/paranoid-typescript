@@ -220,6 +220,10 @@ see it go on waiting. The probe must also leave the thing as it found it: an X s
 its last client disconnects, and refuses connections meanwhile, so a loop that probes a test
 display with `xdpyinfo` can make the next program fail. Start such a display with `Xvfb -noreset`.
 
+A wait for a job looks for its end, not for the outcomes its author thought of: a line the job's
+wrapper always writes last, whatever happened, or the exit of its process. The status is read after
+that.
+
 A fix that routes callers through a safe helper is mutated at each call site: one mutant per
 caller restores the old call, or skips the helper. A helper whose own tests kill every mutant says
 nothing about whether its callers use it. A caller whose old call no longer compiles in place is
@@ -298,6 +302,9 @@ had missed one.
 Another project moved code into a shared package, and its quick plant tool then called seven
 planted bugs missed. It ran the tests of the changed package only, and the tests that catch those
 bugs were in a package that uses it.
+
+An agent waited 19 minutes for a gate that had failed within seconds, because the pattern it waited
+for did not include that kind of failure. The gate's wrapper now always writes one last line.
 
 One project's decoder used threads for pictures of 32,768 pixels or more, and its fuzz target
 refused any over 8,192, so the fuzzer never reached the threaded code.
