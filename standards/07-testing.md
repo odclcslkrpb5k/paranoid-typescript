@@ -239,7 +239,9 @@ not thereby tested; write the mutant so that it compiles.
 
 A tool that saves time by running only the tests of the package a mutant is in also runs those of
 every package that depends on it. Code moved into a shared package often leaves its tests behind in
-the package that uses it, so each tool that picks tests by package is checked when code moves.
+the package that uses it, so each tool that picks tests by package is checked when code moves. A
+mutant that only a dependent's tests catch still shows a gap where the package is published for
+others: its public functions are tested in the package itself.
 
 A test that two ways to one result agree (several threads and one, a fast path and a slow one) also
 passes when the second way is never taken. Another test shows that it is taken, by a count the code
