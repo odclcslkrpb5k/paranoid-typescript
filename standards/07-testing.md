@@ -212,6 +212,9 @@ A comment that says a line is needed for a behaviour is a claim, and is mutated 
 remove the line and run the test of that behaviour. A survivor means the line goes, or the comment
 does, and the test is strengthened if the behaviour is real.
 
+What a test's own name or comment says it covers is a claim too. A bug planted in that very thing
+shows whether the test ever reaches it.
+
 A condition a script waits on is a check too. Run it once with the thing it waits for absent, and
 see it go on waiting. The probe must also leave the thing as it found it: an X server resets when
 its last client disconnects, and refuses connections meanwhile, so a loop that probes a test
@@ -289,6 +292,9 @@ had missed one.
 Another project moved code into a shared package, and its quick plant tool then called seven
 planted bugs missed. It ran the tests of the changed package only, and the tests that catch those
 bugs were in a package that uses it.
+
+A decoder's test was meant for what one part of a picture hands on to the next frame. It decoded a
+single frame, so nothing used what was handed on, and it passed.
 
 A decoder computed the width of a selector from the wrong count, and 18 of 26 sample files still
 passed. Each of those had one or two code tables, so a wrong selector landed on the same table as a
