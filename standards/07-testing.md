@@ -229,6 +229,12 @@ A tool that saves time by running only the tests of the package a mutant is in a
 every package that depends on it. Code moved into a shared package often leaves its tests behind in
 the package that uses it, so each tool that picks tests by package is checked when code moves.
 
+A test that two ways to one result agree (several threads and one, a fast path and a slow one) also
+passes when the second way is never taken. Another test shows that it is taken, by a count the code
+keeps in test builds, and a planted bug that always takes the first way makes that test fail. Where
+the second way is used only above some size, tests and fuzz targets, whose inputs are small, run
+with that size lowered.
+
 A bug planted to prove one step of a gate counts only when the gate stops at that step, for that
 step's reason. A gate that fails somewhere earlier has said nothing about the step. The steps
 before it change, so the whole set is run again on a schedule and whenever the gate changes, not
@@ -292,6 +298,9 @@ had missed one.
 Another project moved code into a shared package, and its quick plant tool then called seven
 planted bugs missed. It ran the tests of the changed package only, and the tests that catch those
 bugs were in a package that uses it.
+
+One project's decoder used threads for pictures of 32,768 pixels or more, and its fuzz target
+refused any over 8,192, so the fuzzer never reached the threaded code.
 
 A decoder's test was meant for what one part of a picture hands on to the next frame. It decoded a
 single frame, so nothing used what was handed on, and it passed.
