@@ -417,6 +417,8 @@ image built earlier. A suite that drives a long-running service recreates it in 
   command do both (`cargo run`), which leaves no old program to reach. Where they must be two, keep
   the build's output in a file, test the build's own exit status, and stop there if it failed
   (SH-14).
+  An edit made by a script is a link in the same chain: it fails when its old text is not there
+  exactly once (AG-5), and nothing is built or run after it.
 
 **Why:** a stale image passes with the same count, colour and duration as a real run. Three green
 suites in one ship ran a tree that was already red. One change that moved a frontend's compiler
@@ -452,6 +454,9 @@ A wrapper ran `cargo build 2>&1 | grep '^error' | head`, then the program. The b
 the program from the build before it printed 80 results, most of them "ok". Tried again on cargo
 1.99.1, the old program ran and the script exited 0. `set -euo pipefail` is no repair: it stops the
 failed build, and the clean one too, since `grep` exits 1 when it finds no error.
+
+A comparison run after a failed build reported "0 of 84 the same", and that was the old program's
+score. Later an edit did not apply, and the script gave the last result again as if it were new.
 
 **Enforced by:** Engineer — the test command includes the rebuild; the enumeration test and the
 planted change for caches and filters.
