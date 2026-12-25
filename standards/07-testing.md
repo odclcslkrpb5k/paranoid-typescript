@@ -161,8 +161,10 @@ tool:
 The outcome of a mutant that runs out of time is read from its log. If a test had failed before the
 time was up, it was caught. The runner is told to end the other tests at the first failure, so that
 a slow one cannot use up the time. If no test had failed, the mutant may hang, or the tests may
-only have been slow: it is run again alone before it is counted. The time allowed is several times
-what the tests take under the load the run itself makes, not what they take by themselves.
+only have been slow: it is run again alone before it is counted. When it runs out of time again and
+the log shows the same tests unfinished, it hangs or nearly does, and counts as caught. The time
+allowed is several times what the tests take under the load the run itself makes, not what they
+take by themselves.
 
 Judge a mutant by every test that exercises the guarded code, not only the file named after it. A
 mutant behind an earlier guard that already rules its case out is equivalent and survives: record
@@ -321,7 +323,9 @@ One project ran its mutants beside other work, and 34 ended in a timeout. Run ag
 caught, 3 were missed, and 2 timed out once more: one hung, and in the other a test had already
 failed. In its next run 67 of 87 timeouts had a failed test in their log. The runner had waited for
 a slow test to finish. The limit was three times the 10 seconds that the tests take by themselves,
-and beside the run's own copies they took up to 28 with nothing wrong.
+and beside the run's own copies they took up to 28 with nothing wrong. For another of its decoders
+16 of 18 timeouts were timeouts again, with the same eight tests unfinished in every log, and the
+other 2 were missed.
 
 An agent waited 19 minutes for a gate that had failed within seconds, because the pattern it waited
 for did not include that kind of failure. The gate's wrapper now always writes one last line.
