@@ -303,6 +303,10 @@ limit on its area, and is still looped over row by row. Count each side as at le
 a working buffer by its own size, not the output's. What one part of an input leaves in memory for
 later parts is charged too: one function stores it, and counts it before storing.
 
+A promise about memory ("no more than N bytes a pixel") has a test of its own: decode in a child
+process whose address space is capped (`ulimit -v`) at what an idle child needs plus what is
+promised, and require success. A planted bug that holds everything in memory must make it fail.
+
 A meter counts only the work of the code that holds it. Where a metered library calls back into the
 product (to find a font, load a resource, resolve a name), the work done in the callback has a
 bound of its own, over the whole input and not only per call, and a class of input that calls it as
