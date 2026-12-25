@@ -151,7 +151,8 @@ tool:
   nothing and is refused, found by trying it on a sample of them and on lines of one character
   (each letter, digit and some marks: `.`, `.*`, `^`, `x?`, `e` and `[^x]` all match one);
 - keeps a whole copy of each mutated file, keyed on its full path, and restores from the copy,
-  never from version control, which discards uncommitted work;
+  never from version control, which discards uncommitted work; the restored file gets a new
+  modification time (TS-8);
 - proves that it planted something: it compares the planted copy with that copy as it was just
   before, never with the live tree, and a plant that changed nothing is an outcome of its own,
   neither caught nor missed;
@@ -408,6 +409,10 @@ image built earlier. A suite that drives a long-running service recreates it in 
   checkout) builds into a cache inside itself, and the gate sets that location rather than
   inheriting one from the environment: a cache that names its outputs by a relative path and judges
   them fresh by modification time takes a copy's output for the tree's own.
+- **A file put back gets a new time.** A build tool that compares modification times takes a file
+  restored with its old time as unchanged, and runs what was built from the version it replaced.
+  `cp -p`, `rsync -a` and plain `tar x` keep the old time; `cp`, `tar xm` and a git checkout write
+  a new one.
 - **A script that builds and then runs** cannot run what the build did not just confirm. Let one
   command do both (`cargo run`), which leaves no old program to reach. Where they must be two, keep
   the build's output in a file, test the build's own exit status, and stop there if it failed
@@ -435,6 +440,13 @@ built from a plant: on cargo 1.99.1, with `CARGO_TARGET_DIR` shared, the tree's 
 on the copy's planted assertion, and passed with a directory of its own. The other direction, a
 tree passing on a stale passing binary, is the one that ships. A mutation tool that copied the tree
 inherited the same setting.
+
+Another project's plant tool unpacked a fresh copy with `tar` for each planted bug, over one build
+directory. Its first run with nothing planted failed on a test that was green, because cargo ran
+the build of the last bug. Tried again on cargo 1.99.1 with `tar` and with `cp -p`, a bug planted
+in one crate also took the credit for the next, planted in another; with `tar xm`, `cp` and `git
+read-tree -u`, each failure was the planted crate's own. This standard's own example restored with
+`cp -p` until then.
 
 A wrapper ran `cargo build 2>&1 | grep '^error' | head`, then the program. The build failed, and
 the program from the build before it printed 80 results, most of them "ok". Tried again on cargo

@@ -15,7 +15,9 @@ import {
   readdirSync,
   realpathSync,
   rmSync,
+  statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -116,6 +118,22 @@ test("a mutant is applied, judged by its run's failing tests, and the file put b
     mutations(s).map((line) => line.split("\t")[0]),
     ["killed", "SURVIVED", "SURVIVED"],
   );
+});
+
+test("the file put back is no older than what was built from the mutant", (t) => {
+  const s = Scratch.create(t);
+  s.write("guard.txt", GUARD);
+  const guard = path.join(s.work, "guard.txt");
+  const longAgo = new Date("2001-02-03T04:05:06Z");
+  utimesSync(guard, longAgo, longAgo);
+  const build = `touch built; ${asTest('grep -q "x < 0" guard.txt')}`;
+  const killed = s.run("mutate", [
+    ...["guard.txt", "x < 0", "false", GUARDED, "--"],
+    ...["sh", "-c", build],
+  ]);
+  assert.equal(killed.code, 0, killed.stderr);
+  assert.equal(s.read("guard.txt"), GUARD);
+  assert.ok(statSync(guard).mtimeMs >= statSync(path.join(s.work, "built")).mtimeMs);
 });
 
 test("a mutant is killed only by a failing test the runner counts, never by a failure alone", (t) => {

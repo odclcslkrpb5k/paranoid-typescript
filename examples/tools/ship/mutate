@@ -97,7 +97,7 @@ for kept in "$state"/*.orig; do
   if [ -n "$kept_hash" ] && [ "$kept_hash" = "$whose_hash" ]; then
     rm -f "$kept" "${kept%.orig}.path"
   else
-    die "a run that never finished left $whose's original at $kept; put it back (cp -p it over" \
+    die "a run that never finished left $whose's original at $kept; put it back (cp it over" \
       "that file) and remove it"
   fi
 done
@@ -142,8 +142,11 @@ before="$(sha256sum <"$file")"
     rm -f "$original.part" "$original" "$named_by"
     die "could not keep a copy of $file; nothing was changed"
   }
+# With a new time: a build tool that compares times would take the mutant's build, newer than the
+# original's old time, for the build of the file put back.
 restore() {
-  { { [ "$(sha256sum <"$file" 2>/dev/null)" = "$before" ] || cp -p "$original" "$file"; } &&
+  { { [ "$(sha256sum <"$file" 2>/dev/null)" = "$before" ] ||
+      { cp -p "$original" "$file" && touch "$file"; }; } &&
     [ "$(sha256sum <"$file" 2>/dev/null)" = "$before" ]; } ||
     { echo "mutate: *** $file was not restored; its original is at $original" >&2; exit 2; }
   rm -f "$original" "$named_by"
