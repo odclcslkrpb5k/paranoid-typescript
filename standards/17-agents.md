@@ -37,10 +37,11 @@ pathspec from the root), and it has a rule for every form of line the command ca
 form, not only against the listing it is meant to catch.
 
 A count of failures is such a check: searching the output of a build that failed finds none. It is
-printed only once the run is shown to have happened, beside the number of cases that ran, taken
-from the runner's own summary. A script written to be used once is held to this too. One helper
-that builds, stops on a failed build, runs, and prints both numbers saves writing it again each
-time.
+printed only once the run is shown to have happened, beside the number of cases that ran and the
+number that should have, taken from the runner's own summary. A run that stopped at its first
+failure has not counted the rest, and a test ended by a time limit may be counted under a word of
+its own. A script written to be used once is held to this too. One helper that builds, stops on a
+failed build, runs, and prints the numbers saves writing it again each time.
 
 **Why:** `tail` exits zero whatever the check did, and `grep` reports only whether it matched, so a
 failing check read through either can look like a pass. An agent ran `check > log; echo exit $?`
