@@ -573,6 +573,9 @@ A comparison made to choose, replace or upgrade a dependency calls it the way th
 through the product's own adapter. Calling the libraries directly compares the libraries, and says
 nothing of what the adapter makes of their answers.
 
+Recorded results are matched by the name of the input each came from, never by position. An input
+that only one side has is named as added or missing, a kind of its own.
+
 **Why:** normalising both sides hides exactly the differences it normalises. A comparison that
 trimmed both sides reported agreement, and a fix built on it moved one system away from the other
 while three checks said they agreed.
@@ -580,6 +583,9 @@ while three checks said they agreed.
 A comparison of two renderers, called directly on 14,489 real files, found none that the new one
 refused. Through the product's adapter 11 of those sound files would have been refused and 11 more
 marked damaged, because the adapter misread one of the library's flags (BD-1).
+
+A project compared its decoder's results over a fuzz corpus with a recorded list, line by line.
+Twice the corpus gained a file, and everything after it looked different.
 
 **Enforced by:** Engineer — the comparison classifies.
 
