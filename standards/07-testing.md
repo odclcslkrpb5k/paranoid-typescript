@@ -699,8 +699,10 @@ the limit, and a planted bug that moves the limit (TS-5).
 
 Real files and encoders leave most rarely used header fields untouched too. A small helper in the
 tests writes a header field by field from a short text, each field with its width and value, and
-puts a known marker after it. The test checks the values, and that the marker is what the parser
-reads next, so a field read at the wrong width fails even where its value is not used.
+puts a known marker after it, one that is not zero. The test checks the values, and that the marker
+is what the parser reads next, so a field read at the wrong width fails even where its value is not
+used. A test that compares only the fields misses a flag read where the format has none, when the
+bits that follow happen to be 0.
 
 Where a format has options and kinds of input (a colour picture, a grey one, one with
 transparency), cross them: every pair of an option and a kind appears in at least one file. An
@@ -736,7 +738,10 @@ reference decoder still matched it bit for bit, since no encoder writes a value 
 
 In a video decoder 93 of 1,193 mutants were missed, most of them in header fields that files seldom
 use. With headers written by such a helper, 147 of 152 mutants run again there were caught, and the
-project judges the other 5 to be equivalent.
+project judges the other 5 to be equivalent. In another of its decoders 143 of 837 mutants were
+missed, although it matched the reference to the last bit with every encoder option tried. With
+such headers, a second run of those missed in 7 of its 11 files left 22, which the project reads as
+changing nothing in the output.
 
 That project then had its decoder for still pictures make its own files, for features its encoder
 does not write, and compared 12,000 of them with the reference. It reports about nine places where
