@@ -657,9 +657,10 @@ reference decoder still matched it bit for bit, since no encoder writes a value 
 
 That project then had its decoder for still pictures make its own files, for features its encoder
 does not write, and compared 12,000 of them with the reference. It reports about nine places where
-the reference departs from the specification's text. It put each of those faults into a copy of its
-own decoder: most went unnoticed by the official streams' checksums, although a comment already
-said that the streams backed its reading.
+the reference departs from the specification's text as the project reads it. Eight came up while it
+made the two agree on those files, and one on an official stream. It put the faults into copies of
+its own decoder, and the official streams' checksums noticed two, although a comment already said
+that the streams backed its reading.
 
 A protocol's fuzz target held a check that had not followed a new kind of request, and would have
 stopped on any valid one. In months of runs the fuzzer never made one; generated seeds met it at
