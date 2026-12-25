@@ -73,6 +73,9 @@ docker compose run --rm shell panic-sites --record
 docker compose run --rm shell rust-checks test-floor --record --workspace
 ```
 
+`panic-sites` puts `unreviewed: ` before each line it adds, and the gate fails until you have read
+the line and taken that away.
+
 ## What it leaves out
 
 These depend on the project, and the [Rust appendix] covers each: fuzzing every decoder, which
