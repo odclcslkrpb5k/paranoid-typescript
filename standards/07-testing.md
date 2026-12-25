@@ -158,8 +158,11 @@ tool:
   neither caught nor missed;
 - runs one mutant at a time, and nothing else reads the tree while a mutant is applied.
 
-A timeout is a kill only where the tests had the machine to themselves. A mutant that ran out of
-time beside other work is run again alone before it is counted.
+The outcome of a mutant that runs out of time is read from its log. If a test had failed before the
+time was up, it was caught. The runner is told to end the other tests at the first failure, so that
+a slow one cannot use up the time. If no test had failed, the mutant may hang, or the tests may
+only have been slow: it is run again alone before it is counted. The time allowed is several times
+what the tests take under the load the run itself makes, not what they take by themselves.
 
 Judge a mutant by every test that exercises the guarded code, not only the file named after it. A
 mutant behind an earlier guard that already rules its case out is equivalent and survives: record
@@ -306,9 +309,11 @@ Another project moved code into a shared package, and its quick plant tool then 
 planted bugs missed. It ran the tests of the changed package only, and the tests that catch those
 bugs were in a package that uses it.
 
-One project ran its mutants beside other work on 8 cores. Of the first 246, 34 ended in a timeout,
-and nothing told a mutant that hung from a machine that was busy. It stopped the run, to repeat it
-alone.
+One project ran its mutants beside other work, and 34 ended in a timeout. Run again, 29 were
+caught, 3 were missed, and 2 timed out once more: one hung, and in the other a test had already
+failed. In its next run 67 of 87 timeouts had a failed test in their log. The runner had waited for
+a slow test to finish. The limit was three times the 10 seconds that the tests take by themselves,
+and beside the run's own copies they took up to 28 with nothing wrong.
 
 An agent waited 19 minutes for a gate that had failed within seconds, because the pattern it waited
 for did not include that kind of failure. The gate's wrapper now always writes one last line.
