@@ -158,6 +158,9 @@ tool:
   neither caught nor missed;
 - runs one mutant at a time, and nothing else reads the tree while a mutant is applied.
 
+A timeout is a kill only where the tests had the machine to themselves. A mutant that ran out of
+time beside other work is run again alone before it is counted.
+
 Judge a mutant by every test that exercises the guarded code, not only the file named after it. A
 mutant behind an earlier guard that already rules its case out is equivalent and survives: record
 it as equivalent, naming the guard, rather than count it caught. The guard rules the case out from
@@ -302,6 +305,10 @@ had missed one.
 Another project moved code into a shared package, and its quick plant tool then called seven
 planted bugs missed. It ran the tests of the changed package only, and the tests that catch those
 bugs were in a package that uses it.
+
+One project ran its mutants beside other work on 8 cores. Of the first 246, 34 ended in a timeout,
+and nothing told a mutant that hung from a machine that was busy. It stopped the run, to repeat it
+alone.
 
 An agent waited 19 minutes for a gate that had failed within seconds, because the pattern it waited
 for did not include that kind of failure. The gate's wrapper now always writes one last line.
