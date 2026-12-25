@@ -368,9 +368,19 @@ names and the command a step's record holds are compared in one form: a timer th
 script's path resolved to an absolute one resolves the rule's the same way, or a rule naming
 `deploy/rehearse.sh` never matches a rehearsal that passed.
 
+A gate that saves time by testing only the packages a change can affect needs more than their
+declared dependencies. A test may read another package's files by path (a fixture, a fuzz seed, a
+shared script), so a check finds each such path and requires that a change to it selects the
+package that reads it. A path no pattern names selects everything, and a run of the whole gate
+still judges the selection.
+
 **Why:** a table of which suites to run, applied from an agent's memory, was skipped. Its first
 encoding failed open four ways — an invalid regex counted as no match, a last line without a
 newline was skipped, the file could edit away its own rule, a rename hid the old path.
+
+One project's gate chose packages by their dependencies and by a table of paths. Two tests that
+read other packages' files were missing from the table. A run of the full gate found one of them. A
+check now looks for such paths, with a planted bug to prove it.
 
 **Enforced by:** Engineer — the ship tool.
 
