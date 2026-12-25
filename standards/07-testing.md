@@ -602,8 +602,22 @@ Check the licence of a published suite before committing it, since one may allow
 testing and nothing else (TC-11). Where a reference program is the judge and disagrees, compare
 both with the original input before believing it.
 
+Agreement with one reference program is evidence, not proof, since the reference has faults of its
+own. Compare with a second source that does not share them, such as the checksums a published suite
+carries.
+
+A comment that says a published file settles a disputed reading is a claim, and is tested: plant
+the other reading (TS-5) and see that file fail. A reading no file settles rests on the
+specification's text alone, and the README lists it as such.
+
 A published suite seldom says what it leaves out. Measure which branches of the parser no file in
 it reaches, make a file for each, and list in the README those that still have none.
+
+Where no program at hand writes some feature of a compressed format, the decoder can make the files
+itself. In test builds, each value it asks its entropy decoder for is chosen at random from a fixed
+seed and written down by a matching encoder, so whatever the decoder can read becomes a file. A
+reference program then says whether it reads the file the same way. Where the decoder misreads the
+format, so do its files, and only the reference can show it.
 
 Files made by an encoder hold only what the format allows, so they say nothing about where a parser
 stops accepting. Each limit on validity has a test with numbers made for it, one on each side of
@@ -640,6 +654,12 @@ never met the edge of a strip in them. Only the larger files of an outside suite
 
 A limit in a video decoder was planted as 4 where the format says 7. All 33 films compared with a
 reference decoder still matched it bit for bit, since no encoder writes a value past the limit.
+
+That project then had its decoder for still pictures make its own files, for features its encoder
+does not write, and compared 12,000 of them with the reference. It reports about nine places where
+the reference departs from the specification's text. It put each of those faults into a copy of its
+own decoder: most went unnoticed by the official streams' checksums, although a comment already
+said that the streams backed its reading.
 
 A protocol's fuzz target held a check that had not followed a new kind of request, and would have
 stopped on any valid one. In months of runs the fuzzer never made one; generated seeds met it at
