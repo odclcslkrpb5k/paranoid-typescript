@@ -593,6 +593,9 @@ Where two functions answer about the same input (one reads the size, the other t
 the target runs both: whenever the second succeeds, so does the first, and what both report is
 equal.
 
+When an assertion fails in the very case that one beside it excepts, the cause is found before the
+exception is copied: the two may share a case and not a reason.
+
 Where a format can write one value in many ways, keep a suite that writes the same value through
 each of its features: any file that decodes differently is wrong, with no reference decoder needed.
 Check the licence of a published suite before committing it, since one may allow conformance
@@ -646,6 +649,11 @@ that one file name too long to send would have cost a whole folder its answer.
 
 A video library's quick look at a file and its decoder disagreed about which frame came first when
 two time markers stood before a frame. A fuzz target that ran both found it within 75 seconds.
+
+In the same library, an assertion comparing the two failed on a file with something missing, a case
+the assertion next to it left out. The same exception would have silenced it. The cause was a
+picture that changed its format midway, which the two functions took differently; now one function
+that both call decides it (Eliminate), and the assertion stands as it was.
 
 **Enforced by:** Engineer — the property tests, with a fixed seed in CI and a varying one in a
 scheduled run that records its seed, so any failure reproduces. Missing Engineer control: a test
