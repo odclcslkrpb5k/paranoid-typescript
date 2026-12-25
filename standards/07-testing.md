@@ -248,9 +248,10 @@ with that size lowered.
 A mutant that changes only speed or the work done, such as a shortcut never taken, survives every
 test of the output. Where the speed is promised, or the work is limited to protect the machine, a
 test counts the work and so catches it. Elsewhere it is recorded as changing speed only, apart from
-the survivors that show a missing test. Before that is recorded, ask whether the mutant lowers a
-count of work that a limit is held against. One that does lets an input cost more than the limit
-allows, and is a missing test (BD-10).
+the survivors that show a missing test. Two questions come before that record. Does the mutant
+lower a count of work that a limit is held against? Then an input can cost more than the limit
+allows (BD-10). Could it change the output on a path that no test takes? A yes to either is a
+missing test.
 
 A bug planted to prove one step of a gate counts only when the gate stops at that step, for that
 step's reason. A gate that fails somewhere earlier has said nothing about the step. The steps
@@ -331,7 +332,9 @@ refused any over 8,192, so the fuzzer never reached the threaded code.
 In five files of that project's decoders 44 of 263 mutants survived. It first read 3 as gaps in the
 tests and 41 as changing only speed. At least 4 of the 41 made hostile input count as less work
 than it is: one replaced a function that counts pixels with 1. They had been judged by the names of
-the functions they changed.
+the functions they changed. One more made opaque pixels clear: the only test of that kind of
+picture had a single layer, which takes a shortcut past the code. With the tests added since, 30
+survive, and by reading, none of them lowers a count.
 
 A decoder's test was meant for what one part of a picture hands on to the next frame. It decoded a
 single frame, so nothing used what was handed on, and it passed.
