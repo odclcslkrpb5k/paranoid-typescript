@@ -585,6 +585,10 @@ Where a format has options and kinds of input (a colour picture, a grey one, one
 transparency), cross them: every pair of an option and a kind appears in at least one file. An
 option tried on one kind says nothing about the others.
 
+Code that works in blocks (strips of rows, chunks of a stream, pages) is tested with inputs just
+below, at and just above the size of a block, and with a planted bug that breaks the seam between
+two (TS-5).
+
 **Why:** a fixture written by hand covers the cases its author thought of, and an agent thinks of
 the same ones each time. Recorded fixtures (TS-11) cover what real systems send; mutation testing
 (TS-5) measures whether the tests catch bugs. Generated inputs cover what neither does: the input
@@ -602,6 +606,9 @@ had made that one itself.
 
 The same decoder's tests tried one encoder option on RGB pictures only. It failed on RGB with
 transparency, which came to light by accident, in a test of something else.
+
+Its project's own test pictures were 70 rows high, and a decoder that worked in strips of 256 rows
+never met the edge of a strip in them. Only the larger files of an outside suite did.
 
 A protocol's fuzz target held a check that had not followed a new kind of request, and would have
 stopped on any valid one. In months of runs the fuzzer never made one; generated seeds met it at
