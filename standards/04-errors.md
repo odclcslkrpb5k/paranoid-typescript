@@ -196,6 +196,11 @@ State kept from one call to the next carries a failure with it. When one item of
 or damaged, everything held is marked as not whole, and so is each result built on it, until an
 item that depends on nothing held replaces it.
 
+An update that cannot be read is a loss too. What it would have replaced may no longer hold, so the
+older value is not used in its place: whatever needs it is refused or marked, until a readable
+update arrives. Where the damage hides which entry was meant, that goes for every entry it could
+have been.
+
 The code that keeps the state may have no way to see that an item is missing. Whoever holds the
 list of items (a container's index, a sequence number) reports each one that is not there, and the
 interface has a way to say so.
@@ -215,6 +220,10 @@ broken or an empty one, the mended decoder handed over no wrong frame as sound, 
 marking taken out again it handed over 8. With the frame removed and the decoder not told, the
 mended decoder handed over 8 as well. Seven of those came from one film, encoded so that a frame
 takes only its pixels from earlier ones; in most others the damage showed itself as an error.
+
+The same project's decoder for still pictures met a header it could not read, sent to replace an
+earlier one of the same number. It kept the earlier one, decoded a wrong picture with it, and
+called the picture complete. The checksums in the format's official streams showed it.
 
 **Enforced by:** Engineer for the promise half (LN-4) and the `catch` placement (ER-3); Administer
 for the rest, in review. Missing Engineer control: a lint rule refusing a `catch` block or
