@@ -684,6 +684,11 @@ Files made by an encoder hold only what the format allows, so they say nothing a
 stops accepting. Each limit on validity has a test with numbers made for it, one on each side of
 the limit, and a planted bug that moves the limit (TS-5).
 
+Real files and encoders leave most rarely used header fields untouched too. A small helper in the
+tests writes a header field by field from a short text, each field with its width and value, and
+puts a known marker after it. The test checks the values, and that the marker is what the parser
+reads next, so a field read at the wrong width fails even where its value is not used.
+
 Where a format has options and kinds of input (a colour picture, a grey one, one with
 transparency), cross them: every pair of an option and a kind appears in at least one file. An
 option tried on one kind says nothing about the others.
@@ -715,6 +720,10 @@ never met the edge of a strip in them. Only the larger files of an outside suite
 
 A limit in a video decoder was planted as 4 where the format says 7. All 33 films compared with a
 reference decoder still matched it bit for bit, since no encoder writes a value past the limit.
+
+In a video decoder 93 of 1,193 mutants were missed, most of them in header fields that files seldom
+use. With headers written by such a helper, 147 of 152 mutants run again there were caught, and the
+project judges the other 5 to be equivalent.
 
 That project then had its decoder for still pictures make its own files, for features its encoder
 does not write, and compared 12,000 of them with the reference. It reports about nine places where
