@@ -647,7 +647,8 @@ both with the original input before believing it.
 
 Agreement with one reference program is evidence, not proof, since the reference has faults of its
 own. Compare with a second source that does not share them, such as the checksums a published suite
-carries.
+carries. Where the reference is the one at fault, the test holds the parser to the original input:
+a test that demands the reference's answer writes its fault into the parser.
 
 A comment that says a published file settles a disputed reading is a claim, and is tested: plant
 the other reading (TS-5) and see that file fail. A reading no file settles rests on the
