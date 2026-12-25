@@ -319,6 +319,11 @@ same decoder in safe Rust panics instead. In ladder order:
   corpus in each of three runs, and while the saved corpus loaded. Replay the corpus as an ordinary
   test on the stable toolchain, and assert how many inputs it decoded, not how many files it read
   (TS-6): in that project only 3 of 42 decoded to a message.
+- **Lower a size the fuzzer cannot reach with `cfg!(fuzzing)` (TS-5).** cargo-fuzz sets that name,
+  so `if cfg!(fuzzing) { 64 } else { 32_768 }` lets a small input take the threaded path. rustc
+  1.99.1 does not know the name and warns, which a gate that denies warnings refuses. Declare it:
+  `unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }` under the workspace's lints.
+  Lower only a size that decides which way is taken, never a limit that protects.
 - **Neither fuzzing nor conformance files show an unguarded bound (TS-5).** Conformance files are
   well formed, and a fuzz target with nothing to compare against sees panics, not wrong colours.
   One project removed the bound that keeps a bitmap's palette from running into its pixels, and the
