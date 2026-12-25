@@ -598,6 +598,10 @@ both with the original input before believing it.
 A published suite seldom says what it leaves out. Measure which branches of the parser no file in
 it reaches, make a file for each, and list in the README those that still have none.
 
+Files made by an encoder hold only what the format allows, so they say nothing about where a parser
+stops accepting. Each limit on validity has a test with numbers made for it, one on each side of
+the limit, and a planted bug that moves the limit (TS-5).
+
 Where a format has options and kinds of input (a colour picture, a grey one, one with
 transparency), cross them: every pair of an option and a kind appears in at least one file. An
 option tried on one kind says nothing about the others.
@@ -626,6 +630,9 @@ transparency, which came to light by accident, in a test of something else.
 
 Its project's own test pictures were 70 rows high, and a decoder that worked in strips of 256 rows
 never met the edge of a strip in them. Only the larger files of an outside suite did.
+
+A limit in a video decoder was planted as 4 where the format says 7. All 33 films compared with a
+reference decoder still matched it bit for bit, since no encoder writes a value past the limit.
 
 A protocol's fuzz target held a check that had not followed a new kind of request, and would have
 stopped on any valid one. In months of runs the fuzzer never made one; generated seeds met it at
