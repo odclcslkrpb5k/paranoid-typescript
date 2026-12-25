@@ -345,6 +345,14 @@ same decoder in safe Rust panics instead. In ladder order:
   of 71 mutants. Property tests that compared whole values never called a getter. Two methods were
   never used and were deleted. Neither size limit was tested at its boundary. `Display` was never
   checked.
+- **Have nextest end the other tests at the first failure when it judges mutants (TS-5).** By
+  default it starts no more, but waits for those that run, and one slow test then turns a caught
+  mutant into a timeout. Give it a profile in `.config/nextest.toml`, `[profile.mutants]` with
+  `fail-fast = { max-fail = 1, terminate = "immediate" }`, and run cargo-mutants with
+  `NEXTEST_PROFILE=mutants` and `--test-tool=nextest`. In a trial with one quick test and one slow
+  one (cargo-mutants 27.1.0, nextest 0.9.146), 5 of 5 mutants were timeouts without the profile, in
+  28 seconds, and 5 of 5 were caught with it, in 4. `--timeout-multiplier` multiplies the time of
+  one run made before the mutants, alone, so allow for `-j`: one project went from 3 to 10.
 - **One of cargo-mutants' changes is often no change (TS-5).** Joining flags that share no bit, `|`
   and `^` give the same value, so `replace | with ^` survives any test: 9 of 24 survivors in one
   project. Record it as equivalent for the lines that only join such flags. Leaving out every one
