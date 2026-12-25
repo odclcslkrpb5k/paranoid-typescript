@@ -18,11 +18,14 @@ const USAGE: &str = "\
 usage: panic-sites [--check | --record]
   Run it at the workspace's root, where tools/panic-crates.txt is. Alone, it prints the list.
   --check   compare the list with docs/panic-sites.txt
-  --record  write the list there, under the comment already at its top
+  --record  write the list there, under the comment already at its top, with
+            unreviewed: before each line it adds, which --check refuses until that is taken away
 exit status: 0 as recorded, 1 the lists differ, 2 the list could not be made";
 
 const CRATES: &str = "tools/panic-crates.txt";
 const RECORD: &str = "docs/panic-sites.txt";
+/// Stands before a line `--record` added, until the person who reviewed it takes it away.
+const UNREVIEWED: &str = "unreviewed: ";
 /// A target directory of its own, since each crate is cleaned out of it on every run.
 const TARGET: &str = ".cache/panic-sites";
 
@@ -177,6 +180,14 @@ fn entries(text: &str) -> impl Iterator<Item = &str> {
     text.lines().filter(|line| !line.starts_with('#') && !line.trim().is_empty())
 }
 
+/// The recorded lines without their marks, and those of them that have one.
+fn recorded(text: &str) -> (BTreeSet<&str>, BTreeSet<&str>) {
+    let marked: BTreeSet<_> =
+        entries(text).filter_map(|line| line.strip_prefix(UNREVIEWED)).collect();
+    let all = entries(text).map(|line| line.strip_prefix(UNREVIEWED).unwrap_or(line)).collect();
+    (all, marked)
+}
+
 fn run(args: &[String]) -> Result<bool, Stop> {
     let mode = match args {
         [] => "",
@@ -206,28 +217,50 @@ fn run(args: &[String]) -> Result<bool, Stop> {
     }
     match mode {
         "--check" => {
-            let recorded: BTreeSet<String> = entries(&record).map(str::to_owned).collect();
+            let found: BTreeSet<&str> = found.iter().map(String::as_str).collect();
+            let (recorded, marked) = recorded(&record);
             let new: Vec<_> = found.difference(&recorded).collect();
             let gone: Vec<_> = recorded.difference(&found).collect();
+            let unreviewed: Vec<_> = marked.intersection(&found).collect();
             for line in &new {
                 say(&format!("new:  {line}"))?;
             }
             for line in &gone {
                 say(&format!("gone: {line}"))?;
             }
+            for line in &unreviewed {
+                say(&format!("{UNREVIEWED}{line}"))?;
+            }
             if !(new.is_empty() && gone.is_empty()) {
-                say(
-                    "panic-sites: remove each new panic, or review it and run panic-sites --record",
-                )?;
+                say("panic-sites: remove each new panic, or run panic-sites --record")?;
+            }
+            if !unreviewed.is_empty() {
+                say(&format!(
+                    "panic-sites: remove each unreviewed panic, or say in {RECORD} why it is \
+                     acceptable and take its mark away"
+                ))?;
+            }
+            if !(new.is_empty() && gone.is_empty() && unreviewed.is_empty()) {
                 return Ok(false);
             }
         }
         "--record" => {
             let old = if path.exists() { read(&path)? } else { String::new() };
-            let mut lines: Vec<&str> = old.lines().take_while(|l| l.starts_with('#')).collect();
-            lines.extend(found.iter().map(String::as_str));
-            let text = lines.join("\n") + "\n";
+            let (before, marked) = recorded(&old);
+            let mut text = String::new();
+            for line in old.lines().take_while(|line| line.starts_with('#')) {
+                text.extend([line, "\n"]);
+            }
+            let mut unreviewed = 0_usize;
+            for line in found.iter().map(String::as_str) {
+                if !before.contains(line) || marked.contains(line) {
+                    text.push_str(UNREVIEWED);
+                    unreviewed = unreviewed.saturating_add(1);
+                }
+                text.extend([line, "\n"]);
+            }
             fs::write(&path, text).map_err(Stop::io("writing", &path))?;
+            say(&format!("panic-sites: lines marked unreviewed in {RECORD}: {unreviewed}"))?;
         }
         _ => {
             for line in &found {

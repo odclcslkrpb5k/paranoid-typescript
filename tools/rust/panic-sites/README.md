@@ -9,9 +9,9 @@ call that never returns, and compares the list with a reviewed one (AD-2).
 
 Run it at the workspace's root, inside the container the gate runs in. It needs only `cargo`. Alone
 it prints the list. `--check` is the gate's step: it exits 0 when the list is as recorded, 1 when a
-line is new or gone, and 2 when the list could not be made, a build that failed included. Its last
-line on a pass begins `panic-sites finished:`. Builds go to `.cache/panic-sites`, which the project
-ignores in git.
+line is new, gone or unreviewed, and 2 when the list could not be made, a build that failed
+included. Its last line on a pass begins `panic-sites finished:`. Builds go to
+`.cache/panic-sites`, which the project ignores in git.
 
 ## What the project supplies
 
@@ -26,8 +26,10 @@ my-helper bin=my-helper
 ```
 
 **`docs/panic-sites.txt`**, which `--record` writes. The comment at its top is kept: say there why
-each kind of line is acceptable. A new line is a new way to end the program. Remove it, or review
-it and record it.
+each kind of line is acceptable. A new line is a new way to end the program, so `--record` puts
+`unreviewed: ` before each line it adds, and `--check` fails while one is left. Remove the panic,
+or say why it is acceptable and take the mark away. Read each line before you do: the tool sees
+that the mark is gone, not that anyone looked.
 
 The list does not know when a crate is missing. Have the gate compare it with the workspace's
 members, as [`starters/rust/tools/structure`](../../../starters/rust/tools/structure) does, or a

@@ -85,6 +85,13 @@ pub fn none(a: u8) -> u8 { a.wrapping_add(1) }
             assert_eq!(ended.code(), Some(status), "{text}");
             text
         }
+
+        /// Records the list, and takes every mark away as a reviewer does.
+        fn record_reviewed(&self) {
+            self.run(&["--record"], 0);
+            let record = fs::read_to_string(self.0.join("docs/panic-sites.txt")).unwrap();
+            self.write("docs/panic-sites.txt", &record.replace("unreviewed: ", ""));
+        }
     }
 
     #[test]
@@ -100,7 +107,7 @@ pub fn none(a: u8) -> u8 { a.wrapping_add(1) }
     }
 
     #[test]
-    fn a_change_either_way_fails_and_a_record_settles_it() {
+    fn a_change_either_way_fails_and_a_reviewed_record_settles_it() {
         let project = Project::new(
             "record",
             "# why\nsmall-crate\n",
@@ -108,7 +115,7 @@ pub fn none(a: u8) -> u8 { a.wrapping_add(1) }
         );
         assert!(project.run(&["--check"], 2).contains("docs/panic-sites.txt"));
         project.write("docs/panic-sites.txt", "# Reviewed: a.\nold line\n");
-        project.run(&["--record"], 0);
+        project.record_reviewed();
         let record = fs::read_to_string(project.0.join("docs/panic-sites.txt")).unwrap();
         assert!(record.starts_with("# Reviewed: a.\nsmall-crate: small_crate::a -> "), "{record}");
         assert!(!record.contains("old line"));
@@ -121,6 +128,30 @@ pub fn none(a: u8) -> u8 { a.wrapping_add(1) }
         assert!(text.contains("gone: small-crate: small_crate::a -> "), "{text}");
         project.write("src/lib.rs", "pub fn c() {}");
         assert!(project.run(&["--check"], 1).contains("gone: small-crate: small_crate::a -> "));
+    }
+
+    #[test]
+    fn a_line_that_record_added_fails_until_its_mark_is_taken_away() {
+        let a = "pub fn a(v: &[u8], i: usize) -> u8 { v[i] }\n";
+        let project = Project::new("unreviewed", "small-crate\n", a);
+        project.record_reviewed();
+        project.run(&["--check"], 0);
+
+        let b = "pub fn b(v: &[u8], i: usize) -> u8 { v[i] }\n";
+        project.write("src/lib.rs", &format!("{a}{b}"));
+        // Recorded again before anyone looked, the mark stays.
+        for _ in 0..2 {
+            assert!(project.run(&["--record"], 0).contains("panic-sites.txt: 1\n"));
+            let record = fs::read_to_string(project.0.join("docs/panic-sites.txt")).unwrap();
+            assert!(record.starts_with("small-crate: small_crate::a -> "), "{record}");
+            assert!(record.contains("\nunreviewed: small-crate: small_crate::b -> "), "{record}");
+            let text = project.run(&["--check"], 1);
+            assert!(text.contains("unreviewed: small-crate: small_crate::b -> "), "{text}");
+            assert!(!text.contains("small_crate::a -> "), "{text}");
+            assert!(!text.contains("new:") && !text.contains("gone:"), "{text}");
+        }
+        project.record_reviewed();
+        project.run(&["--check"], 0);
     }
 
     #[test]
@@ -181,7 +212,7 @@ pub fn outer(v: &mut Vec<u16>, n: usize) -> Option<Vec<u8>> {{ helper(v, n) }}"
             )
         };
         let project = Project::new("allocation", "small-crate\n", &lib("Some(out)"));
-        project.run(&["--record"], 0);
+        project.record_reviewed();
         project.write("src/lib.rs", &lib("drop(out); Some(vec![0; n])"));
         let text = project.run(&["--check"], 1);
         let new = "new:  small-crate: small_crate::helper -> alloc::raw_vec::handle_error \
@@ -208,7 +239,7 @@ pub fn outer(v: &mut Vec<u16>, w: &[u16]) {{ helper(v, w, v.len()) }}"
             assert!(text.contains(&line), "{text}");
         }
         assert!(!text.contains("small_crate::outer -> "), "{text}");
-        project.run(&["--record"], 0);
+        project.record_reviewed();
         project.write("src/lib.rs", &lib("always"));
         project.run(&["--check"], 0);
     }

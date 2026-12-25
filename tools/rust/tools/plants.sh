@@ -95,7 +95,10 @@ plant_invoke_unseen() { sed -i 's/\["call ", "invoke "\]/["call ", "callbr "]/' 
 plant_pointer_argument_called() { sed -i "s/(!before.contains('%')).then_some(name)/(!before.is_empty()).then_some(name)/" "$ir"; }
 plant_crate_name_prefix_accepted() { sed -i 's/any(|segment| segment == ident)/any(|segment| segment.starts_with(ident))/' "$ir"; }
 plant_fresh_crate_not_rebuilt() { sed -i 's/Command::new("cargo").arg("clean").args(package)/Command::new("cargo").arg("--version")/' "$sites"; }
-plant_gone_site_accepted() { sed -i 's/if !(new.is_empty() \&\& gone.is_empty()) {/if !(new.is_empty() || gone.is_empty()) {/' "$sites"; }
+plant_gone_site_accepted() { sed -i 's/gone.is_empty() \&\& unreviewed/unreviewed/' "$sites"; }
+plant_unreviewed_line_accepted() { sed -i 's/marked.intersection(&found)/marked.difference(\&marked)/' "$sites"; }
+plant_new_line_recorded_unmarked() { sed -i 's/if !before.contains(line)/if before.is_empty()/' "$sites"; }
+plant_second_record_takes_mark_away() { sed -i 's/|| marked.contains(line) {/\&\& !marked.contains(line) {/' "$sites"; }
 plant_std_code_unlisted() { sed -i 's/any(|ident| mentions(&function.name, ident));/any(|ident| home(\&function.name) == ident);/' "$ir"; }
 plant_calls_not_followed() { sed -i 's/} else if reached.insert(call.callee) {/} else if !reached.insert(call.callee) {/' "$ir"; }
 plant_outermost_function_named() { sed -i 's/frames.iter().position(|name| is_own(name, own))/frames.iter().rposition(|name| is_own(name, own))/' "$ir"; }
