@@ -293,6 +293,11 @@ The charge sits in the function that does the work, not in its caller, so that w
 takes its charge along. The test of cost per unit also runs over the fuzz targets' saved inputs,
 those that end in an error included.
 
+On a machine that other work shares, count instructions instead of time (Substitute): run the
+decode once and eleven times under Valgrind's Callgrind, and a tenth of the difference is the cost
+of one, with startup taken out. Keep a timed reading for a quiet host, since a count sees neither a
+wait for memory nor what threads gain.
+
 A product of sizes hides a side of 0: a grid 0 wide and four billion high has no cells, passes any
 limit on its area, and is still looped over row by row. Count each side as at least 1, and charge
 a working buffer by its own size, not the output's. What one part of an input leaves in memory for
@@ -334,6 +339,12 @@ times the first. It catches that bug.
 
 An icon file listing 65,535 empty entries was refused with no work reported at all. The test of
 cost per unit showed it as an infinite cost.
+
+A gate's time limit failed for a crate nobody had touched, in five of five runs while another
+project's build held every core, on a different case nearly each time. In a trial for this rule
+(Valgrind 3.24.0), a parser cost 13,031,936 instructions in each of two runs on a quiet machine and
+in each of two beside 24 busy loops on 12 processors. The four counts were equal to the last
+instruction, though the loaded runs took four times as long.
 
 A decoder built a table after a decode had succeeded. The step moved to before the decode, its
 charge did not cover the new place, and small broken files then cost 45 microseconds where 4 were
