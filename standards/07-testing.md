@@ -152,6 +152,9 @@ tool:
   (each letter, digit and some marks: `.`, `.*`, `^`, `x?`, `e` and `[^x]` all match one);
 - keeps a whole copy of each mutated file, keyed on its full path, and restores from the copy,
   never from version control, which discards uncommitted work;
+- proves that it planted something: it compares the planted copy with that copy as it was just
+  before, never with the live tree, and a plant that changed nothing is an outcome of its own,
+  neither caught nor missed;
 - runs one mutant at a time, and nothing else reads the tree while a mutant is applied.
 
 Judge a mutant by every test that exercises the guarded code, not only the file named after it. A
@@ -272,6 +275,11 @@ when it was written, and passed a day later on the same code. Measured again, it
 times in one run and 2 in another, where the clean tree gave 1.6. The input meant to show it was
 malformed and never reached the work. A well-formed one gave 23 times, with the clean tree
 unchanged.
+
+One plant tool compared its copy with the live tree to see whether a plant had applied. The tree
+was being edited meanwhile, and the formatter had joined two lines the plant's pattern needed. The
+difference it saw was the edit, so it tested a copy with no bug in it and reported that the tests
+had missed one.
 
 A decoder computed the width of a selector from the wrong count, and 18 of 26 sample files still
 passed. Each of those had one or two code tables, so a wrong selector landed on the same table as a
