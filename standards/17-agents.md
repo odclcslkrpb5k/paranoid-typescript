@@ -36,6 +36,12 @@ pathspec from the root), and it has a rule for every form of line the command ca
 `T` for a file replaced by a symlink. Its test runs it against a failing command and against each
 form, not only against the listing it is meant to catch.
 
+A count of failures is such a check: searching the output of a build that failed finds none. It is
+printed only once the run is shown to have happened, beside the number of cases that ran, taken
+from the runner's own summary. A script written to be used once is held to this too. One helper
+that builds, stops on a failed build, runs, and prints both numbers saves writing it again each
+time.
+
 **Why:** `tail` exits zero whatever the check did, and `grep` reports only whether it matched, so a
 failing check read through either can look like a pass. An agent ran `check > log; echo exit $?`
 in the background, read the job's status, which was the `echo`'s and always zero, and pushed a
@@ -45,6 +51,10 @@ slip of the kind on that project. Another project's pre-flight check, whose pass
 run in a fixture, it passed on a base ref lost between two shell calls, stopped on the old path of
 a renamed file, dropped every change outside the current directory under `diff.relative`, and had
 no rule for `T`.
+
+An agent's comparison script printed "0 cases wrong" for a test that had not compiled. Earlier the
+same day the agent had reported that trap itself, met in another script (TS-8). Knowing of it did
+not prevent it (AG-1).
 
 **Enforced by:** Engineer — the gate script judges exit statuses, so the agent never has to; and
 Eliminate for background checks, where nothing stands between the check and its status.
