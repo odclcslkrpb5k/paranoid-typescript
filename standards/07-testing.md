@@ -222,6 +222,10 @@ caller restores the old call, or skips the helper. A helper whose own tests kill
 nothing about whether its callers use it. A caller whose old call no longer compiles in place is
 not thereby tested; write the mutant so that it compiles.
 
+A tool that saves time by running only the tests of the package a mutant is in also runs those of
+every package that depends on it. Code moved into a shared package often leaves its tests behind in
+the package that uses it, so each tool that picks tests by package is checked when code moves.
+
 A bug planted to prove one step of a gate counts only when the gate stops at that step, for that
 step's reason. A gate that fails somewhere earlier has said nothing about the step. The steps
 before it change, so the whole set is run again on a schedule and whenever the gate changes, not
@@ -281,6 +285,10 @@ One plant tool compared its copy with the live tree to see whether a plant had a
 was being edited meanwhile, and the formatter had joined two lines the plant's pattern needed. The
 difference it saw was the edit, so it tested a copy with no bug in it and reported that the tests
 had missed one.
+
+Another project moved code into a shared package, and its quick plant tool then called seven
+planted bugs missed. It ran the tests of the changed package only, and the tests that catch those
+bugs were in a package that uses it.
 
 A decoder computed the width of a selector from the wrong count, and 18 of 26 sample files still
 passed. Each of those had one or two code tables, so a wrong selector landed on the same table as a
