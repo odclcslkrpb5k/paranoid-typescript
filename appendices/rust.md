@@ -344,7 +344,8 @@ same decoder in safe Rust panics instead. In ladder order:
   `overflow-checks` rather than by an assertion. On the project's decoder the first run missed 17
   of 71 mutants. Property tests that compared whole values never called a getter. Two methods were
   never used and were deleted. Neither size limit was tested at its boundary. `Display` was never
-  checked.
+  checked. One project found the same in 8 of its crates. One test in each, over a table of errors
+  and their texts, covers it.
 - **Have nextest end the other tests at the first failure when it judges mutants (TS-5).** By
   default it starts no more, but waits for those that run, and one slow test then turns a caught
   mutant into a timeout. Give it a profile in `.config/nextest.toml`, `[profile.mutants]` with
