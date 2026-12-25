@@ -289,6 +289,10 @@ more, and judge the difference, never a total. The subtraction takes the setup o
 involved. In the timing test, keep a class's setup a small part of its allowance, so that the
 operation it is named for spends the rest.
 
+The charge sits in the function that does the work, not in its caller, so that work which moves
+takes its charge along. The test of cost per unit also runs over the fuzz targets' saved inputs,
+those that end in an error included.
+
 A product of sizes hides a side of 0: a grid 0 wide and four billion high has no cells, passes any
 limit on its area, and is still looped over row by row. Count each side as at least 1, and charge
 a working buffer by its own size, not the output's. What one part of an input leaves in memory for
@@ -330,6 +334,11 @@ times the first. It catches that bug.
 
 An icon file listing 65,535 empty entries was refused with no work reported at all. The test of
 cost per unit showed it as an infinite cost.
+
+A decoder built a table after a decode had succeeded. The step moved to before the decode, its
+charge did not cover the new place, and small broken files then cost 45 microseconds where 4 were
+allowed. Every picture came out the same, so no test of output could see it; running the meter over
+the fuzz corpus did.
 
 In a third project's decoder, a region 2.4 billion wide and 0 high passed the pixel limit, and the
 decoder then allocated working rows of that width; a fuzzer found it within a minute. Reading
