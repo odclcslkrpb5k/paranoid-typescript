@@ -111,6 +111,9 @@ Before correcting a step that fails under load, read it uncorrected on a quiet h
 with its limit. If it nearly fails there too, load was only the last push: find what the time is
 spent on, and measure again any limit that was taken on another machine.
 
+A change made for one kind of input is measured on the others as well, in instructions (BD-10)
+against a recorded count, since a slowdown of 1 or 2 percent is lost in the noise of a clock.
+
 A benchmark of a faster path (a cache, a second instance handing over to the first) proves in the
 measured run itself that the path was taken: a counter, a log line, a trace. That it was taken when
 started by hand says nothing about the harness, which starts it in another environment. A time
@@ -172,6 +175,10 @@ a chain of multiplications 1.0, independent additions 1.6, and code that hashed 
 The project with the chain then read its check on a quiet machine: 59.6 ns against a limit of 60,
 set on another machine. Of that, 43 ns went on a list that grew by doubling. Reserving its room
 once brought the check to 16.8 ns, with the limit unchanged and no correction needed.
+
+Code added to an image decoder for films alone made still pictures cost 1.2% and 1.7% more
+instructions, and the gate's counts showed it. An inner loop now looked up a feature that stills
+never use, and a function that had gained a second caller was no longer compiled into its first.
 
 One project's times after a change matched those from before it, because its cache was never hit.
 The benchmark was a Python script, the cache's key covered the environment, and Python adds
