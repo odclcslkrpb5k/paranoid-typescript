@@ -133,6 +133,10 @@ same decoder in safe Rust panics instead. In ladder order:
     `try_reserve` on the line after it comes too late, and a review that looks for a `push` without
     a reservation passes it. On rustc 1.99.1 it left a `handle_error` line; matching on
     `Cow::Borrowed` and copying into a `Vec` reserved with `try_reserve_exact` left none.
+    `Arc::new`, `Box::new` and a derived `Clone` of a struct that holds a `Vec` abort the same way:
+    on rustc 1.99.1 each ended a process under `ulimit -v` with exit 134, and `Arc::try_new` and
+    `Box::try_new` are unstable (E0658). One decoder did without shared ownership instead, keeping
+    its frames in a fixed set of places and passing indexes (Eliminate).
   - That limits the control: a function that already has such a line gets no second one for a
     `push` with no reservation. A test that decodes in a child process under `ulimit -v`, raised
     in 256 KiB steps from too little to enough, and requires success or an out-of-memory error at
