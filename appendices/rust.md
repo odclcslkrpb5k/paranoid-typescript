@@ -353,6 +353,8 @@ same decoder in safe Rust panics instead. In ladder order:
   one (cargo-mutants 27.1.0, nextest 0.9.146), 5 of 5 mutants were timeouts without the profile, in
   28 seconds, and 5 of 5 were caught with it, in 4. `--timeout-multiplier` multiplies the time of
   one run made before the mutants, alone, so allow for `-j`: one project went from 3 to 10.
+  A `slow-timeout` written only under `[profile.default]` still ends a slow test under the new
+  profile.
 - **One of cargo-mutants' changes is often no change (TS-5).** Joining flags that share no bit, `|`
   and `^` give the same value, so `replace | with ^` survives any test: 9 of 24 survivors in one
   project. Record it as equivalent for the lines that only join such flags. Leaving out every one
