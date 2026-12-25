@@ -354,6 +354,11 @@ same decoder in safe Rust panics instead. In ladder order:
   the same process id. Read that way, one project measured 22 to 31 bytes per pixel where the truth
   was 3 to 7. Run such tests one process each (cargo-nextest's model), and refuse them under any
   other runner.
+- **A second caller can slow the first (SH-7).** The compiler builds a function with one caller
+  into it, and may stop when it gains another. On rustc 1.99.1, at `opt-level=3`, a private
+  function of 14 steps lost its place that way; `#[inline]` did not restore it, and
+  `#[inline(always)]` did. For a feature most inputs do not use, a `const` generic parameter leaves
+  its code out of the other form altogether (Eliminate).
 - **A copy of the tree builds into its own target directory (TS-8).** Set `CARGO_TARGET_DIR` inside
   the tree from the gate, never in the image, and unset it for cargo-mutants, whose copies would
   all inherit the one path. A shared directory lets one copy's test binary run for another, and the
