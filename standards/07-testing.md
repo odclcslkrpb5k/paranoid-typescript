@@ -667,6 +667,10 @@ own. Compare with a second source that does not share them, such as the checksum
 carries. Where the reference is the one at fault, the test holds the parser to the original input:
 a test that demands the reference's answer writes its fault into the parser.
 
+A file can also contradict itself, saying one thing in its container and another in the data
+inside, and a reference program then shows only which one it chose. Look for a third opinion in the
+file, such as the preview picture a camera stores beside the photo.
+
 A comment that says a published file settles a disputed reading is a claim, and is tested: plant
 the other reading (TS-5) and see that file fail. A reading no file settles rests on the
 specification's text alone, and the README lists it as such.
@@ -731,6 +735,11 @@ the reference departs from the specification's text as the project reads it. Eig
 made the two agree on those files, and one on an official stream. It put the faults into copies of
 its own decoder, and the official streams' checksums noticed two, although a comment already said
 that the streams backed its reading.
+
+Photos from one camera state one range of brightness in the container and another in the picture's
+own data. The reference library follows the container. In the two photos measured, the preview the
+camera had stored was closer to the other reading: a mean difference of 4 levels against 18 in one,
+and 11 against 15 in the other.
 
 A protocol's fuzz target held a check that had not followed a new kind of request, and would have
 stopped on any valid one. In months of runs the fuzzer never made one; generated seeds met it at
