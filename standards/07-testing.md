@@ -245,6 +245,11 @@ keeps in test builds, and a planted bug that always takes the first way makes th
 the second way is used only above some size, tests and fuzz targets, whose inputs are small, run
 with that size lowered.
 
+A mutant that changes only speed or the work done, such as a shortcut never taken, survives every
+test of the output. Where the speed is promised, or the work is limited to protect the machine, a
+test counts the work and so catches it. Elsewhere it is recorded as changing speed only, apart from
+the survivors that show a missing test.
+
 A bug planted to prove one step of a gate counts only when the gate stops at that step, for that
 step's reason. A gate that fails somewhere earlier has said nothing about the step. The steps
 before it change, so the whole set is run again on a schedule and whenever the gate changes, not
@@ -320,6 +325,9 @@ for did not include that kind of failure. The gate's wrapper now always writes o
 
 One project's decoder used threads for pictures of 32,768 pixels or more, and its fuzz target
 refused any over 8,192, so the fuzzer never reached the threaded code.
+
+In five files of that project's decoders 44 of 263 mutants survived. By its reading 3 were gaps in
+the tests, and the other 41 changed only speed or the work done.
 
 A decoder's test was meant for what one part of a picture hands on to the next frame. It decoded a
 single frame, so nothing used what was handed on, and it passed.
