@@ -289,6 +289,11 @@ more, and judge the difference, never a total. The subtraction takes the setup o
 involved. In the timing test, keep a class's setup a small part of its allowance, so that the
 operation it is named for spends the rest.
 
+Every function that returns an amount of work, and every constant that prices some, has such an
+exact test, at the edges of its input as well as in the middle. The number expected is worked out
+by hand from the steps the code takes, never copied from what the program printed. Where the two
+differ, the reason is found before either is changed.
+
 The charge sits in the function that does the work, not in its caller, so that work which moves
 takes its charge along. The test of cost per unit also runs over the fuzz targets' saved inputs,
 those that end in an error included.
@@ -340,6 +345,13 @@ blending about 80,000 to blend with. A planted bug that dropped the charge for b
 passed the whole gate. Now the groups are small, and a test subtracts the work for 1 operation from
 the work for 101, under one layer and under eleven, and wants the second difference to be over 3
 times the first. It catches that bug.
+
+Mutation testing (TS-5) found charges that no test held, in two decoders of one project. In one, a
+constant for start-up work could become 0. In the other, the function that prices incoming bytes
+could return 0 or 1, and the timing test did not see it: that test runs ordinary input, and the
+price matters only at the edges. When the project then wrote exact tests, one sum made by hand
+differed from the program by 29 units a pixel. The program was right, and the sum had left out two
+steps.
 
 An icon file listing 65,535 empty entries was refused with no work reported at all. The test of
 cost per unit showed it as an infinite cost.
