@@ -166,6 +166,13 @@ the log shows the same tests unfinished, it hangs or nearly does, and counts as 
 allowed is several times what the tests take under the load the run itself makes, not what they
 take by themselves.
 
+A test runner's own limit on time also fails a test that is merely slow. A tool that judges mutants
+by the command's exit status reads that failure as a catch, where no list of timeouts shows it.
+Where the tool has a limit of its own, the runner's is switched off for the run. Where the runner's
+is the only one, as with `--test-timeout`, a mutant whose log shows no failure but that limit's is
+a timeout, and is judged as one. A test the runner stopped because another had failed is not a
+failure either.
+
 Judge a mutant by every test that exercises the guarded code, not only the file named after it. A
 mutant behind an earlier guard that already rules its case out is equivalent and survives: record
 it as equivalent, naming the guard, rather than count it caught. The guard rules the case out from
@@ -328,6 +335,11 @@ a slow test to finish. The limit was three times the 10 seconds that the tests t
 and beside the run's own copies they took up to 28 with nothing wrong. For another of its decoders
 16 of 18 timeouts were timeouts again, with the same eight tests unfinished in every log, and the
 other 2 were missed.
+
+That project's test runner had a limit of 120 seconds a test. On a loaded machine 95 of 3,367
+mutants reported as caught had no failing test in their log, only one that had passed that limit,
+and at least one of them was a real gap in the tests. It was noticed because a mutant had been
+"caught" on a line that counters showed could not matter.
 
 An agent waited 19 minutes for a gate that had failed within seconds, because the pattern it waited
 for did not include that kind of failure. The gate's wrapper now always writes one last line.
