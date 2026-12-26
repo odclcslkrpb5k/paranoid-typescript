@@ -266,6 +266,10 @@ lower a count of work that a limit is held against? Then an input can cost more 
 allows (BD-10). Could it change the output on a path that no test takes? A yes to either is a
 missing test.
 
+Where a function takes few enough inputs, a mutant is shown to be equivalent by trying them all
+with and without the change, not by reasoning about it. One project removed a rounding step on that
+proof: no input came near the value where it would have mattered.
+
 A bug planted to prove one step of a gate counts only when the gate stops at that step, for that
 step's reason. A gate that fails somewhere earlier has said nothing about the step. The steps
 before it change, so the whole set is run again on a schedule and whenever the gate changes, not
