@@ -168,6 +168,8 @@ take by themselves.
 
 A test runner's own limit on time also fails a test that is merely slow. A tool that judges mutants
 by the command's exit status reads that failure as a catch, where no list of timeouts shows it.
+Such false catches gather where the tests are weakest: a mutant that a test catches ends its run
+early, while one that no test catches runs them all, and so is the likeliest to pass the limit.
 Where the tool has a limit of its own, the runner's is switched off for the run. Where the runner's
 is the only one, as with `--test-timeout`, a mutant whose log shows no failure but that limit's is
 a timeout, and is judged as one. A test the runner stopped because another had failed is not a
@@ -338,8 +340,10 @@ other 2 were missed.
 
 That project's test runner had a limit of 120 seconds a test. On a loaded machine 95 of 3,367
 mutants reported as caught had no failing test in their log, only one that had passed that limit,
-and at least one of them was a real gap in the tests. It was noticed because a mutant had been
-"caught" on a line that counters showed could not matter.
+so about 3 in 100. It ran 195 mutants again, those and others of the same names, with that limit
+off: 102 were caught and 82 missed. By its reading about 20 of the 82 were real gaps in the tests,
+and most of the rest cannot change the output. None hid a fault in the decoder. The false catches
+were noticed because a mutant had been "caught" on a line that counters showed could not matter.
 
 An agent waited 19 minutes for a gate that had failed within seconds, because the pattern it waited
 for did not include that kind of failure. The gate's wrapper now always writes one last line.
