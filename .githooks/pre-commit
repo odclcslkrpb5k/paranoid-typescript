@@ -14,11 +14,14 @@
 # - a literal hidden character (no-break space, zero-width, bidirectional control, line separator,
 #   control character), or a file other than a PNG that is not UTF-8;
 # - any word listed in .git/info/forbidden-words (one per line, case-insensitive), a local list of
-#   names that must never appear in this public repository. The list itself is never committed.
+#   names that must never appear in this public repository. The list itself is never committed;
+# - an added line that names a private project or machine, where the maintainer's `agora` command is
+#   installed: it reads those names from a private list that grows without anyone editing it here.
 # On success it prints the heading of every rule ID the added lines cite, since a real ID cited in
 # the wrong place passes every check above.
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -177,6 +180,12 @@ if forbidden_file.is_file():
 else:
     print("pre-commit: no .git/info/forbidden-words; the forbidden-names check did not run",
           file=sys.stderr)
+
+agora = shutil.which("agora")
+if agora is None:
+    print("pre-commit: no agora command; the private-project check did not run", file=sys.stderr)
+elif subprocess.run([agora, "guard", "check"]).returncode != 0:
+    problems.append("agora guard refused the staged lines (its reason is above)")
 
 if problems:
     print("pre-commit: refused:", file=sys.stderr)
