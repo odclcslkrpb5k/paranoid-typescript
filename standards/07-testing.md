@@ -685,8 +685,9 @@ both with the original input before believing it.
 
 Agreement with one reference program is evidence, not proof, since the reference has faults of its
 own. Compare with a second source that does not share them, such as the checksums a published suite
-carries. Where the reference is the one at fault, the test holds the parser to the original input:
-a test that demands the reference's answer writes its fault into the parser.
+carries, or for a transform its mathematical definition, computed in floating point. Where the
+reference is the one at fault, the test holds the parser to the original input: a test that demands
+the reference's answer writes its fault into the parser.
 
 A file can also contradict itself, saying one thing in its container and another in the data
 inside, and a reference program then shows only which one it chose. Look for a third opinion in the
@@ -697,7 +698,8 @@ the other reading (TS-5) and see that file fail. A reading no file settles rests
 specification's text alone, and the README lists it as such.
 
 A published suite seldom says what it leaves out. Measure which branches of the parser no file in
-it reaches, make a file for each, and list in the README those that still have none.
+it reaches, make a file for each, and list in the README those that still have none. Where an
+encoder makes the files, choose its options by that measure.
 
 Where no program at hand writes some feature of a compressed format, the decoder can make the files
 itself. In test builds, each value it asks its entropy decoder for is chosen at random from a fixed
