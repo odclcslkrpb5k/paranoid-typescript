@@ -717,9 +717,12 @@ format, so do its files, and only the reference can show it.
 
 Files made by an encoder hold only what the format allows, so they say nothing about where a parser
 stops accepting. Each limit on validity has a test with numbers made for it, one on each side of
-the limit, and a planted bug that moves the limit (TS-5). Where the check is deep in compressed
-data, a valid header followed by random bytes from a fixed seed reaches it: the test requires that
-some of many such files are refused for that reason, and none is with the check planted off.
+the limit, and a planted bug that moves the limit (TS-5). A mutant that survives at a limit is a
+question for the specification: that only invalid input reaches the line does not answer it. The
+limit is a named constant that cites the sentence it comes from. Where the check is deep in
+compressed data, a valid header followed by random bytes from a fixed seed reaches it: the test
+requires that some of many such files are refused for that reason, and none is with the check
+planted off.
 
 Real files and encoders leave most rarely used header fields untouched too. A small helper in the
 tests writes a header field by field from a short text, each field with its width and value, and
@@ -761,7 +764,9 @@ A limit in a video decoder was planted as 4 where the format says 7. All 33 film
 reference decoder still matched it bit for bit, since no encoder writes a value past the limit. In
 another decoder, a check of hostile input could be replaced by `true` with every conformance test
 still passing. Of 256 files with a valid header and random data, 18 were refused, and none with the
-check off.
+check off. There too a mutant survived at a limit on a count of zero bits, and was set aside
+because only invalid streams reach it. Read against the specification later, the limit itself was
+off by one: the decoder took 20 where the text allows 19.
 
 In a video decoder 93 of 1,193 mutants were missed, most of them in header fields that files seldom
 use. With headers written by such a helper, 147 of 152 mutants run again there were caught, and the
