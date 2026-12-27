@@ -682,6 +682,12 @@ Where two functions answer about the same input (one reads the size, the other t
 the target runs both: whenever the second succeeds, so does the first, and what both report is
 equal.
 
+Where a parser takes its input in pieces (a stream, a socket, a file read in parts), a property
+test cuts the same bytes in different places, one byte at a time among them, and requires the same
+result as from the whole, refusals included. A decision that needs the first N bytes asks for more
+until it has them or the input ends, and is made from exactly those N, never from however many the
+first read gave.
+
 When an assertion fails in the very case that one beside it excepts, the cause is found before the
 exception is copied: the two may share a case and not a reason.
 
@@ -800,6 +806,10 @@ In the same library, an assertion comparing the two failed on a file with someth
 the assertion next to it left out. The same exception would have silenced it. The cause was a
 picture that changed its format midway, which the two functions took differently; now one function
 that both call decides it (Eliminate), and the assertion stands as it was.
+
+Another project's reader decided what kind of file it had from whatever the first read returned, so
+the answer changed with the size of that read. A fuzz target that cut the same bytes in different
+places found it.
 
 **Enforced by:** Engineer — the property tests, with a fixed seed in CI and a varying one in a
 scheduled run that records its seed, so any failure reproduces. Missing Engineer control: a test
