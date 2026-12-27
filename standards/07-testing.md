@@ -415,6 +415,9 @@ A case that compared nothing, or skipped part of its work, has an outcome word o
 prints "ok". The total that calls a run good requires the expected number of cases, none skipped
 and none failed; it is not a count of the lines that say "ok".
 
+A test of one feature first asserts that its input has that feature (the frame holds noise, the
+page has a table), since two results agree easily about something neither contains.
+
 **Why:** zero findings over zero subjects is the same green as zero findings over all of them. A
 floor passed twice while three of four statements went unchecked. A floor nobody raises stops
 protecting: one project's test count was held to a floor of 3 with 9 tests present, so six could
@@ -447,6 +450,8 @@ score, until the mean colours were compared as well.
 A decoder's comparison printed "ok: 0 frames compared, 60 not" for a file whose frames were all of
 a kind it did not support yet. Counting the "ok" lines gave 80 of 80, and 22 of those had compared
 nothing.
+
+A sound decoder's test of the noise it puts in passed on frames that held none.
 
 **Enforced by:** Administer, in review; Engineer where the gate compares a tool's report with the
 build's file list, or the tests in each binary with a committed count (for Rust, [`rust-checks
