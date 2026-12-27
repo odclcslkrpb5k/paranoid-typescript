@@ -728,6 +728,11 @@ the reference's answer writes its fault into the parser.
 Where two references disagree, no vote settles it: the specification's text does, and the README
 says which program departs from it, and on what kind of input.
 
+Where output may differ from the reference's by rounding, compare the output itself, and hold the
+largest difference in each small unit (a packet, a block) to a tight bound. An average over the
+file hides one bad unit among many good ones, and a checksum of the parser's state shows only that
+the input was read correctly, not what was made of it.
+
 A file can also contradict itself, saying one thing in its container and another in the data
 inside, and a reference program then shows only which one it chose. Look for a third opinion in the
 file, such as the preview picture a camera stores beside the photo.
@@ -837,6 +842,11 @@ found three faults in the decoder that the 292 streams had not.
 A project writing an MP3 decoder compared it with two others. Each of the three differed from the
 rest somewhere, and on two points its own decoder and one reference agreed while the other
 reference was nearer to the standard. A vote of two to one would have kept both errors.
+
+In a decoder for another sound format, every packet of the official test streams left the reader's
+state as the format's checksum wants it, and the sound of some was still wrong: a buffer was copied
+before it was averaged and not after. Comparing the sound packet by packet, with a tight bound,
+showed it. The project reports that an average error would have hidden it.
 
 Photos from one camera state one range of brightness in the container and another in the picture's
 own data. The reference library follows the container. In the two photos measured, the preview the
