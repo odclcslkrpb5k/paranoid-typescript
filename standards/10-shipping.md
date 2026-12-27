@@ -47,12 +47,20 @@ by reading that dependency's source or schema at the pinned version, in the file
 runs (an action's `action.yml` names it), before anything changes. One qualified "as I recall",
 or with no citation, is read the same way; another reviewer agreeing is not a reading.
 
+Where the code can be run, the reviewer runs what they suspect, in the sandbox the project uses for
+untrusted input. A finding then comes with the smallest input that shows it and what was measured
+(time, work counted, memory), and that input becomes its regression test.
+
 **Why:** self-review misses what the author assumed. Nearly every ship's review has found at least
 one real defect. Review is wrong too, most confidently about code the project does not own. One
 finding said GitHub's GraphQL `rulesets` field leaves out an organization's rulesets by default;
 its schema gives `includeParents` a default of `true`. Another, "as I recall", said an action's
 post step fails the job when revoking its token fails, and asked for revocation to be turned off;
 at the pinned v3.4.0 the revocation sits in a `try` whose `catch` only warns.
+
+An interpreter for untrusted programs had passed tens of thousands of fuzzing runs, 800 tests and
+about 250 planted bugs. A reviewer who had to run what they suspected then found 16 defects, as
+that project reports. The fuzzer had given each input a small allowance, so it could not see cost.
 
 **Enforced by:** Administer — the ship skill. Missing Engineer control: the ship tool refuses to
 commit a tree without a review record for its diff that lists each finding as fixed or disputed,
