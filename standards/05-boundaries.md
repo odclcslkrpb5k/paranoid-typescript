@@ -312,6 +312,10 @@ limit on its area, and is still looped over row by row. Count each side as at le
 a working buffer by its own size, not the output's. What one part of an input leaves in memory for
 later parts is charged too: one function stores it, and counts it before storing.
 
+Bound what an input becomes, not what it takes in the file. Look for two shapes: a copy made for
+each entry of an index the input wrote, since many entries can name one long item, and a list of
+values that are each far larger than the bytes they were read from.
+
 A promise about memory ("no more than N bytes a pixel") has a test of its own: decode in a child
 process whose address space is capped (`ulimit -v`) at what an idle child needs plus what is
 promised, and require success. A planted bug that holds everything in memory must make it fail.
@@ -380,6 +384,10 @@ decoder then allocated working rows of that width; a fuzzer found it within a mi
 found the same product charging nothing for a grid of no columns and four billion rows. Fuzzing
 had not found that each 29 bytes of its input could leave 64 KiB in memory, uncounted; reviewing a
 new line in its panic inventory did, by raising the question of what a segment keeps.
+
+In an interpreter's font reader, a 257 KB font needed 3.9 GB, as that project reports: each of
+65,535 glyphs had its own copy of one long name. The reader now copies each name once. In the same
+reader, two bytes of a glyph's program became a value of 56.
 
 A renderer that metered all its own work asked the product's code to find a font for each
 character. A 9 kB file with 3,000 characters that no font had made that code search all 659
