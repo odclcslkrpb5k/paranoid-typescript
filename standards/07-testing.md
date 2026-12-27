@@ -266,6 +266,9 @@ lower a count of work that a limit is held against? Then an input can cost more 
 allows (BD-10). Could it change the output on a path that no test takes? A yes to either is a
 missing test.
 
+A cache, or code that reads ahead, has such a test: it asks for items in the order real callers do,
+and requires that none is made more often than expected.
+
 Where a function takes few enough inputs, a mutant is shown to be equivalent by trying them all
 with and without the change, not by reasoning about it. One project removed a rounding step on that
 proof: no input came near the value where it would have mattered.
@@ -333,6 +336,10 @@ had missed one.
 Another project moved code into a shared package, and its quick plant tool then called seven
 planted bugs missed. It ran the tests of the changed package only, and the tests that catch those
 bugs were in a package that uses it.
+
+A video decoder read pictures ahead, threw them away and read them again. Its cache assumed that
+pictures are asked for in the order they are stored, and some films show them in another. The
+output was right, so no test failed, and only its running time showed the fault.
 
 One project ran its mutants beside other work, and 34 ended in a timeout. Run again, 29 were
 caught, 3 were missed, and 2 timed out once more: one hung, and in the other a test had already
