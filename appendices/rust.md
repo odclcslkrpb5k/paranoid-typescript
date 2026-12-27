@@ -272,6 +272,11 @@ same decoder in safe Rust panics instead. In ladder order:
     the tree keeps links as links: GNU `cp` copied a link named on its command line as a plain
     file, while `cp -r` kept it. The lint canary that proves `disallowed_types` fires (TS-5) is
     linted with the decoder file too.
+- **A meter needs no `&mut` (BD-10).** A count in a `Cell<u64>` lets a function that takes `&self`
+  charge for the slice it returns, so callers may hold several slices at once. For a total that
+  nested items share, each item holds an `Rc<Cell<usize>>` and its own share, and gives the share
+  back in `Drop`. In a trial on rustc 1.99.1 the total was 0 again after an early return, and after
+  a panic that unwound. Neither type can be shared between threads.
 - **A new option does not compile until something decides on it (LN-3).** The function that takes
   an options struct takes it apart with every field named and no `..`:
 
