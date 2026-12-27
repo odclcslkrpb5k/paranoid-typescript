@@ -144,6 +144,10 @@ how long a user waits. Nor does it hold still under load, when threads share a c
 still needs the correction above. The ratio of two costs does without it only when their samples
 are taken in turn.
 
+Reading the clock takes time too, and the yield and the read of that file can cost more than a
+short piece of work. Make each sample long enough that this cost is a small part of it. Where that
+cannot be done, time an empty sample the same way and subtract it.
+
 Where each input's best of N samples is compared with another's, take one sample of every input,
 then go round again, N times. Samples of one input taken back to back share the same busy moment.
 Ten identical inputs were timed, best of 5, beside a load that came and went on the other hardware
@@ -164,6 +168,11 @@ test of the ratio between two costs failed three times in two days on a busy mac
 clock the ratio had read 22; by running time it read 4.6 beside 24 busy loops and 4.8 alone. In a
 trial for this rule, work of 0.31 ms read as 0.02 ms from `schedstat` without the yield, and as
 0.31 ms with it; beside 24 busy loops on 12 processors the same work's running time doubled.
+
+In a project that timed cases of about 10 microseconds this way, most of what it read was the clock
+itself. In a trial for this rule, an empty sample read as 7 microseconds (the median of 2,001), and
+work of 14 microseconds as 21. The empty sample was not steady either: its lowest reading was 3.6,
+which is why a longer sample comes before subtracting.
 
 A project that tried the correction used a chain of multiplications as its fixed work. With every
 hardware thread busy the chain slowed by 6% and the measured code by 40 to 50%, because two threads
