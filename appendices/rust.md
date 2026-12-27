@@ -231,6 +231,14 @@ same decoder in safe Rust panics instead. In ladder order:
   The dependency's justification lists each feature that turns `unsafe` or threads off and whether
   it is on, and a benchmark against such a crate says which build it ran: against the default
   build, one safe decoder read as 1.3 times slower, and like for like it was faster.
+- **An optional dependency stays out of the default build, and a check says so (TC-7).** Ask for
+  the tree of one package at a time, since that of the workspace also shows what other members turn
+  on: on cargo 1.99.1 `cargo tree -p film -e normal` left the optional crate out, and `cargo tree
+  --workspace` listed it, for an application that asks for it. In the crate itself, let an enum
+  with no variants stand in for the dependency's type where the feature is off, with a `new` that
+  returns `None` and `match *self {}` as the body of each method. No value of it can be made, so no
+  code can use the missing part by mistake (Eliminate), and callers need no `cfg`. One project
+  keeps a patented format out of its default build in this way.
 - **Plant necessary unsafe (TS-5).** An empty `unsafe {}` fails under `-D warnings` through
   `unused_unsafe` whether or not `forbid` reaches the crate, so judged by its step alone it proves
   nothing. Plant an `unsafe` call to an `unsafe fn` instead, and assert the ban's own message,
