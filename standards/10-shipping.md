@@ -236,6 +236,8 @@ those final runs. Requirements the tool must meet, each learned from a hole a re
 - Let one gate run at a time in a working copy: its entry point takes a lock on the output folder
   and refuses a second run. Two at once judge each other's half-built files, and either may pass.
   An agent that took a background run for finished started the next one beside it.
+  The same goes for any helper that works in a copy or a build folder it shares with its next run,
+  such as one that tries planted bugs.
 - Name the remote ref in full (`refs/remotes/origin/main`): a local branch called `origin/main`
   resolves first.
 - Run under `LC_ALL=C`, and read file names with `-z`: under a UTF-8 locale a `grep -z` over file
@@ -258,6 +260,9 @@ those final runs. Requirements the tool must meet, each learned from a hole a re
 
 **Why:** a full suite ran while the agent edited the release script it tested; the run passed, and
 only memory said it no longer counted.
+
+Two runs of a helper that tries planted bugs shared one copy of the tree, and what they reported
+was garbage. The helper now takes a lock (`flock --nonblock`) and refuses.
 
 **Enforced by:** Engineer — the ship tool, with a test per requirement, mutation-tested. Known gap:
 an edit made and undone during a run is not seen. The next rung, if that ever lets an unchecked
