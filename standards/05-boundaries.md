@@ -312,6 +312,10 @@ A promise about memory ("no more than N bytes a pixel") has a test of its own: d
 process whose address space is capped (`ulimit -v`) at what an idle child needs plus what is
 promised, and require success. A planted bug that holds everything in memory must make it fail.
 
+Every limit a caller can set has a test through the public interface, one input just within it and
+one just past, with every other limit out of the way. A limit that is accepted and never read is
+worse than none, since the caller counts on it.
+
 A meter counts only the work of the code that holds it. Where a metered library calls back into the
 product (to find a font, load a resource, resolve a name), the work done in the callback has a
 bound of its own, over the whole input and not only per call, and a class of input that calls it as
@@ -383,6 +387,9 @@ with the same work reported for both. The tests comparing threaded with single-t
 passed, since the pictures were equal. A fuzzer found it by its timeout, once its target ran the
 threaded entry point as well. In a trial for this rule, on an idle machine (rustc 1.99.1), a start
 cost 20 to 35 microseconds, which makes 1.3 to 2.3 seconds for 65,536.
+
+A video decoder took a limit on a picture's longest side and documented it, and no code looked at
+it. A test of each limit from outside the package found that.
 
 **Enforced by:** Engineer — the meter, its hard limit, the test of each class's cost per unit, and
 the exact test of each charge.
