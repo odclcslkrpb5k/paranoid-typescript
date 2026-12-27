@@ -757,6 +757,10 @@ Such a suite seldom has pieces missing. Where the format is sent over a network,
 promises to go on after a loss, leave out single pieces and runs of them, and give the reference
 the same gaps.
 
+Where a suite's licence keeps it out of the repository, tests can make files as they run, with an
+encoder that writes a checksum of each picture or block into the file. The expected values then
+come from the encoder, not from the parser under test, and none is stored.
+
 Where no program at hand writes some feature of a compressed format, the decoder can make the files
 itself. In test builds, each value it asks its entropy decoder for is chosen at random from a fixed
 seed and written down by a matching encoder, so whatever the decoder can read becomes a file. A
@@ -861,6 +865,9 @@ builds of the reference with each other.
 
 Its official streams had no packet missing. Bursts of loss, made by the tests and given to the
 reference too, showed two more differences: one was a bug, and one a quirk of the reference.
+
+A video decoder's official streams could not be passed on with its code. Its tests have an encoder
+make films with checksums of their pictures inside, and compare the decoded pictures with those.
 
 Photos from one camera state one range of brightness in the container and another in the picture's
 own data. The reference library follows the container. In the two photos measured, the preview the
