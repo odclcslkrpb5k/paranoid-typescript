@@ -729,6 +729,10 @@ A comment that says a published file settles a disputed reading is a claim, and 
 the other reading (TS-5) and see that file fail. A reading no file settles rests on the
 specification's text alone, and the README lists it as such.
 
+The specification can be wrong too: a printed formula can hold a misprint. Leaving its text needs
+evidence from real files, measured, and not only that a reference program leaves it as well. The
+README names the clause, what is done instead, and the files and figures that show it.
+
 A published suite seldom says what it leaves out. Measure which branches of the parser no file in
 it reaches, make a file for each, and list in the README those that still have none. Where an
 encoder makes the files, choose its options by that measure.
@@ -805,6 +809,11 @@ the reference departs from the specification's text as the project reads it. Eig
 made the two agree on those files, and one on an official stream. It put the faults into copies of
 its own decoder, and the official streams' checksums noticed two, although a comment already said
 that the streams backed its reading.
+
+A sound format's standard prints a factor of 2 in one formula. By that factor, two real streams
+were 3 dB louder in each frame stored that way and softer again after it, as the project that
+measured them reports. With the root of 2, which a reference program uses too, they did not. The
+README of its decoder names the clause and the measurement.
 
 Photos from one camera state one range of brightness in the container and another in the picture's
 own data. The reference library follows the container. In the two photos measured, the preview the
