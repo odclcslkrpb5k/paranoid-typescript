@@ -144,6 +144,9 @@ same decoder in safe Rust panics instead. In ladder order:
     on rustc 1.99.1 each ended a process under `ulimit -v` with exit 134, and `Arc::try_new` and
     `Box::try_new` are unstable (E0658). One decoder did without shared ownership instead, keeping
     its frames in a fixed set of places and passing indexes (Eliminate).
+    Dropping a `OnceLock` adds a line for `panic_fmt`, even for a `OnceLock<u32>` and in every type
+    that holds one: on rustc 1.99.1 the drop checks the lock's state, and panics with "invalid Once
+    state" for a value only the standard library writes. The review can say so.
   - That limits the control: a function that already has such a line gets no second one for a
     `push` with no reservation. A test that decodes in a child process under `ulimit -v`, raised
     in 256 KiB steps from too little to enough, and requires success or an out-of-memory error at
