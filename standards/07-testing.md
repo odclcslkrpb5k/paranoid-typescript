@@ -467,12 +467,20 @@ stand in for it.
 A file path named in a comment is another: a check looks for each one in the tree, leaving out
 those inside a URL.
 
+Where a table's numbers follow a rule, compute them by it instead of copying them: with no copy, no
+digit can be mistyped (Eliminate). Before the table is deleted, compare the rule with every row of
+the reference.
+
 **Why:** tests run with every permission, so they never see one the production command lacks. An
 image once had no read permission for its own key; every test and the release check passed, and
 only review caught it.
 
 A decoder's tables held 1,085 numbers copied from a reference. Every conformance test passed, and a
 script that compared them with the reference's source found one that was wrong in its last bit.
+
+Another decoder had a mistyped row in a table of 32. Every number in it was a power of the
+fifteenth root of 2, so one line of arithmetic, checked against all 32 rows, took the table's
+place.
 
 **Enforced by:** Engineer — a contract test per pair.
 
