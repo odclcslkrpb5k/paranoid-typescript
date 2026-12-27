@@ -753,6 +753,10 @@ A published suite seldom says what it leaves out. Measure which branches of the 
 it reaches, make a file for each, and list in the README those that still have none. Where an
 encoder makes the files, choose its options by that measure.
 
+Such a suite seldom has pieces missing. Where the format is sent over a network, or its parser
+promises to go on after a loss, leave out single pieces and runs of them, and give the reference
+the same gaps.
+
 Where no program at hand writes some feature of a compressed format, the decoder can make the files
 itself. In test builds, each value it asks its entropy decoder for is chosen at random from a fixed
 seed and written down by a matching encoder, so whatever the decoder can read becomes a file. A
@@ -854,6 +858,9 @@ showed it. The project reports that an average error would have hidden it.
 
 The same project had been guessing which of its differences were rounding, until it compared two
 builds of the reference with each other.
+
+Its official streams had no packet missing. Bursts of loss, made by the tests and given to the
+reference too, showed two more differences: one was a bug, and one a quirk of the reference.
 
 Photos from one camera state one range of brightness in the container and another in the picture's
 own data. The reference library follows the container. In the two photos measured, the preview the
