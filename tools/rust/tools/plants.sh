@@ -96,6 +96,9 @@ plant_pointer_argument_called() { sed -i "s/(!before.contains('%')).then_some(na
 plant_crate_name_prefix_accepted() { sed -i 's/any(|segment| segment == ident)/any(|segment| segment.starts_with(ident))/' "$ir"; }
 plant_fresh_crate_not_rebuilt() { sed -i 's/Command::new("cargo").arg("clean").args(package)/Command::new("cargo").arg("--version")/' "$sites"; }
 plant_gone_site_accepted() { sed -i 's/gone.is_empty() \&\& unreviewed/unreviewed/' "$sites"; }
+plant_lost_note_accepted() { sed -i 's/if !orphans\.is_empty()/if orphans.len() > 9/' "$sites"; }
+plant_note_not_written() { sed -i 's/notes\.get(line)\.into_iter()/notes.get("").into_iter()/' "$sites"; }
+plant_first_note_joins_top() { sed -i "s/text\.push('\\\\n');/text.push_str(\"\");/" "$sites"; }
 plant_unreviewed_line_accepted() { sed -i 's/marked.intersection(&found)/marked.difference(\&marked)/' "$sites"; }
 plant_new_line_recorded_unmarked() { sed -i 's/if !before.contains(line)/if before.is_empty()/' "$sites"; }
 plant_second_record_takes_mark_away() { sed -i 's/|| marked.contains(line) {/\&\& !marked.contains(line) {/' "$sites"; }

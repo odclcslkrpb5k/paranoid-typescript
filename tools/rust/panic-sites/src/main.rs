@@ -4,11 +4,12 @@
 
 mod ir;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::ffi::OsString;
 use std::fs;
 use std::io::ErrorKind;
+use std::iter;
 use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 
@@ -188,6 +189,26 @@ fn recorded(text: &str) -> (BTreeSet<&str>, BTreeSet<&str>) {
     (all, marked)
 }
 
+/// The comment at the top, and each one further down by the line it stands over ("" for none).
+fn notes(text: &str) -> (Vec<&str>, BTreeMap<&str, Vec<&str>>) {
+    let mut lines = text.lines().peekable();
+    let top = iter::from_fn(|| lines.next_if(|line| line.starts_with('#'))).collect();
+    let mut notes = BTreeMap::<_, Vec<_>>::new();
+    let mut note = Vec::new();
+    for line in lines.filter(|line| !line.trim().is_empty()) {
+        if line.starts_with('#') {
+            note.push(line);
+        } else if !note.is_empty() {
+            let line = line.strip_prefix(UNREVIEWED).unwrap_or(line);
+            notes.entry(line).or_default().append(&mut note);
+        }
+    }
+    if !note.is_empty() {
+        notes.insert("", note);
+    }
+    (top, notes)
+}
+
 fn run(args: &[String]) -> Result<bool, Stop> {
     let mode = match args {
         [] => "",
@@ -247,12 +268,31 @@ fn run(args: &[String]) -> Result<bool, Stop> {
         "--record" => {
             let old = if path.exists() { read(&path)? } else { String::new() };
             let (before, marked) = recorded(&old);
+            let (top, notes) = notes(&old);
+            let orphans: Vec<_> =
+                notes.iter().filter(|(line, _)| !found.contains(**line)).collect();
+            for (line, note) in &orphans {
+                say(&format!("{}\n  stood over: {line}", note.join("\n")))?;
+            }
+            if !orphans.is_empty() {
+                return Err(Stop::new(format!(
+                    "nothing recorded: move or delete each note above in {RECORD}, whose line is \
+                     gone, and record again"
+                )));
+            }
             let mut text = String::new();
-            for line in old.lines().take_while(|line| line.starts_with('#')) {
+            for line in &top {
                 text.extend([line, "\n"]);
+            }
+            // Else a note over the first line would join the comment at the top.
+            if !top.is_empty() && found.first().is_some_and(|line| notes.contains_key(&**line)) {
+                text.push('\n');
             }
             let mut unreviewed = 0_usize;
             for line in found.iter().map(String::as_str) {
+                for note in notes.get(line).into_iter().flatten() {
+                    text.extend([note, "\n"]);
+                }
                 if !before.contains(line) || marked.contains(line) {
                     text.push_str(UNREVIEWED);
                     unreviewed = unreviewed.saturating_add(1);

@@ -155,6 +155,32 @@ pub fn none(a: u8) -> u8 { a.wrapping_add(1) }
     }
 
     #[test]
+    fn a_note_stays_with_its_line_and_is_never_dropped() {
+        let a = "pub fn a(v: &[u8], i: usize) -> u8 { v[i] }\n";
+        let b = "pub fn b(v: &[u8], i: usize) -> u8 { v[i] }\n";
+        let project = Project::new("notes", "small-crate\n", &format!("{a}{b}"));
+        let path = "docs/panic-sites.txt";
+        project.record_reviewed();
+        let plain = fs::read_to_string(project.0.join(path)).unwrap();
+        let (first, second) = plain.split_once('\n').unwrap();
+        let noted = format!("# Top.\n\n# On a,\n# twice.\n{first}\n# On b.\n{second}");
+        project.write(path, &noted);
+        project.run(&["--check"], 0);
+        for _ in 0..2 {
+            project.run(&["--record"], 0);
+            assert_eq!(fs::read_to_string(project.0.join(path)).unwrap(), noted);
+        }
+
+        project.write("src/lib.rs", a);
+        assert!(project.run(&["--record"], 2).contains("# On b.\n  stood over: small-crate"));
+        assert_eq!(fs::read_to_string(project.0.join(path)).unwrap(), noted);
+        let after_all = format!("{first}\n# Over nothing.\n");
+        project.write(path, &after_all);
+        project.run(&["--record"], 2);
+        assert_eq!(fs::read_to_string(project.0.join(path)).unwrap(), after_all);
+    }
+
+    #[test]
     fn std_code_left_out_of_line_is_listed_under_the_function_that_calls_it() {
         let lib = "use std::collections::VecDeque;
 pub struct Own(pub u64);

@@ -26,10 +26,12 @@ my-helper bin=my-helper
 ```
 
 **`docs/panic-sites.txt`**, which `--record` writes. The comment at its top is kept: say there why
-each kind of line is acceptable. A new line is a new way to end the program, so `--record` puts
-`unreviewed: ` before each line it adds, and `--check` fails while one is left. Remove the panic,
-or say why it is acceptable and take the mark away. Read each line before you do: the tool sees
-that the mark is gone, not that anyone looked.
+each kind of line is acceptable. A comment further down belongs to the line it stands over and
+stays with it. When that line is gone, `--record` prints the comment, writes nothing and exits 2,
+until the comment is moved or deleted. A new line is a new way to end the program, so `--record`
+puts `unreviewed: ` before each line it adds, and `--check` fails while one is left. Remove the
+panic, or say why it is acceptable and take the mark away. Read each line before you do: the tool
+sees that the mark is gone, not that anyone looked.
 
 The list does not know when a crate is missing. Have the gate compare it with the workspace's
 members, as [`starters/rust/tools/structure`](../../../starters/rust/tools/structure) does, or a
