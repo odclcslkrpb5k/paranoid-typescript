@@ -721,6 +721,9 @@ carries, or for a transform its mathematical definition, computed in floating po
 reference is the one at fault, the test holds the parser to the original input: a test that demands
 the reference's answer writes its fault into the parser.
 
+Where two references disagree, no vote settles it: the specification's text does, and the README
+says which program departs from it, and on what kind of input.
+
 A file can also contradict itself, saying one thing in its container and another in the data
 inside, and a reference program then shows only which one it chose. Look for a third opinion in the
 file, such as the preview picture a camera stores beside the photo.
@@ -820,6 +823,12 @@ A sound format's standard prints a factor of 2 in one formula. By that factor, t
 were 3 dB louder in each frame stored that way and softer again after it, as the project that
 measured them reports. With the root of 2, which a reference program uses too, they did not. The
 README of its decoder names the clause and the measurement.
+
+A video decoder agreed with a reference program on all 292 streams at hand. Its project then made
+1,000 random films and asked two reference programs. Both agreed with the decoder on 804, and at
+least one did on all but 2. Each program was wrong on some kind of valid film, as the project reads
+the specification, so either alone would have reported faults that were not there. The films also
+found three faults in the decoder that the 292 streams had not.
 
 Photos from one camera state one range of brightness in the container and another in the picture's
 own data. The reference library follows the container. In the two photos measured, the preview the
