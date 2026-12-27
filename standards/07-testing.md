@@ -696,6 +696,10 @@ every code a field can hold), and write down beside the generator what it leaves
 its reach by planting faults in the parser (TS-5): a plant that survives in one row of a table is a
 gap in the generator, however many inputs it makes.
 
+Give the generator a switch for each feature it draws, such as a bit mask read from the
+environment. When random inputs fail, run the same seeds with one feature off at a time and count
+the failures: the feature whose absence ends them is where to look.
+
 Where two functions answer about the same input (one reads the size, the other the whole picture),
 the target runs both: whenever the second succeeds, so does the first, and what both report is
 equal.
