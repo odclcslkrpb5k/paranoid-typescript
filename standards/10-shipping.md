@@ -107,6 +107,10 @@ it replaced, while by wall time it was 17 to 28 ms slower, because the old one s
 threads of its own; pinned to one core (`taskset`), wall time agreed with the counts. A comparison
 reports both, or names the one it gates on and why.
 
+Where a gate waits for a quiet host, it does so right before each timed step, with a deadline, and
+reads the load again after it. A wait at the start of a long gate says nothing about the step that
+runs twenty minutes later.
+
 Before correcting a step that fails under load, read it uncorrected on a quiet host and compare it
 with its limit. If it nearly fails there too, load was only the last push: find what the time is
 spent on, and measure again any limit that was taken on another machine.
@@ -168,6 +172,9 @@ test of the ratio between two costs failed three times in two days on a busy mac
 clock the ratio had read 22; by running time it read 4.6 beside 24 busy loops and 4.8 alone. In a
 trial for this rule, work of 0.31 ms read as 0.02 ms from `schedstat` without the yield, and as
 0.31 ms with it; beside 24 busy loops on 12 processors the same work's running time doubled.
+
+A project's gate waited for a low load before it began. The run takes 25 minutes, another project's
+build started meanwhile, and a timed step failed falsely.
 
 In a project that timed cases of about 10 microseconds this way, most of what it read was the clock
 itself. In a trial for this rule, an empty sample read as 7 microseconds (the median of 2,001), and
