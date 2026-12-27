@@ -473,6 +473,8 @@ were each met in a real script.
   It does not run the command again, louder, to show why: the second run can pass, or fail for a
   reason of its own. One script built its image again with `--progress=plain`, which Docker's old
   builder refuses as an unknown flag, so that message would have stood in place of the real one.
+  Nor does it send errors to `/dev/null`: a listing that failed that way was read as an empty one,
+  and a check reported that every package had 0 tests.
 - Never test membership by joining an array into a string. With `IFS=$'\n\t'`, a common strict
   setting, `" ${names[*]} "` joins with newlines, so `[[ $s == *" two "* ]]` is false for a name
   that is there (bash 5.3): a runner given two plants by name ran none and exited 0. Loop over the
