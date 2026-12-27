@@ -767,6 +767,12 @@ Code that works in blocks (strips of rows, chunks of a stream, pages) is tested 
 below, at and just above the size of a block, and with a planted bug that breaks the seam between
 two (TS-5).
 
+Output never depends on what its memory held before. Where a parser fills memory that is used again
+or was never cleared (in Node, `Buffer.allocUnsafe`), a test build fills it first with one value,
+then with another, and requires the same output from both runs, on one thread. The inputs include
+damaged ones, since a place that nothing writes to is most often in the part that was lost. Such a
+place shows whatever was there before, which may be another user's data.
+
 **Why:** a fixture written by hand covers the cases its author thought of, and an agent thinks of
 the same ones each time. Recorded fixtures (TS-11) cover what real systems send; mutation testing
 (TS-5) measures whether the tests catch bugs. Generated inputs cover what neither does: the input
@@ -841,6 +847,10 @@ that both call decides it (Eliminate), and the assertion stands as it was.
 Another project's reader decided what kind of file it had from whatever the first read returned, so
 the answer changed with the size of that read. A fuzz target that cut the same bytes in different
 places found it.
+
+One project compared its video decoder on several threads with the same on one, over damaged films,
+and found three places in the picture that nothing had written to. Threads show such a place only
+by luck, when the memory happens to differ; two fills show it each time it is reached.
 
 **Enforced by:** Engineer — the property tests, with a fixed seed in CI and a varying one in a
 scheduled run that records its seed, so any failure reproduces. Missing Engineer control: a test
