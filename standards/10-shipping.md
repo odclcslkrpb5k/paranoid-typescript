@@ -291,12 +291,18 @@ A tool that leaves its results in a file deletes the last run's before anything 
 exit, its own argument and disk checks included, and ends with a line only a finished run prints.
 Otherwise a run that refused to start leaves the old results to be read as its own.
 
+The gate runs its quick checks first: formats, lists, counts and floors that need no test run come
+before the suite, so that a slip in one costs seconds.
+
 **Why:** `lint | tail -1` showed "Checked 247 files" with the error above it, twice in one session;
 `gate | tail && git commit` shipped a failing test; a commit joined to a release with `;` was
 refused by its hook while the release ran anyway, restarting a service for nothing; and a ship's
 timed steps, chained by hand with `;`, ran a 22-minute rehearsal after the gate had already
 failed. A mutation run stopped at once for lack of disk; its list of missed mutants still held the
 run before's, which was read as the answer, and the `grep` that read it hid the refusal.
+
+A wrong floor for a test count (TS-6) failed one project's gate only after all 925 tests had run.
+It is now checked before the gate, in about a minute.
 
 **Enforced by:** Engineer — the scripts.
 
