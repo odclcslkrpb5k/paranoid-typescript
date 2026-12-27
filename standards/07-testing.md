@@ -830,6 +830,10 @@ least one did on all but 2. Each program was wrong on some kind of valid film, a
 the specification, so either alone would have reported faults that were not there. The films also
 found three faults in the decoder that the 292 streams had not.
 
+A project writing an MP3 decoder compared it with two others. Each of the three differed from the
+rest somewhere, and on two points its own decoder and one reference agreed while the other
+reference was nearer to the standard. A vote of two to one would have kept both errors.
+
 Photos from one camera state one range of brightness in the container and another in the picture's
 own data. The reference library follows the container. In the two photos measured, the preview the
 camera had stored was closer to the other reading: a mean difference of 4 levels against 18 in one,
