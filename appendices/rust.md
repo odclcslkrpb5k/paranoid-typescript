@@ -136,6 +136,10 @@ same decoder in safe Rust panics instead. In ladder order:
     `try_reserve` on the line after it comes too late, and a review that looks for a `push` without
     a reservation passes it. On rustc 1.99.1 it left a `handle_error` line; matching on
     `Cow::Borrowed` and copying into a `Vec` reserved with `try_reserve_exact` left none.
+    `slice::sort` and `sort_by` allocate too, once the elements take more than 4,096 bytes: on
+    rustc 1.99.1 1,024 `u32` were sorted without an allocation and 1,025 with one, and when that
+    one failed the process ended with exit 134. `sort_unstable` allocated at no size tried, up to
+    5,000. Where equal elements must keep their order, add their position to the key.
     `Arc::new`, `Box::new` and a derived `Clone` of a struct that holds a `Vec` abort the same way:
     on rustc 1.99.1 each ended a process under `ulimit -v` with exit 134, and `Arc::try_new` and
     `Box::try_new` are unstable (E0658). One decoder did without shared ownership instead, keeping
