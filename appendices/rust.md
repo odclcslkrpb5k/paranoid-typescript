@@ -422,6 +422,11 @@ same decoder in safe Rust panics instead. In ladder order:
   mutant that no test can catch, and one mutant's log showed another's value failing the test. With
   `-j1` the count was right. One project's shared directory gave 226 of 300 as missed; its script
   now unsets the variable, and refuses a run in which a mutant known to be caught is not.
+- **A tool installed from git builds in an empty target directory (TC-3).** In one that had built
+  an older commit of a tool from a workspace, `cargo install --git --rev <new>` on cargo 1.99.1
+  installed the old binary, byte for byte, reported `Replaced package` with the new hash and exited
+  0. The version was the same in both. Install with `env -u CARGO_TARGET_DIR`, and cargo uses a
+  temporary directory of its own. Repairing an install already made takes `--force` as well.
 - **The interface (TS-15, TS-24).** `xdotool key F3` can press more than F3: under Xvfb, xdotool
   3.20160805.1 sent it with Alt held, having found the key's symbol on a level that needs Alt. A
   handler that ignores modifiers passes such a test and a correct one fails it. `xdotool key 69`,

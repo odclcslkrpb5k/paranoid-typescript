@@ -20,9 +20,10 @@ RUN cd /tmp \
  && rm deny.tgz nextest.tgz
 
 # The standard's own tools. Read each before adopting it, and each change before moving the commit:
-# the gate wants the review in docs/tool-reviews.md (AD-7).
+# the gate wants the review in docs/tool-reviews.md (AD-7). In a target directory kept from another
+# commit, cargo installs the old binary under the new hash, so none is taken from the environment.
 ARG PARANOID_TOOLS_REV=a728383f56cc88fcdf2ea8ecab0b9dab1fb5ba5f
-RUN cargo install --locked --root /usr/local \
+RUN env -u CARGO_TARGET_DIR cargo install --locked --root /usr/local \
       --git https://github.com/odclcslkrpb5k/paranoid-typescript --rev "$PARANOID_TOOLS_REV" \
       panic-sites prove-checks rust-checks
 

@@ -17,9 +17,15 @@ three. In an existing one, add this to the image build, at a full commit hash (T
 gate needs no network and the tool stays out of the project's own manifest and lockfile:
 
 ```dockerfile
-RUN cargo install --locked --root /usr/local \
+RUN env -u CARGO_TARGET_DIR cargo install --locked --root /usr/local \
       --git https://github.com/odclcslkrpb5k/paranoid-typescript --rev <40 hex digits> prove-checks
 ```
+
+Keep the `env -u CARGO_TARGET_DIR`. In a target directory that has built another commit of these
+tools, cargo 1.99.1 installs the old binary again, reports `Replaced package` with the new hash and
+exits 0. A `target-dir` in the configuration in `CARGO_HOME` does the same: where there is one, set
+`CARGO_TARGET_DIR` to an empty directory instead. To repair such an install, build that way and add
+`--force`, since cargo takes the new commit to be installed already; neither is enough alone.
 
 Review the tool before adopting it, and each change before moving the hash (AD-7). A flaw found is
 corrected here first. A commit that can newly fail a project's gate says so in its message.
