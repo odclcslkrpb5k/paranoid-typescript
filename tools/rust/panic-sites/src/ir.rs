@@ -284,9 +284,16 @@ fn has_word(text: &str, word: &str) -> bool {
     text.split_whitespace().any(|w| w == word)
 }
 
-/// The demangled name without the hashes, which change when nothing in the function has.
+/// The demangled name without what changes when nothing in the function has: rustc's hashes, and the
+/// number in `f.631`. Under `lto = "fat"` each crate linked brings its own copy of `f`, and LLVM
+/// tells them apart by a count of all such names, which other code moves.
 fn plain(symbol: &str) -> String {
-    format!("{:#}", demangle(symbol))
+    let numbered = symbol.rsplit_once('.').filter(|(name, number)| {
+        // A name the source chose, as with `export_name`, can end so itself.
+        let mangled = name.starts_with("_R") || name.starts_with("_ZN");
+        mangled && !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())
+    });
+    format!("{:#}", demangle(numbered.map_or(symbol, |(name, _)| name)))
 }
 
 /// Whether a demangled name has `ident` as a whole segment of some path in it.
@@ -398,6 +405,19 @@ declare void @"stop::now"() noreturn
             ("<[u8]>::to_vec", "<[u8]>::to_vec"),
         ] {
             assert_eq!(bare(name), kept);
+        }
+    }
+
+    #[test]
+    fn a_number_llvm_added_is_left_out_of_a_name() {
+        for (symbol, name) in [
+            ("_RNvCs1_2my1f", "my::f"),
+            ("_RNvCs1_2my1f.631", "my::f"),
+            ("_ZN2my1f17h0123456789abcdefE.7", "my::f"),
+            ("_RNvCs1_2my1f.cold", "my::f.cold"),
+            ("exported.1", "exported.1"),
+        ] {
+            assert_eq!(plain(symbol), name);
         }
     }
 

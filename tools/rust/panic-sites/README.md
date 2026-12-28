@@ -68,7 +68,9 @@ Two are worth a thought first:
   `(through ...)` is left out where the source calls the entry point itself. Both names come from
   the build's debug information, so the line is the same however much the compiler inlined, and a
   new kind of allocation is a new line beside a reviewed one. Generic arguments are left out of
-  the name after `through`.
+  the name after `through`, and so is the number at the end of a name such as `next.631`.
+  Under `lto = "fat"` each crate linked brings its own copy of a function, and LLVM numbers the
+  copies; other code changes the numbers.
 - **Code no listed function calls by name**, as from a vtable, has a line of its own when it was
   built for a listed crate's type. `all` after a package adds everything else its build holds.
 - **Small functions as well.** An optimized build leaves these out of their own crate, for callers

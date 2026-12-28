@@ -113,6 +113,8 @@ plant_compiled_allocation_unlisted() { sed -i 's/^    "<alloc::raw_vec::RawVec>:
 plant_called_function_unnamed() { sed -i 's/add(entry, Some(through.clone()));/add(entry, Some(through.clone()).filter(String::is_empty));/' "$ir"; }
 plant_invoke_location_unread() { sed -i 's/frames(second.unwrap_or(line), /frames(second.map_or(line, |_| line), /' "$ir"; }
 plant_generic_arguments_kept() { sed -i 's/^        if depth == 0 {$/        if depth < 99 {/' "$ir"; }
+plant_llvm_number_kept() { sed -i 's/number.bytes().all(|b| b.is_ascii_digit())/number.bytes().all(|b| b.is_ascii_uppercase())/' "$ir"; }
+plant_exported_number_dropped() { sed -i 's/let mangled = name.starts_with("_R") ||/let mangled = !name.is_empty() ||/' "$ir"; }
 plant_missing_debug_accepted() { sed -i 's/^    if debug.is_empty() {$/    if debug.contains_key("") {/' "$ir"; }
 plant_except_ignored() { sed -i 's/!build.except.contains(&entry)/!build.except.contains(\&label)/' "$sites"; }
 plant_unlisted_ignored() { sed -i 's/if !unlisted.contains(entry.as_str())/if !unlisted.contains(label.as_str())/' "$sites"; }
