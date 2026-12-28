@@ -114,7 +114,9 @@ and goes on, so that one run shows everything there is to mend:
 - a plant with no function, a function with no plant, a name used twice.
 
 Reported as not caught: a plant that changed nothing or an unexpected number of places, one that
-itself failed, and a gate that ran past its ceiling or was killed, which is inconclusive.
+itself failed, and a gate that ran past its ceiling or was killed, which is inconclusive. The gate
+with nothing planted is judged the same way, and the message names the step it was in. When that
+gate passes but takes more than four fifths of `ceiling-seconds`, a `note` says so.
 
 ## Plants that get in each other's way
 

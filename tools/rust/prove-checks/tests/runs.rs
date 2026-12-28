@@ -333,10 +333,44 @@ printf '== all checks passed\n'
         ));
         let started = Instant::now();
         let result = project.run(&[]);
-        expect(&result, 1, &["inconclusive: the gate ran past its ceiling", "ok    b "]);
+        expect(
+            &result,
+            1,
+            &["inconclusive: the gate ran past its ceiling, still in \"first\"", "ok    b "],
+        );
         assert!(started.elapsed() < Duration::from_secs(30));
         std::thread::sleep(Duration::from_secs(6).saturating_sub(started.elapsed()));
         assert!(!marker.exists(), "a process the gate started outlived it");
+    }
+
+    #[test]
+    fn an_unplanted_gate_that_is_ended_is_not_called_a_failure() {
+        for (name, ceiling, ending, wanted) in [
+            ("slow", 1, "sleep 60", "still in \"first\" after 1 s (ceiling-seconds)"),
+            ("shot", 60, "kill -KILL $$", "the gate was killed in \"first\" (signal: 9"),
+        ] {
+            let project = Project::new(name, &format!("ceiling-seconds: {ceiling}\n{TWO}"), TWO_SH);
+            project.gate(&GATE.replace("== first\\n'\n", &format!("== first\\n'\n{ending}\n")));
+            let result = project.run(&[]);
+            expect(
+                &result,
+                1,
+                &["with nothing planted, inconclusive: ", wanted, "no plant was run"],
+            );
+            assert!(!result.1.contains("failed at"), "{}", result.1);
+        }
+    }
+
+    #[test]
+    fn a_gate_close_to_its_ceiling_is_mentioned() {
+        // Two seconds for a busy machine to start the gate in; the planted run does not wait.
+        let project = Project::new("close", &format!("ceiling-seconds: 10\n{TWO}"), TWO_SH);
+        project.gate(&GATE.replace(
+            "== first\\n'\n",
+            "== first\\n'\nif [ -z \"${PROVE_CHECKS_PLANTED:-}\" ]; then sleep 8.1; fi\n",
+        ));
+        let result = project.run(&["a"]);
+        expect(&result, 0, &["it passes", "close to its ceiling of 10 s", "1 of 1"]);
     }
 
     #[test]
@@ -344,7 +378,11 @@ printf '== all checks passed\n'
         let table = "a|first|a is wrong\n";
         let project = Project::new("killed", table, "plant_a() { echo bad > a.txt; }");
         project.gate(&GATE.replace("exit 1", "kill -KILL $$"));
-        expect(&project.run(&[]), 1, &["inconclusive: the gate was killed (signal: 9"]);
+        expect(
+            &project.run(&[]),
+            1,
+            &["inconclusive: the gate was killed in \"first\" (signal: 9"],
+        );
     }
 
     #[test]

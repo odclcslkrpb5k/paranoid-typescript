@@ -55,6 +55,7 @@ pub(crate) struct Run {
     pub(crate) end: End,
     pub(crate) step: String,
     output: PathBuf,
+    ceiling: Duration,
 }
 
 /// A command of the project's, to be run in `copy`.
@@ -130,7 +131,18 @@ pub(crate) fn run(
         PASSING.into_iter().chain(table.passing.iter().map(String::as_str)).collect();
     let kept = grep::lines_without(&passing, &output)?;
     fs::write(&output, kept).map_err(Stop::io("writing", &output))?;
-    Ok(Run { end, step, output })
+    Ok(Run { end, step, output, ceiling: table.ceiling })
+}
+
+/// What to say of a gate that passed, but took more than four fifths of its ceiling: a busy or
+/// slower machine would end it. The share leaves a quarter more time than this run took.
+pub(crate) fn near_ceiling(took: Duration, ceiling: Duration) -> Option<String> {
+    (took.saturating_mul(5) > ceiling.saturating_mul(4)).then(|| {
+        format!(
+            "that is close to its ceiling of {} s (ceiling-seconds), which a slower run would pass",
+            ceiling.as_secs()
+        )
+    })
 }
 
 fn wait(child: &mut Child, ceiling: Duration) -> Result<End, Stop> {
@@ -181,17 +193,29 @@ impl Run {
         matches!(self.end, End::Exited(status) if status.success())
     }
 
+    /// Why this run says nothing about the tree, if it was ended before it could.
+    pub(crate) fn inconclusive(&self) -> Option<String> {
+        match self.end {
+            End::TimedOut => Some(format!(
+                "inconclusive: the gate ran past its ceiling, still in \"{}\" after {} s \
+                 (ceiling-seconds)",
+                self.step,
+                self.ceiling.as_secs()
+            )),
+            End::Exited(status) if status.code().is_none() => {
+                Some(format!("inconclusive: the gate was killed in \"{}\" ({status})", self.step))
+            }
+            End::Exited(_) => None,
+        }
+    }
+
     /// Why this run does not prove the plant caught, or nothing if it does.
     pub(crate) fn objection(&self, plant: &Plant) -> Result<Option<String>, Stop> {
-        let status = match self.end {
-            End::TimedOut => return Ok(Some("inconclusive: the gate ran past its ceiling".into())),
-            End::Exited(status) => status,
-        };
-        if status.success() {
-            return Ok(Some("the gate passed".into()));
+        if let Some(ended) = self.inconclusive() {
+            return Ok(Some(ended));
         }
-        if status.code().is_none() {
-            return Ok(Some(format!("inconclusive: the gate was killed ({status})")));
+        if self.passed() {
+            return Ok(Some("the gate passed".into()));
         }
         if self.step != plant.step {
             return Ok(Some(format!("failed at \"{}\", wanted \"{}\"", self.step, plant.step)));

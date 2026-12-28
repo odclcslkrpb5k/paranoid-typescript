@@ -111,17 +111,22 @@ impl Runner<'_> {
             say("running the gate with nothing planted")?;
             let started = Instant::now();
             let run = gate::run(self.table, self.copy.dir(), None, &log)?;
+            let took = started.elapsed();
             if !run.passed() {
+                let how =
+                    run.inconclusive().unwrap_or_else(|| format!("but failed at \"{}\"", run.step));
                 let mut wrong = vec![format!(
-                    "the gate must pass with nothing planted, but failed at \"{}\" (log: {})",
-                    run.step,
+                    "the gate must pass with nothing planted, {how} (log: {})",
                     log.display()
                 )];
                 wrong.extend(run.excerpt()?.into_iter().map(|line| format!("  {line}")));
                 return Ok(wrong);
             }
             fs::write(&stamp, key).map_err(Stop::io("writing", &stamp))?;
-            say(&format!("ok    it passes ({} s)", started.elapsed().as_secs()))?;
+            say(&format!("ok    it passes ({} s)", took.as_secs()))?;
+            if let Some(warning) = gate::near_ceiling(took, self.table.ceiling) {
+                say(&format!("note  {warning}"))?;
+            }
         }
         gate::refuse_passing_reasons(self.table, selected, &log, &self.work.join("sample"))
     }

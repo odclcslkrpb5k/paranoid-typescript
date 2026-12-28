@@ -69,8 +69,10 @@ plant_no_ceiling() {
 # The gate itself still ends, so only what it had started is left.
 plant_children_survive() { sed -i 's|KILL -- \\"-|KILL -- \\"|' "$gate"; }
 plant_killed_gate_judged() {
-  sed -i 's/if status.code().is_none() {/if status.code() == Some(0) {/' "$gate"
+  sed -i 's/if status.code().is_none() => /if status.code() == Some(0) => /' "$gate"
 }
+plant_ended_gate_called_failed() { sed -i 's/nothing planted, {how} (log/nothing planted, but failed at {how:.0} (log/' "$main"; }
+plant_near_ceiling_unmentioned() { sed -i 's/(took.saturating_mul(5) > /(took.saturating_mul(4) > /' "$gate"; }
 plant_shard_skips_one() { sed -i 's/k.checked_sub(1))/Some(k))/' "$main"; }
 plant_old_log_kept() { sed -i 's/for extension in \["log", "step"\]/for extension in ["old", "step"]/' "$main"; }
 plant_target_dir_inherited() { sed -i '/\.env("CARGO_TARGET_DIR"/d' "$gate"; }
