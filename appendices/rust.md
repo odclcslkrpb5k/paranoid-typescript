@@ -311,6 +311,11 @@ same decoder in safe Rust panics instead. In ladder order:
   same float; cut by hand to `0.443_506_8` it is two floats away. One decoder had two of six
   constants off by one float this way, seen only as pixels one level out in some images. A test
   that parses the published digits and compares the bits holds it.
+- **Check a constant table while compiling (TS-7).** A `const fn` that walks the table, called from
+  `const _: () = assert!(is_whole(CODES), "...");`, makes a table that fails it a compile error:
+  rustc 1.99.1 stops with E0080 and prints the message. No test has to be remembered or run. The
+  loop is written `while let [first, rest @ ..]`, since a `const fn` cannot use `for` on a slice.
+  One project checks each of its prefix codes so.
 
 ## Testing (chapter 07)
 
