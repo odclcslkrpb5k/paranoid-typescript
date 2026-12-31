@@ -755,6 +755,10 @@ the reference's answer writes its fault into the parser.
 Before the parser is changed to match a reference, find the exact place where the two part, and try
 a later release of the reference, which may have mended it.
 
+What a reference program prints beside its output, such as a warning, is no verdict on the file
+until real files have been held against it. Files made at random and real files each show what the
+other hides, so one script runs both, and says so where the real ones are not at hand.
+
 Where two references disagree, no vote settles it: the specification's text does, and the README
 says which program departs from it, and on what kind of input.
 
@@ -891,6 +895,10 @@ reference was nearer to the standard. A vote of two to one would have kept both 
 
 Another project traced two differences to faults in the release of the reference it used. Later
 releases had mended both, as it reports, and test sounds published with them settled it.
+
+One project's tests with random files took every warning of the reference for damage, and passed.
+Its decoder then called all of 17 real films damaged. Comparing the real films again showed it, and
+that comparison now runs in the same script as the tests.
 
 In a decoder for another sound format, every packet of the official test streams left the reader's
 state as the format's checksum wants it, and the sound of some was still wrong: a buffer was copied
