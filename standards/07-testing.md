@@ -851,6 +851,10 @@ made the two agree on those files, and one on an official stream. It put the fau
 its own decoder, and the official streams' checksums noticed two, although a comment already said
 that the streams backed its reading.
 
+In a sound decoder, one way of coding numbers came out with the wrong sign. Three real files agreed
+with the reference to 130 dB all the same, because none of them uses it. Files made at random over
+every feature of the format showed it at once.
+
 A sound format's standard prints a factor of 2 in one formula. By that factor, two real streams
 were 3 dB louder in each frame stored that way and softer again after it, as the project that
 measured them reports. With the root of 2, which a reference program uses too, they did not. The
