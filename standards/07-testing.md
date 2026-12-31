@@ -698,6 +698,10 @@ assert that each is accepted. Put each bad value in each place on purpose, besid
 with a good value there, which must be accepted: otherwise it may be refused for another reason.
 Where a parser's output is handed on, the target also checks that the next step takes it.
 
+A timed fuzz run first replays its saved inputs, and that alone can use up the time. The script
+that starts it requires inputs beyond those replayed, and fails when there were none (TS-6): the
+fuzzer's own exit status and closing line do not tell the two apart.
+
 A generator has blind spots of its own. Draw each value from its whole range (every row of a table,
 every code a field can hold), and write down beside the generator what it leaves out and why. Prove
 its reach by planting faults in the parser (TS-5): a plant that survives in one row of a table is a
@@ -886,6 +890,10 @@ stopped on any valid one. In months of runs the fuzzer never made one; generated
 once. In the same project 1,062 random inputs held no message whose only fault was a file name of
 `..`, so a decoder that accepted that passed. Its check of the next step found, within seconds,
 that one file name too long to send would have cost a whole folder its answer.
+
+A project's 60-second runs of one decoder spent all their time loading 1,809 saved inputs. Not one
+new input was tried, and each run ended as a success. Its script now fails such a run, which a run
+of 5 seconds proves.
 
 A sound decoder's tests made random streams with every feature on, and these found faults that real
 files had not. Yet the generator used only 4 of the 32 rows of one table, and a fault planted in
