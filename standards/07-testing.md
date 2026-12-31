@@ -725,7 +725,8 @@ Where a parser takes its input in pieces (a stream, a socket, a file read in par
 test cuts the same bytes in different places, one byte at a time among them, and requires the same
 result as from the whole, refusals included. A decision that needs the first N bytes asks for more
 until it has them or the input ends, and is made from exactly those N, never from however many the
-first read gave.
+first read gave. Where the parser says how many bytes it wants, the test also gives it more than
+that, up to all there are: asking for larger pieces is not the same test.
 
 When an assertion fails in the very case that one beside it excepts, the cause is found before the
 exception is copied: the two may share a case and not a reason.
@@ -926,6 +927,10 @@ that both call decides it (Eliminate), and the assertion stands as it was.
 Another project's reader decided what kind of file it had from whatever the first read returned, so
 the answer changed with the size of that read. A fuzz target that cut the same bytes in different
 places found it.
+
+A test written for such a fault compared two sizes of piece, and missed the fault when it was
+planted again: both readings began with the same 64 bytes. Giving all the rest of the file at each
+request caught it.
 
 One project compared its video decoder on several threads with the same on one, over damaged films,
 and found three places in the picture that nothing had written to. Threads show such a place only
