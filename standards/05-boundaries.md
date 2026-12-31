@@ -343,6 +343,13 @@ nearest to 0, which many processors handle slowly. It can stay there for good, a
 counts steps sees nothing. Set a value too small to matter to 0, and test that the state is exactly
 0 some time after the input ends: that test needs no clock.
 
+A parser that asks its caller for the next bytes can ask for the same ones for ever, and no single
+call does too much work. "Too few bytes yet" and "this can never be valid" are two kinds of result
+(ER-1), never one empty value, which a caller takes for the first. Where all requests pass through
+one place, that place also counts how often the same bytes are asked for in a row, and past a small
+number ends with an error of its own. The fuzz target fails on that error, or the limit would hide
+the fault it catches.
+
 **Why:** code that cannot crash can still be made to work forever. Two reviews of an image
 decoder that was clean under every lint and fuzzer found four ways to spend without limit:
 thousands of tiny progressive scans, each revisiting every block; floods of table segments; a
@@ -425,6 +432,11 @@ A project's sound filters cost 3 to 10 times as much from the first silence on, 
 trial for this rule, on one Intel processor, a small filter fed with zeros came to cost 9 times as
 much in Rust (rustc 1.99.1, `f32`) and some 17 times in JavaScript (Node 26.15.1, ordinary
 numbers). With small values set to 0, neither slowed down.
+
+A media library's reader for one kind of file returned the same empty value for a header with bytes
+missing and for one that could never be valid, and asked for the same bytes without end. Tests with
+random files and earlier fuzzing had passed it. Its readers for all kinds now share a limit of 16
+repeats, which fuzzing must never reach.
 
 **Enforced by:** Engineer — the meter, its hard limit, the test of each class's cost per unit, and
 the exact test of each charge.
