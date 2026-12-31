@@ -485,6 +485,11 @@ Where a table's numbers follow a rule, compute them by it instead of copying the
 digit can be mistyped (Eliminate). Before the table is deleted, compare the rule with every row of
 the reference.
 
+Where no reference can be copied or compared, check what must hold of the table as a whole. In a
+prefix code that leaves no bits unused, no code begins another, and the shares of all codes (a half
+for 1 bit, a quarter for 2) add up to exactly 1. That finds a code that is missing, doubled or of
+the wrong length, though not two values that changed places.
+
 **Why:** tests run with every permission, so they never see one the production command lacks. An
 image once had no read permission for its own key; every test and the release check passed, and
 only review caught it.
@@ -495,6 +500,10 @@ script that compared them with the reference's source found one that was wrong i
 Another decoder had a mistyped row in a table of 32. Every number in it was a power of the
 fifteenth root of 2, so one line of arithmetic, checked against all 32 rows, took the table's
 place.
+
+A third decoder's tables were measured from the output of another program, since nothing is
+published of the format. Two of the longest codes were each two codes taken for one, which is heard
+about once in ten thousand numbers. The project now checks each table when it compiles.
 
 **Enforced by:** Engineer — a contract test per pair.
 
