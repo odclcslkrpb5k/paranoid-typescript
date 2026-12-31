@@ -644,6 +644,10 @@ nothing of what the adapter makes of their answers.
 Recorded results are matched by the name of the input each came from, never by position. An input
 that only one side has is named as added or missing, a kind of its own.
 
+A script that compares two programs makes both outputs afresh on every run, since one left from an
+earlier run answers for code that has changed. It stops when an input or an output could not be
+made, and where it prints only the first differences it says how many it left out.
+
 **Why:** normalising both sides hides exactly the differences it normalises. A comparison that
 trimmed both sides reported agreement, and a fix built on it moved one system away from the other
 while three checks said they agreed.
