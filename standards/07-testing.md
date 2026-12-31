@@ -736,6 +736,9 @@ carries, or for a transform its mathematical definition, computed in floating po
 reference is the one at fault, the test holds the parser to the original input: a test that demands
 the reference's answer writes its fault into the parser.
 
+Before the parser is changed to match a reference, find the exact place where the two part, and try
+a later release of the reference, which may have mended it.
+
 Where two references disagree, no vote settles it: the specification's text does, and the README
 says which program departs from it, and on what kind of input.
 
@@ -869,6 +872,9 @@ found three faults in the decoder that the 292 streams had not.
 A project writing an MP3 decoder compared it with two others. Each of the three differed from the
 rest somewhere, and on two points its own decoder and one reference agreed while the other
 reference was nearer to the standard. A vote of two to one would have kept both errors.
+
+Another project traced two differences to faults in the release of the reference it used. Later
+releases had mended both, as it reports, and test sounds published with them settled it.
 
 In a decoder for another sound format, every packet of the official test streams left the reader's
 state as the format's checksum wants it, and the sound of some was still wrong: a buffer was copied
