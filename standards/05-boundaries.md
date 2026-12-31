@@ -337,6 +337,12 @@ started depends on how many threads were asked for, never on how many items the 
 that many once, and hand them the items. The test of cost per unit also runs the threaded entry
 point, by the wall clock, since a thread's own running time leaves out the others.
 
+The same arithmetic can cost more on some values. A floating-point value fed back into itself (an
+echo, a running average) decays after the input falls silent into subnormal numbers, the ones
+nearest to 0, which many processors handle slowly. It can stay there for good, and a meter that
+counts steps sees nothing. Set a value too small to matter to 0, and test that the state is exactly
+0 some time after the input ends: that test needs no clock.
+
 **Why:** code that cannot crash can still be made to work forever. Two reviews of an image
 decoder that was clean under every lint and fuzzer found four ways to spend without limit:
 thousands of tiny progressive scans, each revisiting every block; floods of table segments; a
@@ -414,6 +420,11 @@ cost 20 to 35 microseconds, which makes 1.3 to 2.3 seconds for 65,536.
 
 A video decoder took a limit on a picture's longest side and documented it, and no code looked at
 it. A test of each limit from outside the package found that.
+
+A project's sound filters cost 3 to 10 times as much from the first silence on, as it reports. In a
+trial for this rule, on one Intel processor, a small filter fed with zeros came to cost 9 times as
+much in Rust (rustc 1.99.1, `f32`) and some 17 times in JavaScript (Node 26.15.1, ordinary
+numbers). With small values set to 0, neither slowed down.
 
 **Enforced by:** Engineer — the meter, its hard limit, the test of each class's cost per unit, and
 the exact test of each charge.
