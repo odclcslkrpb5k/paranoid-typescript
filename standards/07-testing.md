@@ -230,7 +230,9 @@ remove the line and run the test of that behaviour. A survivor means the line go
 does, and the test is strengthened if the behaviour is real.
 
 What a test's own name or comment says it covers is a claim too. A bug planted in that very thing
-shows whether the test ever reaches it.
+shows whether the test ever reaches it. The same goes for a fixture named after a feature. One
+project's plant went uncaught because the fixture did not use the feature in its name; another file
+took its place.
 
 A condition a script waits on is a check too. Run it once with the thing it waits for absent, and
 see it go on waiting. The probe must also leave the thing as it found it: an X server resets when
