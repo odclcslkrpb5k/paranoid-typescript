@@ -154,7 +154,9 @@ mutable array, copy at that boundary rather than cast (a cast is a finding under
 
 State that is replaced together is one value, built whole by one function. Loading another
 document, switching account or starting again assigns a new one, and never resets the old one field
-by field: a field added later is then new as well, with nobody having to remember it.
+by field: a field added later is then new as well, with nobody having to remember it. A test
+uses the value, starts again, and requires the second run to give exactly what the first gave;
+where there is a fuzz target, it does the same.
 
 **Why:** JavaScript has no data races, but it does interleave at every `await`. A value edited in
 place by one task while another holds it, or edited inside a retry loop so the second attempt sends
