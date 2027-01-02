@@ -371,6 +371,10 @@ same decoder in safe Rust panics instead. In ladder order:
   bound the decoder relies on. Of eight new plants there, four first stopped at the formatter,
   clippy or the panic inventory. Edits that kept the length (`== 0` to `== 9`), swapped two
   branches or passed an empty list reached the test; `&& false` and a smaller constant did not.
+  Neither does a plant that leaves a variable unused or makes two match arms the same
+  (`unused_variables`, and `match_same_arms` under `pedantic`, on clippy 0.1.99). In one project 6
+  of 20 new plants were stopped so. Change a value and keep every name in use: for a number,
+  `b.min(1)` passed, and `b.min(0)` was refused.
 - **Plant the bugs with a shared runner (TS-5, CP-3).**
   [`prove-checks`](../tools/rust/prove-checks/README.md) plants one bug per gate step or test in a
   copy of the tree and requires that step to fail for a named reason. It reads only the failing
