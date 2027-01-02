@@ -302,6 +302,9 @@ Better still, the function that hands out stored data counts it as read (Elimina
 then forget the charge, and one that needs less asks for a smaller part. The limit may be checked
 only now and then, so the largest single item must be small beside it.
 
+What an input can say once and have read many times is charged at each reading, not only where it
+is said: a dash pattern set on a group is read again for every line in it.
+
 On a machine that other work shares, count instructions instead of time (Substitute): run the
 decode once and eleven times under Valgrind's Callgrind, and a tenth of the difference is the cost
 of one, with startup taken out. Keep a timed reading for a quiet host, since a count sees neither a
@@ -418,6 +421,10 @@ about a dozen did not. The project reports that the worst cost 27,581 ns a unit 
 meant. Its strings and arrays now count themselves as they are handed out. A test that runs 59
 small loops, and allows none more than 6 times the median cost a unit, found a case that the review
 had only half covered.
+
+A renderer for a vector format charged dash patterns and font names where the file states them. One
+stated far outside and inherited by many elements was then read for nothing, at 46 ns a unit.
+Another project's review found it.
 
 A 555-byte image that claimed 65,536 grid cells took 1.2 seconds on three threads and 1 ms on one,
 with the same work reported for both. The tests comparing threaded with single-threaded output
