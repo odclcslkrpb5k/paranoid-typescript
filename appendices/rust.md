@@ -298,6 +298,12 @@ same decoder in safe Rust panics instead. In ladder order:
   [`rust-checks constants`](../tools/rust/rust-checks/README.md) does the same with a lexer of its
   own, and passes over prose strings. The same program checks hidden characters (CD-7), the
   workspace's lints (LN-1), test floors (TS-6) and the review of a moved tool pin (AD-7).
+- **A secret's type never derives `Debug` (DP-3).** A derived `Debug` prints every field, those
+  of the types inside included. Write it by hand on the secret's own type, printing the name alone,
+  and a struct that holds one can derive its own: on rustc 1.99.1 it printed `Password { .. }` in
+  the secret's place. Without any `Debug` there, a derive on the outer struct does not compile
+  (E0277), and the quick way to satisfy that is a derived one. A copy of the secret, such as a key
+  made from a password, needs such a type too.
 - **Dropping a `File` hides a failed close (ER-6).** Some network file systems report a failed
   write only when the file is closed. `Drop` ignores that: with `close` made to fail with `EIO`, a
   program that wrote a file and dropped it had only `Ok(())` to report (rustc 1.99.1). Call
