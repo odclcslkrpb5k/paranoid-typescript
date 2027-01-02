@@ -787,6 +787,12 @@ A file can also contradict itself, saying one thing in its container and another
 inside, and a reference program then shows only which one it chose. Look for a third opinion in the
 file, such as the preview picture a camera stores beside the photo.
 
+Of two such numbers, one may be only a rounded copy of the other, and rounding adds up: a time
+worked out from a rounded rate drifts further the longer the file runs. Work from the exact
+numbers, such as counts of samples, and take the rounded one only where the two differ by more than
+rounding can explain. That bound is a named constant, with the largest difference measured in real
+files beside it.
+
 A comment that says a published file settles a disputed reading is a claim, and is tested: plant
 the other reading (TS-5) and see that file fail. A reading no file settles rests on the
 specification's text alone, and the README lists it as such.
@@ -934,6 +940,11 @@ Photos from one camera state one range of brightness in the container and anothe
 own data. The reference library follows the container. In the two photos measured, the preview the
 camera had stored was closer to the other reading: a mean difference of 4 levels against 18 in one,
 and 11 against 15 in the other.
+
+A film container states the rate of its sound as a whole number of bytes a second. In most real
+files with certain kinds of sound that is rounded, and times worked out from it were off by up to 5
+seconds in an hour. The project now counts samples, unless the two rates are more than a hundredth
+apart. The furthest in 69 real files was off by one part in 650.
 
 A protocol's fuzz target held a check that had not followed a new kind of request, and would have
 stopped on any valid one. In months of runs the fuzzer never made one; generated seeds met it at
