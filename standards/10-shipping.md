@@ -126,6 +126,10 @@ spent on, and measure again any limit that was taken on another machine.
 A change made for one kind of input is measured on the others as well, in instructions (BD-10)
 against a recorded count, since a slowdown of 1 or 2 percent is lost in the noise of a clock.
 
+A gain is measured against the build that is landed, made from a named commit in the same run, and
+the report gives both commits. A binary left over from earlier work is some older version, and the
+gain then includes changes that landed long ago.
+
 A benchmark of a faster path (a cache, a second instance handing over to the first) proves in the
 measured run itself that the path was taken: a counter, a log line, a trace. That it was taken when
 started by hand says nothing about the harness, which starts it in another environment. A time
@@ -203,6 +207,9 @@ once brought the check to 16.8 ns, with the limit unchanged and no correction ne
 Code added to an image decoder for films alone made still pictures cost 1.2% and 1.7% more
 instructions, and the gate's counts showed it. An inner loop now looked up a feature that stills
 never use, and a function that had gained a second caller was no longer compiled into its first.
+
+A project reported a decoder as 20 to 25% faster, against an old binary. Against the landed build
+it was 5 to 14%.
 
 One project's times after a change matched those from before it, because its cache was never hit.
 The benchmark was a Python script, the cache's key covered the environment, and Python adds
