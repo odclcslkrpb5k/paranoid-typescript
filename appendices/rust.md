@@ -81,16 +81,19 @@ same decoder in safe Rust panics instead. In ladder order:
   overflow, and, with `overflow-checks`, an iterator's counter. In a release build on rustc 1.99.1,
   `RangeFrom` (`(n..)`) and `enumerate()` over an iterator of unknown length each called
   `panic_const_add_overflow`, while `enumerate()` over a slice did not, its bound being known; a
-  counter kept by hand with `wrapping_add` removes it. A tool builds each decoder crate to LLVM IR
-  (`cargo rustc --release -- --emit=llvm-ir`), lists every call from the crate's functions to a
-  panic entry point, and compares the list with a committed, reviewed file: a new line fails the
-  gate. Cargo emits nothing for a crate it holds fresh, and `cargo clean -p` without `--release`
-  removed nothing from the release profile, so the tool runs `cargo clean --release -p` first.
-  Symbols are v0-mangled; demangled with `{:#}` (rustc-demangle 0.1.28) they carry no crate hash,
-  which the plain form prints as hex of 1 to 16 digits. One project stripped that hash with a
-  pattern loose enough to eat the slice type `[f64]` too, and a planted bug caught it.
-  [`panic-sites`](../tools/rust/panic-sites/README.md) is this tool, ready to install. These
-  details decide what the list holds:
+  counter kept by hand with `wrapping_add` removes it. `count()` after a `filter` and `0..` in a
+  `zip` called it too. With or without `overflow-checks`, `chunks(n)` keeps a panic for an `n` of 0
+  that the compiler cannot rule out, which `chunks(n.max(1))` removed, and `sort`, `sort_unstable`
+  and `sort_by_key` each keep one for an inconsistent order, even on a slice of `u32`. A tool
+  builds each decoder crate to LLVM IR (`cargo rustc --release -- --emit=llvm-ir`), lists every
+  call from the crate's functions to a panic entry point, and compares the list with a committed,
+  reviewed file: a new line fails the gate. Cargo emits nothing for a crate it holds fresh, and
+  `cargo clean -p` without `--release` removed nothing from the release profile, so the tool runs
+  `cargo clean --release -p` first. Symbols are v0-mangled; demangled with `{:#}` (rustc-demangle
+  0.1.28) they carry no crate hash, which the plain form prints as hex of 1 to 16 digits. One
+  project stripped that hash with a pattern loose enough to eat the slice type `[f64]` too, and a
+  planted bug caught it. [`panic-sites`](../tools/rust/panic-sites/README.md) is this tool, ready
+  to install. These details decide what the list holds:
   - Find the entry points by the `noreturn` attribute, not by a list of names. Three projects
     shared a list, and on rustc 1.99.1 it missed four kinds in two of them: `copy_from_slice` of
     unequal lengths, `Vec::remove` past the end, a sort whose comparison is inconsistent, and
