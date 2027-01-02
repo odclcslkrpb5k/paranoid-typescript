@@ -839,6 +839,10 @@ then with another, and requires the same output from both runs, on one thread. T
 damaged ones, since a place that nothing writes to is most often in the part that was lost. Such a
 place shows whatever was there before, which may be another user's data.
 
+Memory handed on from one input to the next has a test of its own: first decode an item that is
+larger, or has more parts, then the one under test, and require the same output as from new memory.
+The fuzz target starts from such used memory as well.
+
 **Why:** a fixture written by hand covers the cases its author thought of, and an agent thinks of
 the same ones each time. Recorded fixtures (TS-11) cover what real systems send; mutation testing
 (TS-5) measures whether the tests catch bugs. Generated inputs cover what neither does: the input
@@ -960,6 +964,10 @@ request caught it.
 One project compared its video decoder on several threads with the same on one, over damaged films,
 and found three places in the picture that nothing had written to. Threads show such a place only
 by luck, when the memory happens to differ; two fills show it each time it is reached.
+
+Two decoders of another project could decode into the memory of an earlier picture. A picture of
+three planes, decoded after one of four, kept the old fourth plane. A fuzz target found it, and the
+targets of both now start with the memory of a picture of four.
 
 **Enforced by:** Engineer — the property tests, with a fixed seed in CI and a varying one in a
 scheduled run that records its seed, so any failure reproduces. Missing Engineer control: a test
