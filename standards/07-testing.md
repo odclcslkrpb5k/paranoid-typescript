@@ -720,6 +720,11 @@ A timed fuzz run first replays its saved inputs, and that alone can use up the t
 that starts it requires inputs beyond those replayed, and fails when there were none (TS-6): the
 fuzzer's own exit status and closing line do not tell the two apart.
 
+Read the target's runs per second too, since a slow target tries few inputs in the time it has.
+What slows it is found and moved out of the target, or its inputs are made smaller. And have the
+target assert what sane output is (sizes, ranges, order), since a parser can return nonsense
+without crashing.
+
 A generator has blind spots of its own. Draw each value from its whole range (every row of a table,
 every code a field can hold), and write down beside the generator what it leaves out and why. Prove
 its reach by planting faults in the parser (TS-5): a plant that survives in one row of a table is a
