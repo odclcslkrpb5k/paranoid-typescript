@@ -305,6 +305,11 @@ only now and then, so the largest single item must be small beside it.
 What an input can say once and have read many times is charged at each reading, not only where it
 is said: a dash pattern set on a group is read again for every line in it.
 
+The price of a step that looks something up grows with the size of the table it looks in. The same
+step is slower in a table too large for the processor's cache, so a fixed price that fits a small
+table is too low for the largest one an input can ask for. The costly class for the test is that
+largest table, read all over.
+
 On a machine that other work shares, count instructions instead of time (Substitute): run the
 decode once and eleven times under Valgrind's Callgrind, and a tenth of the difference is the cost
 of one, with startup taken out. Keep a timed reading for a quiet host, since a count sees neither a
@@ -425,6 +430,10 @@ had only half covered.
 A renderer for a vector format charged dash patterns and font names where the file states them. One
 stated far outside and inherited by many elements was then read for nothing, at 46 ns a unit.
 Another project's review found it.
+
+The same review found an image decoder with one price for a pixel. A file with thousands of groups
+of codes, spread over 64 MB of tables, cost 14.7 ns a unit where 4 were allowed. Pixels there now
+cost more the larger the tables are.
 
 A 555-byte image that claimed 65,536 grid cells took 1.2 seconds on three threads and 1 ms on one,
 with the same work reported for both. The tests comparing threaded with single-threaded output
