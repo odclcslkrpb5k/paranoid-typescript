@@ -42,6 +42,14 @@ refuses, even on the program's own data: call its non-throwing companion and ret
 own error, which names the kind of value and not the value (ER-4), with a test that a refusal's
 error carries no part of the input.
 
+A secret the program holds (a password, a key, a token) has a type of its own that printing does
+not open, made where the secret enters (Eliminate). In TypeScript that is a class that keeps it in
+a `#private` field, with one method that hands it out. On Node 26.15.1 an object holding such a
+password printed only the class's name in its place through `console.log`'s formatter, `showHidden`
+included, and `{}` through `JSON.stringify`; an ordinary field, and TypeScript's `private` is one,
+printed the password in both. A test prints the object that holds the secret, not only the secret's
+own type, and looks for the value.
+
 A logger whose field types admit no free text does not keep free text out by its types alone.
 TypeScript checks excess properties only on an object literal (6.0.3 and 7.0.2), so
 `const f = { backend, name }; log("x", f)` compiles, and a logger that spreads its fields sends
@@ -65,6 +73,10 @@ right to it. URLs carried account numbers into one service's error messages. Ano
 from its own records with a library constructor whose message quotes the text it refuses; its work
 loop records a thrown cause as text, so a malformed birth date would have reached monitoring.
 Review caught it before commit.
+
+A library that opens encrypted archives keeps the password inside its archive type. With the
+printing its language writes by itself, one debug print of an archive would have shown the
+password.
 
 **Enforced by:** Engineer, partly: ER-1's error type is built from the program's own words, so an
 error value cannot carry outside text unless someone puts it there. Administer for the rest.
