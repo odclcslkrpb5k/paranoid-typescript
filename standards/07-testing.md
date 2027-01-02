@@ -175,6 +175,9 @@ is the only one, as with `--test-timeout`, a mutant whose log shows no failure b
 a timeout, and is judged as one. A test the runner stopped because another had failed is not a
 failure either.
 
+A test that times optimised code is left out of a mutation run that builds without optimizing. On a
+busy machine it can fail there with nothing planted, and that failure too would count as a catch.
+
 Judge a mutant by every test that exercises the guarded code, not only the file named after it. A
 mutant behind an earlier guard that already rules its case out is equivalent and survives: record
 it as equivalent, naming the guard, rather than count it caught. The guard rules the case out from
