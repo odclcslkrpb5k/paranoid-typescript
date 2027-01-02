@@ -745,6 +745,10 @@ until it has them or the input ends, and is made from exactly those N, never fro
 first read gave. Where the parser says how many bytes it wants, the test also gives it more than
 that, up to all there are: asking for larger pieces is not the same test.
 
+A function that reads one part of a file is given that part's bytes and no others (Eliminate). It
+then cannot read past the part's end, and its answer cannot depend on how much of the file is at
+hand.
+
 When an assertion fails in the very case that one beside it excepts, the cause is found before the
 exception is copied: the two may share a case and not a reason.
 
@@ -960,6 +964,10 @@ places found it.
 A test written for such a fault compared two sizes of piece, and missed the fault when it was
 planted again: both readings began with the same 64 bytes. Giving all the rest of the file at each
 request caught it.
+
+In a reader for a film container, a header that stated a size too small for its own fields was read
+past that size. Whether it was accepted depended on how much of the file was at hand. The reader
+now gets only the bytes of the stated size.
 
 One project compared its video decoder on several threads with the same on one, over damaged films,
 and found three places in the picture that nothing had written to. Threads show such a place only
