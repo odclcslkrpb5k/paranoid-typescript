@@ -294,6 +294,10 @@ exact test, at the edges of its input as well as in the middle. The number expec
 by hand from the steps the code takes, never copied from what the program printed. Where the two
 differ, the reason is found before either is changed.
 
+A test that an input is refused for what one charge adds sets the limit between two sums: below all
+the charges together, and at or above all but the one it tests. A limit far below both is reached
+without that charge, and the test passes with it gone.
+
 The charge sits in the function that does the work, not in its caller, so that work which moves
 takes its charge along. The test of cost per unit also runs over the fuzz targets' saved inputs,
 those that end in an error included.
@@ -388,6 +392,9 @@ could return 0 or 1, and the timing test did not see it: that test runs ordinary
 price matters only at the edges. When the project then wrote exact tests, one sum made by hand
 differed from the program by 29 units a pixel. The program was right, and the sum had left out two
 steps.
+
+Another project tested that work with two charges is refused, under a limit far below both. A
+planted bug dropped the larger charge, and the smaller one alone still reached the limit.
 
 An icon file listing 65,535 empty entries was refused with no work reported at all. The test of
 cost per unit showed it as an infinite cost.
