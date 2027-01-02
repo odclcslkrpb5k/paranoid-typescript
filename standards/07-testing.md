@@ -493,6 +493,12 @@ prefix code that leaves no bits unused, no code begins another, and the shares o
 for 1 bit, a quarter for 2) add up to exactly 1. That finds a code that is missing, doubled or of
 the wrong length, though not two values that changed places.
 
+The value a test expects is such a copy when it is taken from a published document. Nobody types it
+from memory, an agent least of all: it is fetched from the document, or made by a second program,
+and the test names which. Then a failing test speaks of the code, and nobody corrects code that was
+right. Missing Engineer control: a script that fetches the document and compares the values, as for
+a table.
+
 **Why:** tests run with every permission, so they never see one the production command lacks. An
 image once had no read permission for its own key; every test and the release check passed, and
 only review caught it.
@@ -507,6 +513,9 @@ place.
 A third decoder's tables were measured from the output of another program, since nothing is
 published of the format. Two of the longest codes were each two codes taken for one, which is heard
 about once in ten thousand numbers. The project now checks each table when it compiles.
+
+An agent typed the expected keys of two published key-derivation examples from memory, and got both
+wrong. The code was right.
 
 **Enforced by:** Engineer — a contract test per pair.
 
