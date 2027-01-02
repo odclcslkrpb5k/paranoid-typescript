@@ -117,7 +117,8 @@ reports both, or names the one it gates on and why.
 
 Where a gate waits for a quiet host, it does so right before each timed step, with a deadline, and
 reads the load again after it. A wait at the start of a long gate says nothing about the step that
-runs twenty minutes later.
+runs twenty minutes later. Where a benchmark takes many turns, the script itself drops each turn in
+which the machine was not otherwise idle, and prints how many it dropped.
 
 Before correcting a step that fails under load, read it uncorrected on a quiet host and compare it
 with its limit. If it nearly fails there too, load was only the last push: find what the time is
